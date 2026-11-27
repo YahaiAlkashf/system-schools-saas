@@ -1,0 +1,6 @@
+export const recentSchools = [
+  { id: 'SCH-2024-089', initial: 'ن', name: 'مدرسة النور الأهلية النموذجية', plan: 'خطة ماسية متكاملة', location: 'الرياض • فرع البنين والبنات', accounts: 2410, status: 'active', statusLabel: 'نشط بالكامل', joinDate: '18 أكتوبر 2024', joinAgo: 'منذ 6 أيام' },
+  { id: 'SCH-2024-090', initial: 'أ', name: 'أكاديمية الرواد الدولية', plan: 'خطة متقدمة (SaaS Pro)', location: 'جدة • مسار دولي', accounts: 1890, status: 'active', statusLabel: 'نشط بالكامل', joinDate: '12 أكتوبر 2024', joinAgo: 'منذ 12 يوماً' },
+  { id: 'SCH-2024-091', initial: 'م', name: 'مجمع المناهل التعليمي', plan: 'خطة أساسية مؤسسية', location: 'الدمام • مرحلة ثانوية', accounts: 960, status: 'pending', statusLabel: 'تهيئة الخوادم', joinDate: '05 أكتوبر 2024', joinAgo: 'منذ 19 يوماً' },
+  { id: 'SCH-2024-092', initial: 'أ', name: 'مدارس الأندلس الأهلية', plan: 'خطة متقدمة (SaaS Pro)', location: 'مكة المكرمة • ابتدائي ومتوسط', accounts: 3120, status: 'active', statusLabel: 'نشط بالكامل', joinDate: '28 سبتمبر 2024', joinAgo: 'منذ 26 يوماً' },
+];
