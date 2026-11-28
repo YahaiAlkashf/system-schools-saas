@@ -14,6 +14,12 @@ class Teacher extends Model
         'user_id',
         'school_id',
         'subject',
+        'national_id',
+        'job_title',
+        'current_work',
+        'specialty',
+        'qualification_date',
+        'professional_license',
     ];
 
     public function user(): BelongsTo

@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\Principal\AdminStaffController;
+use App\Http\Controllers\Principal\AssignmentRecordController;
+use App\Http\Controllers\Principal\CircularController;
+use App\Http\Controllers\Principal\CommitteeRecordController;
 use App\Http\Controllers\Principal\CounselorController;
+use App\Http\Controllers\Principal\OperationalPlanController;
 use App\Http\Controllers\Principal\StudentController;
 use App\Http\Controllers\Principal\TeacherController;
 use App\Http\Controllers\Principal\VicePrincipalController;
@@ -78,7 +82,41 @@ Route::middleware(['auth', 'super_admin'])->prefix('super-admin')->name('super-a
 // Principal Dashboard
 Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.')->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Principal/Dashboard'))->name('dashboard');
-    Route::get('/task-assignments', fn () => Inertia::render('Principal/TaskAssignments/Index'))->name('task-assignments');
+
+    // Task Assignments (توزيع المهام والتكاليف - Inertia + Axios JSON)
+    Route::get('/task-assignments/staff', [AssignmentRecordController::class, 'staffOptions'])->name('task-assignments.staff');
+    Route::get('/task-assignments', [AssignmentRecordController::class, 'index'])->name('task-assignments');
+    Route::post('/task-assignments', [AssignmentRecordController::class, 'store'])->name('task-assignments.store');
+    Route::get('/task-assignments/{assignmentRecord}', [AssignmentRecordController::class, 'show'])->name('task-assignments.show');
+    Route::put('/task-assignments/{assignmentRecord}', [AssignmentRecordController::class, 'update'])->name('task-assignments.update');
+    Route::delete('/task-assignments/{assignmentRecord}', [AssignmentRecordController::class, 'destroy'])->name('task-assignments.destroy');
+
+    // Planning & Governance (التخطيط والحوكمة)
+    Route::prefix('planning-governance')->name('planning-governance.')->group(function () {
+        // Operational Plan (الخطة التشغيلية - Inertia + Axios JSON)
+        Route::get('/operational-plan/defaults', [OperationalPlanController::class, 'defaults'])->name('operational-plan.defaults');
+        Route::get('/operational-plan/staff', [OperationalPlanController::class, 'staffOptions'])->name('operational-plan.staff');
+        Route::get('/operational-plan', [OperationalPlanController::class, 'index'])->name('operational-plan');
+        Route::post('/operational-plan', [OperationalPlanController::class, 'store'])->name('operational-plan.store');
+        Route::get('/operational-plan/{operationalPlan}', [OperationalPlanController::class, 'show'])->name('operational-plan.show');
+        Route::put('/operational-plan/{operationalPlan}', [OperationalPlanController::class, 'update'])->name('operational-plan.update');
+        Route::delete('/operational-plan/{operationalPlan}', [OperationalPlanController::class, 'destroy'])->name('operational-plan.destroy');
+
+        // Councils & Committees (المجالس واللجان - Inertia + Axios JSON)
+        Route::get('/councils-committees/staff', [CommitteeRecordController::class, 'staffOptions'])->name('councils-committees.staff');
+        Route::get('/councils-committees', [CommitteeRecordController::class, 'index'])->name('councils-committees');
+        Route::post('/councils-committees', [CommitteeRecordController::class, 'store'])->name('councils-committees.store');
+        Route::get('/councils-committees/{committeeRecord}', [CommitteeRecordController::class, 'show'])->name('councils-committees.show');
+        Route::put('/councils-committees/{committeeRecord}', [CommitteeRecordController::class, 'update'])->name('councils-committees.update');
+        Route::delete('/councils-committees/{committeeRecord}', [CommitteeRecordController::class, 'destroy'])->name('councils-committees.destroy');
+
+        // Circulars & Regulations (التعاميم واللوائح - Inertia + Axios JSON + File Storage)
+        Route::get('/circulars-regulations/attachments/{attachment}/download', [CircularController::class, 'downloadAttachment'])->name('circulars-regulations.attachments.download');
+        Route::get('/circulars-regulations', [CircularController::class, 'index'])->name('circulars-regulations');
+        Route::post('/circulars-regulations', [CircularController::class, 'store'])->name('circulars-regulations.store');
+        Route::put('/circulars-regulations/{circular}', [CircularController::class, 'update'])->name('circulars-regulations.update');
+        Route::delete('/circulars-regulations/{circular}', [CircularController::class, 'destroy'])->name('circulars-regulations.destroy');
+    });
 
     Route::prefix('staff')->name('staff.')->group(function () {
         // Vice Principals (الوكلاء)

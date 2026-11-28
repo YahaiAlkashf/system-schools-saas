@@ -9,8 +9,13 @@ const STAFF_LINKS = [
   { href: '/principal/staff/students', label: 'الطلاب', icon: 'groups' },
 ];
 
+const PLANNING_GOVERNANCE_LINKS = [
+  { href: '/principal/planning-governance/operational-plan', label: 'الخطة التشغيلية', icon: 'event_available' },
+  { href: '/principal/planning-governance/councils-committees', label: 'المجالس واللجان', icon: 'diversity_3' },
+  { href: '/principal/planning-governance/circulars-regulations', label: 'التعاميم واللوائح', icon: 'gavel' },
+];
+
 const EXTRA_SECTIONS = [
-  { label: 'التخطيط والحوكمة', icon: 'policy' },
   { label: 'التعليم والتعلم', icon: 'menu_book' },
   { label: 'الموارد البشرية', icon: 'work_outline' },
   { label: 'الشؤون المالية والمرافق', icon: 'account_balance_wallet' },
@@ -24,7 +29,9 @@ export default function Sidebar() {
   const schoolMeta = [user?.school?.stage, user?.school?.city].filter(Boolean).join(' - ') || 'الإدارة المدرسية';
 
   const isStaffSection = url.startsWith('/principal/staff');
-  const [staffOpen, setStaffOpen] = useState(true);
+  const isPlanningSection = url.startsWith('/principal/planning-governance');
+  const [staffOpen, setStaffOpen] = useState(isStaffSection);
+  const [planningOpen, setPlanningOpen] = useState(isPlanningSection);
 
   return (
     <aside className="fixed right-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-l border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200">
@@ -122,6 +129,54 @@ export default function Sidebar() {
             <span className="material-symbols-outlined text-[18px]">assignment</span>
             <span>توزيع المهام والتكاليف</span>
           </Link>
+
+          {/* Planning & Governance Group (التخطيط والحوكمة) */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setPlanningOpen(!planningOpen)}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                isPlanningSection
+                  ? 'text-[#1A202C] dark:text-[#ECEFF4] bg-[#F3F5F7] dark:bg-[#252A30]'
+                  : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-[18px] text-[#1B5E4B] dark:text-[#7AC7AE]">policy</span>
+                <span>التخطيط والحوكمة</span>
+              </div>
+              <span
+                className={`material-symbols-outlined text-[16px] text-[#8A94A6] transition-transform duration-150 ${
+                  planningOpen ? 'rotate-180' : ''
+                }`}
+              >
+                expand_more
+              </span>
+            </button>
+
+            {planningOpen && (
+              <div className="mt-1 mr-4 pr-3 border-r border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
+                {PLANNING_GOVERNANCE_LINKS.map((item) => {
+                  const isActive = url.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs transition-colors ${
+                        isActive
+                          ? 'bg-[#1B5E4B] dark:bg-[#2D8A6E] text-white font-semibold'
+                          : 'text-[#5A6577] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4] font-medium'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {/* Other Academic Departments */}
           <div className="space-y-0.5">

@@ -35,7 +35,11 @@ class TeacherController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhereHas('teacher', fn ($tq) => $tq->where('subject', 'like', "%{$search}%"));
+                    ->orWhereHas('teacher', function ($tq) use ($search) {
+                        $tq->where('subject', 'like', "%{$search}%")
+                            ->orWhere('national_id', 'like', "%{$search}%")
+                            ->orWhere('specialty', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -49,6 +53,12 @@ class TeacherController extends Controller
             'name' => $u->name,
             'rank' => 'معلم',
             'subject' => $u->teacher?->subject ?? '—',
+            'national_id' => $u->teacher?->national_id ?? '',
+            'job_title' => $u->teacher?->job_title ?? 'معلم ممارس',
+            'current_work' => $u->teacher?->current_work ?? 'معلم',
+            'specialty' => $u->teacher?->specialty ?? ($u->teacher?->subject ?? ''),
+            'qualification_date' => $u->teacher?->qualification_date ?? '',
+            'professional_license' => $u->teacher?->professional_license ?? 'نعم',
             'email' => $u->email,
             'phone' => $u->phone ?: '—',
         ]);
@@ -66,6 +76,12 @@ class TeacherController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'subject' => ['required', 'string', 'max:100'],
+            'national_id' => ['nullable', 'string', 'max:20'],
+            'job_title' => ['nullable', 'string', 'max:100'],
+            'current_work' => ['nullable', 'string', 'max:100'],
+            'specialty' => ['nullable', 'string', 'max:100'],
+            'qualification_date' => ['nullable', 'string', 'max:30'],
+            'professional_license' => ['nullable', 'string', 'max:20'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['required', 'string', 'min:6'],
@@ -92,6 +108,12 @@ class TeacherController extends Controller
                 'user_id' => $user->id,
                 'school_id' => $schoolId,
                 'subject' => $validated['subject'],
+                'national_id' => $validated['national_id'] ?? null,
+                'job_title' => $validated['job_title'] ?? 'معلم ممارس',
+                'current_work' => $validated['current_work'] ?? 'معلم',
+                'specialty' => $validated['specialty'] ?? $validated['subject'],
+                'qualification_date' => $validated['qualification_date'] ?? null,
+                'professional_license' => $validated['professional_license'] ?? 'نعم',
             ]);
 
             return $user;
@@ -112,6 +134,12 @@ class TeacherController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'subject' => ['required', 'string', 'max:100'],
+            'national_id' => ['nullable', 'string', 'max:20'],
+            'job_title' => ['nullable', 'string', 'max:100'],
+            'current_work' => ['nullable', 'string', 'max:100'],
+            'specialty' => ['nullable', 'string', 'max:100'],
+            'qualification_date' => ['nullable', 'string', 'max:30'],
+            'professional_license' => ['nullable', 'string', 'max:20'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['nullable', 'string', 'min:6'],
@@ -137,7 +165,16 @@ class TeacherController extends Controller
             $user->update($data);
             $user->teacher()->updateOrCreate(
                 ['user_id' => $user->id],
-                ['school_id' => $user->school_id, 'subject' => $validated['subject']]
+                [
+                    'school_id' => $user->school_id,
+                    'subject' => $validated['subject'],
+                    'national_id' => $validated['national_id'] ?? null,
+                    'job_title' => $validated['job_title'] ?? 'معلم ممارس',
+                    'current_work' => $validated['current_work'] ?? 'معلم',
+                    'specialty' => $validated['specialty'] ?? $validated['subject'],
+                    'qualification_date' => $validated['qualification_date'] ?? null,
+                    'professional_license' => $validated['professional_license'] ?? 'نعم',
+                ]
             );
         });
 

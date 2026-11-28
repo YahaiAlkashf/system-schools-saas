@@ -84,4 +84,36 @@ class School extends Model
     {
         return $this->hasMany(AdministrativeStaff::class);
     }
+
+    /**
+     * Get all task assignment records belonging to this school.
+     */
+    public function assignmentRecords(): HasMany
+    {
+        return $this->hasMany(AssignmentRecord::class);
+    }
+
+    /**
+     * Get all operational plans belonging to this school.
+     */
+    public function operationalPlans(): HasMany
+    {
+        return $this->hasMany(OperationalPlan::class);
+    }
+
+    /**
+     * Get all council and committee records belonging to this school.
+     */
+    public function committeeRecords(): HasMany
+    {
+        return $this->hasMany(CommitteeRecord::class);
+    }
+
+    /**
+     * Get all circulars and regulations belonging to this school.
+     */
+    public function circulars(): HasMany
+    {
+        return $this->hasMany(Circular::class);
+    }
 }
