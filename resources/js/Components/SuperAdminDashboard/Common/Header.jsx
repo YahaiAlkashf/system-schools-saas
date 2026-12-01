@@ -1,43 +1,56 @@
+import { usePage } from '@inertiajs/react';
 import { useTheme } from '../../../Context/ThemeContext';
 
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
+  const { props } = usePage();
+  const user = props.auth?.user;
   const isDark = theme === 'dark';
 
+  const todayFormatted = new Intl.DateTimeFormat('ar-SA', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
+
   return (
-    <header className="sticky top-0 h-16 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 z-40 flex items-center justify-between px-8 transition-colors">
-      <div className="flex items-center gap-3">
-        <div className="w-2 h-2 rounded-full bg-emerald-500" />
-        <h1 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">لوحة القيادة المركزية</h1>
-        <span className="text-xs text-slate-400">|</span>
-        <span className="text-xs text-slate-500 dark:text-slate-400">إدارة النظام المركزية (Super Admin)</span>
+    <header className="sticky top-0 z-30 h-14 bg-white dark:bg-[#1C2024] border-b border-[#E2E6EC] dark:border-[#2B3036] px-6 flex items-center justify-between gap-4 transition-colors duration-200">
+      {/* Right side (RTL start): Academic Date */}
+      <div className="flex items-center gap-2 text-xs text-[#5A6577] dark:text-[#9AA3AF]">
+        <span className="material-symbols-outlined text-[17px] text-[#1B5E4B] dark:text-[#7AC7AE]">calendar_today</span>
+        <span className="font-medium">{todayFormatted}</span>
       </div>
 
-      <div className="flex items-center gap-5">
-        <div className="relative w-72">
-          <span className="material-symbols-outlined text-[18px] text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-          <input type="text" placeholder="بحث عن مدرسة، رخصة، نطاق..." className="w-full bg-slate-100 dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-lg pr-9 pl-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors" />
-        </div>
+      {/* Left side (RTL end): Theme Switch + Super Admin Info */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={isDark ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
+          aria-label={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
+          className="h-8 px-2.5 rounded-md border border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#22272C] hover:bg-[#ECEFF3] dark:hover:bg-[#2B3138] text-[#4A5568] dark:text-[#D1D5DB] flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[17px]">
+            {isDark ? 'light_mode' : 'dark_mode'}
+          </span>
+          <span className="hidden sm:inline">{isDark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
+        </button>
 
-        <div className="h-5 w-px bg-slate-200 dark:bg-slate-800" />
+        <div className="h-5 w-px bg-[#E2E6EC] dark:bg-[#2B3036]" />
 
-        <div className="flex items-center gap-2">
-          <button type="button" title="التنبيهات" className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#111827] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center relative transition-colors">
-            <span className="material-symbols-outlined text-[19px]">notifications</span>
-            <span className="absolute top-2 left-2 w-2 h-2 bg-blue-500 rounded-full" />
-          </button>
-
-          <button type="button" onClick={toggleTheme} title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'} className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#111827] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors">
-            <span className="material-symbols-outlined text-[19px]">{isDark ? 'light_mode' : 'dark_mode'}</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 pr-2">
+        <div className="flex items-center gap-2.5">
           <div className="flex flex-col text-left">
-            <span className="text-xs font-semibold text-slate-900 dark:text-white leading-tight">مدير المنصة العام</span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Super Admin</span>
+            <span className="text-xs font-bold text-[#1A202C] dark:text-[#ECEFF4] leading-tight">
+              {user?.name || 'مدير المنصة العام'}
+            </span>
+            <span className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] leading-tight">
+              الإدارة المركزية
+            </span>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-sm">م</div>
+          <div className="w-8 h-8 rounded-full bg-[#EEF5F2] dark:bg-[#1F332C] border border-[#C6DED4] dark:border-[#2C4B40] text-[#1B5E4B] dark:text-[#7AC7AE] flex items-center justify-center font-bold text-xs">
+            {user?.name?.charAt(0) || 'م'}
+          </div>
         </div>
       </div>
     </header>

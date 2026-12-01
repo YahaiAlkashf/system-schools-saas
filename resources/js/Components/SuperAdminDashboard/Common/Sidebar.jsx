@@ -2,38 +2,57 @@ import { Link, usePage } from '@inertiajs/react';
 
 export default function Sidebar() {
   const { url } = usePage();
-  const base = 'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all';
-  const inactive = 'font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50';
-  const active = 'font-semibold bg-blue-600/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shadow-sm';
+
+  const linkClass = (active) =>
+    `flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
+      active
+        ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
+        : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+    }`;
 
   return (
-    <aside className="fixed right-0 top-0 h-full w-64 bg-white dark:bg-[#0e1424] border-l border-slate-200 dark:border-slate-800/80 z-50 flex flex-col justify-between py-6 px-4 transition-colors">
-      <div className="flex flex-col gap-8">
-        <div className="flex items-center gap-3 px-2">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/20">
-            <span className="material-symbols-outlined text-[24px]">school</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-base text-slate-900 dark:text-white tracking-wide">منصة مدرستي</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">لوحة تحكم المنظومة</span>
+    <aside className="fixed right-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-l border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200">
+      <div className="flex flex-col">
+        {/* Platform Identity */}
+        <div className="px-5 py-4 border-b border-[#E2E6EC] dark:border-[#2B3036]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#1B5E4B] dark:bg-[#2D8A6E] flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-white text-[20px]">admin_panel_settings</span>
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-sm text-[#1A202C] dark:text-[#ECEFF4] truncate">
+                منصة مدرستي
+              </span>
+              <span className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] truncate">
+                لوحة تحكم المنظومة
+              </span>
+            </div>
           </div>
         </div>
 
-        <nav className="flex flex-col gap-1.5">
-          <Link href="/super-admin/dashboard" className={`${base} ${url === '/super-admin/dashboard' ? active : inactive}`}>
-            <span className="material-symbols-outlined text-[20px]">grid_view</span>
+        {/* Navigation */}
+        <nav className="flex flex-col p-3 space-y-1">
+          <Link href="/super-admin/dashboard" className={linkClass(url === '/super-admin/dashboard')}>
+            <span className="material-symbols-outlined text-[18px]">dashboard</span>
             <span>الرئيسية</span>
           </Link>
-          <Link href="/super-admin/schools" className={`${base} ${url.startsWith('/super-admin/schools') ? active : inactive}`}>
-            <span className="material-symbols-outlined text-[20px]">domain</span>
-            <span>المدارس</span>
+
+          <Link href="/super-admin/schools" className={linkClass(url.startsWith('/super-admin/schools'))}>
+            <span className="material-symbols-outlined text-[18px]">domain</span>
+            <span>إدارة المدارس</span>
           </Link>
         </nav>
       </div>
 
-      <div className="pt-4 border-t border-slate-200 dark:border-slate-800/80">
-        <Link href="/logout" method="post" as="button" className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-medium text-sm text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-300 transition-all">
-          <span className="material-symbols-outlined text-[20px]">logout</span>
+      {/* Footer Logout */}
+      <div className="p-3 border-t border-[#E2E6EC] dark:border-[#2B3036] space-y-1">
+        <Link
+          href="/logout"
+          method="post"
+          as="button"
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium text-[#B91C1C] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[18px]">logout</span>
           <span>تسجيل الخروج</span>
         </Link>
       </div>

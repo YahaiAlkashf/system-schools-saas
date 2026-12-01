@@ -29,10 +29,22 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,official_stamp_path,calendar_region');
+        $school = $user?->school;
+        $hasStamp = (bool) ($school?->official_stamp_path);
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user()?->loadMissing('school:id,name,stage,city,is_active'),
+                'user' => $user,
+                'branding' => $user ? [
+                    'has_stamp' => $hasStamp,
+                    'stamp_url' => $hasStamp && $user->isPrincipal()
+                        ? route('principal.settings.stamp', ['v' => $school->updated_at?->timestamp ?? 1])
+                        : null,
+                    'stamp_data_uri' => $hasStamp ? $school->getOfficialStampDataUri() : null,
+                    'signature_data' => $user->signature_data,
+                ] : null,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

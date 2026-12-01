@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 
 const AVATAR_COLORS = [
-  'bg-blue-500/10 border-blue-500/20 text-blue-500 dark:text-blue-400',
+  'bg-[#EEF5F2] dark:bg-[#1F332C] border-[#C6DED4] dark:border-[#2C4B40] text-blue-500 dark:text-[#1B5E4B] dark:text-[#7AC7AE]',
   'bg-indigo-500/10 border-indigo-500/20 text-indigo-500 dark:text-indigo-400',
   'bg-sky-500/10 border-sky-500/20 text-sky-500 dark:text-sky-400',
   'bg-emerald-500/10 border-emerald-500/20 text-emerald-500 dark:text-emerald-400',
@@ -87,7 +87,7 @@ export default function SchoolTableRow({
         <div className="inline-flex items-center gap-2">
           <Link
             href={`/super-admin/schools/${school.id}`}
-            className="px-3 py-1.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#EEF5F2] dark:bg-[#1F332C] hover:bg-[#1B5E4B] dark:bg-[#2D8A6E]/20 text-[#1B5E4B] dark:text-[#7AC7AE] border border-[#C6DED4] dark:border-[#2C4B40] text-xs font-semibold transition-colors cursor-pointer"
           >
             تفاصيل
           </Link>

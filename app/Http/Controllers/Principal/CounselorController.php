@@ -26,6 +26,7 @@ class CounselorController extends Controller
         $schoolId = $request->user()->school_id;
 
         $query = User::query()
+            ->with('counselor')
             ->where('school_id', $schoolId)
             ->where('role', UserRole::COUNSELOR->value);
 
@@ -33,7 +34,11 @@ class CounselorController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhereHas('counselor', function ($cq) use ($search) {
+                        $cq->where('national_id', 'like', "%{$search}%")
+                            ->orWhere('job_number', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -45,7 +50,13 @@ class CounselorController extends Controller
             'id' => $u->id,
             'initial' => mb_substr(preg_replace('/^(أ\.|د\.|م\.)\s*/u', '', $u->name), 0, 1, 'UTF-8') ?: 'م',
             'name' => $u->name,
-            'title' => 'مرشد طلابي',
+            'title' => $u->counselor?->assigned_grades ? 'مرشد: ' . $u->counselor->assigned_grades : 'مرشد طلابي',
+            'national_id' => $u->counselor?->national_id ?? '',
+            'job_number' => $u->counselor?->job_number ?? '',
+            'qualification' => $u->counselor?->qualification ?? '',
+            'specialty' => $u->counselor?->specialty ?? '',
+            'assigned_grades' => $u->counselor?->assigned_grades ?? '',
+            'hire_date' => $u->counselor?->hire_date ?? '',
             'email' => $u->email,
             'phone' => $u->phone ?: '—',
         ]);
@@ -65,6 +76,12 @@ class CounselorController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['required', 'string', 'min:6'],
+            'national_id' => ['nullable', 'string', 'max:20'],
+            'job_number' => ['nullable', 'string', 'max:30'],
+            'qualification' => ['nullable', 'string', 'max:80'],
+            'specialty' => ['nullable', 'string', 'max:100'],
+            'assigned_grades' => ['nullable', 'string', 'max:120'],
+            'hire_date' => ['nullable', 'string', 'max:30'],
         ], [
             'name.required' => 'اسم المرشد الطلابي مطلوب.',
             'email.required' => 'البريد الإلكتروني مطلوب.',
@@ -86,6 +103,12 @@ class CounselorController extends Controller
             Counselor::create([
                 'user_id' => $user->id,
                 'school_id' => $schoolId,
+                'national_id' => $validated['national_id'] ?? null,
+                'job_number' => $validated['job_number'] ?? null,
+                'qualification' => $validated['qualification'] ?? null,
+                'specialty' => $validated['specialty'] ?? null,
+                'assigned_grades' => $validated['assigned_grades'] ?? null,
+                'hire_date' => $validated['hire_date'] ?? null,
             ]);
 
             return $user;
@@ -93,7 +116,7 @@ class CounselorController extends Controller
 
         return response()->json([
             'message' => 'تم إضافة المرشد الطلابي بنجاح.',
-            'item' => $user,
+            'item' => $user->load('counselor'),
         ], 201);
     }
 
@@ -108,6 +131,12 @@ class CounselorController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['nullable', 'string', 'min:6'],
+            'national_id' => ['nullable', 'string', 'max:20'],
+            'job_number' => ['nullable', 'string', 'max:30'],
+            'qualification' => ['nullable', 'string', 'max:80'],
+            'specialty' => ['nullable', 'string', 'max:100'],
+            'assigned_grades' => ['nullable', 'string', 'max:120'],
+            'hire_date' => ['nullable', 'string', 'max:30'],
         ], [
             'name.required' => 'اسم المرشد الطلابي مطلوب.',
             'email.required' => 'البريد الإلكتروني مطلوب.',
@@ -115,21 +144,35 @@ class CounselorController extends Controller
             'password.min' => 'كلمة المرور يجب ألا تقل عن 6 خانات.',
         ]);
 
-        $data = [
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-        ];
+        DB::transaction(function () use ($user, $validated) {
+            $data = [
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'] ?? null,
+            ];
 
-        if (! empty($validated['password'])) {
-            $data['password'] = Hash::make($validated['password']);
-        }
+            if (! empty($validated['password'])) {
+                $data['password'] = Hash::make($validated['password']);
+            }
 
-        $user->update($data);
+            $user->update($data);
+            $user->counselor()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'school_id' => $user->school_id,
+                    'national_id' => $validated['national_id'] ?? null,
+                    'job_number' => $validated['job_number'] ?? null,
+                    'qualification' => $validated['qualification'] ?? null,
+                    'specialty' => $validated['specialty'] ?? null,
+                    'assigned_grades' => $validated['assigned_grades'] ?? null,
+                    'hire_date' => $validated['hire_date'] ?? null,
+                ]
+            );
+        });
 
         return response()->json([
             'message' => 'تم تحديث بيانات المرشد الطلابي بنجاح.',
-            'item' => $user,
+            'item' => $user->fresh('counselor'),
         ]);
     }
 
@@ -151,7 +194,8 @@ class CounselorController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $users = User::where('school_id', $request->user()->school_id)
+        $users = User::with('counselor')
+            ->where('school_id', $request->user()->school_id)
             ->where('role', UserRole::COUNSELOR->value)
             ->latest()
             ->get();
@@ -159,9 +203,19 @@ class CounselorController extends Controller
         return response()->stream(function () use ($users) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'تاريخ الإضافة']);
+            fputcsv($handle, ['الاسم', 'رقم الهوية', 'الرقم الوظيفي', 'المؤهل', 'التخصص', 'الصفوف المسندة', 'تاريخ المباشرة', 'البريد الإلكتروني', 'رقم الجوال']);
             foreach ($users as $u) {
-                fputcsv($handle, [$u->name, $u->email, $u->phone ?? '—', $u->created_at?->format('Y-m-d') ?? '']);
+                fputcsv($handle, [
+                    $u->name,
+                    $u->counselor?->national_id ?? '',
+                    $u->counselor?->job_number ?? '',
+                    $u->counselor?->qualification ?? '',
+                    $u->counselor?->specialty ?? '',
+                    $u->counselor?->assigned_grades ?? '',
+                    $u->counselor?->hire_date ?? '',
+                    $u->email,
+                    $u->phone ?? '',
+                ]);
             }
             fclose($handle);
         }, 200, [

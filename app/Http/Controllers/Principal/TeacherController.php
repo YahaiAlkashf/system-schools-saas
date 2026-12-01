@@ -38,6 +38,7 @@ class TeacherController extends Controller
                     ->orWhereHas('teacher', function ($tq) use ($search) {
                         $tq->where('subject', 'like', "%{$search}%")
                             ->orWhere('national_id', 'like', "%{$search}%")
+                            ->orWhere('job_number', 'like', "%{$search}%")
                             ->orWhere('specialty', 'like', "%{$search}%");
                     });
             });
@@ -54,11 +55,16 @@ class TeacherController extends Controller
             'rank' => 'معلم',
             'subject' => $u->teacher?->subject ?? '—',
             'national_id' => $u->teacher?->national_id ?? '',
+            'job_number' => $u->teacher?->job_number ?? '',
             'job_title' => $u->teacher?->job_title ?? 'معلم ممارس',
+            'rank_level' => $u->teacher?->rank_level ?? '',
             'current_work' => $u->teacher?->current_work ?? 'معلم',
             'specialty' => $u->teacher?->specialty ?? ($u->teacher?->subject ?? ''),
+            'qualification' => $u->teacher?->qualification ?? 'بكالوريوس',
             'qualification_date' => $u->teacher?->qualification_date ?? '',
             'professional_license' => $u->teacher?->professional_license ?? 'نعم',
+            'weekly_quota' => $u->teacher?->weekly_quota ?? '',
+            'hire_date' => $u->teacher?->hire_date ?? '',
             'email' => $u->email,
             'phone' => $u->phone ?: '—',
         ]);
@@ -77,11 +83,16 @@ class TeacherController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'subject' => ['required', 'string', 'max:100'],
             'national_id' => ['nullable', 'string', 'max:20'],
+            'job_number' => ['nullable', 'string', 'max:30'],
             'job_title' => ['nullable', 'string', 'max:100'],
+            'rank_level' => ['nullable', 'string', 'max:60'],
             'current_work' => ['nullable', 'string', 'max:100'],
             'specialty' => ['nullable', 'string', 'max:100'],
+            'qualification' => ['nullable', 'string', 'max:80'],
             'qualification_date' => ['nullable', 'string', 'max:30'],
             'professional_license' => ['nullable', 'string', 'max:20'],
+            'weekly_quota' => ['nullable', 'integer', 'min:0', 'max:45'],
+            'hire_date' => ['nullable', 'string', 'max:30'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['required', 'string', 'min:6'],
@@ -109,11 +120,16 @@ class TeacherController extends Controller
                 'school_id' => $schoolId,
                 'subject' => $validated['subject'],
                 'national_id' => $validated['national_id'] ?? null,
+                'job_number' => $validated['job_number'] ?? null,
                 'job_title' => $validated['job_title'] ?? 'معلم ممارس',
+                'rank_level' => $validated['rank_level'] ?? null,
                 'current_work' => $validated['current_work'] ?? 'معلم',
                 'specialty' => $validated['specialty'] ?? $validated['subject'],
+                'qualification' => $validated['qualification'] ?? 'بكالوريوس',
                 'qualification_date' => $validated['qualification_date'] ?? null,
                 'professional_license' => $validated['professional_license'] ?? 'نعم',
+                'weekly_quota' => $validated['weekly_quota'] ?? null,
+                'hire_date' => $validated['hire_date'] ?? null,
             ]);
 
             return $user;
@@ -135,11 +151,16 @@ class TeacherController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'subject' => ['required', 'string', 'max:100'],
             'national_id' => ['nullable', 'string', 'max:20'],
+            'job_number' => ['nullable', 'string', 'max:30'],
             'job_title' => ['nullable', 'string', 'max:100'],
+            'rank_level' => ['nullable', 'string', 'max:60'],
             'current_work' => ['nullable', 'string', 'max:100'],
             'specialty' => ['nullable', 'string', 'max:100'],
+            'qualification' => ['nullable', 'string', 'max:80'],
             'qualification_date' => ['nullable', 'string', 'max:30'],
             'professional_license' => ['nullable', 'string', 'max:20'],
+            'weekly_quota' => ['nullable', 'integer', 'min:0', 'max:45'],
+            'hire_date' => ['nullable', 'string', 'max:30'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['nullable', 'string', 'min:6'],
@@ -169,11 +190,16 @@ class TeacherController extends Controller
                     'school_id' => $user->school_id,
                     'subject' => $validated['subject'],
                     'national_id' => $validated['national_id'] ?? null,
+                    'job_number' => $validated['job_number'] ?? null,
                     'job_title' => $validated['job_title'] ?? 'معلم ممارس',
+                    'rank_level' => $validated['rank_level'] ?? null,
                     'current_work' => $validated['current_work'] ?? 'معلم',
                     'specialty' => $validated['specialty'] ?? $validated['subject'],
+                    'qualification' => $validated['qualification'] ?? 'بكالوريوس',
                     'qualification_date' => $validated['qualification_date'] ?? null,
                     'professional_license' => $validated['professional_license'] ?? 'نعم',
+                    'weekly_quota' => $validated['weekly_quota'] ?? null,
+                    'hire_date' => $validated['hire_date'] ?? null,
                 ]
             );
         });
@@ -211,9 +237,27 @@ class TeacherController extends Controller
         return response()->stream(function () use ($users) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['الاسم', 'المادة الدراسية', 'البريد الإلكتروني', 'رقم الجوال', 'تاريخ الإضافة']);
+            fputcsv($handle, [
+                'الاسم', 'رقم الهوية', 'الرقم الوظيفي', 'المادة الدراسية', 'المسمى الوظيفي',
+                'المستوى والدرجة', 'المؤهل', 'التخصص', 'الرخصة المهنية', 'النصاب الأسبوعي',
+                'تاريخ المباشرة', 'البريد الإلكتروني', 'رقم الجوال',
+            ]);
             foreach ($users as $u) {
-                fputcsv($handle, [$u->name, $u->teacher?->subject ?? '—', $u->email, $u->phone ?? '—', $u->created_at?->format('Y-m-d') ?? '']);
+                fputcsv($handle, [
+                    $u->name,
+                    $u->teacher?->national_id ?? '',
+                    $u->teacher?->job_number ?? '',
+                    $u->teacher?->subject ?? '',
+                    $u->teacher?->job_title ?? '',
+                    $u->teacher?->rank_level ?? '',
+                    $u->teacher?->qualification ?? '',
+                    $u->teacher?->specialty ?? '',
+                    $u->teacher?->professional_license ?? '',
+                    $u->teacher?->weekly_quota ?? '',
+                    $u->teacher?->hire_date ?? '',
+                    $u->email,
+                    $u->phone ?? '',
+                ]);
             }
             fclose($handle);
         }, 200, [

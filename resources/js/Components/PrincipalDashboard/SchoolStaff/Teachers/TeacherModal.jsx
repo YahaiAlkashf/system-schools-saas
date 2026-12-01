@@ -1,46 +1,71 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { XMarkIcon } from '@heroicons/react/24/outline';
+
+const inputCls =
+  'w-full bg-[#F7F8FA] dark:bg-[#14171A] border border-[#D4DAE2] dark:border-[#2B3036] rounded-md px-3 py-2 text-xs text-[#1A202C] dark:text-[#ECEFF4] focus:outline-none focus:border-[#1B5E4B] dark:focus:border-[#2D8A6E]';
 
 export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }) {
-  const [name, setName] = useState('');
-  const [subject, setSubject] = useState('');
-  const [nationalId, setNationalId] = useState('');
-  const [jobTitle, setJobTitle] = useState('معلم ممارس');
-  const [currentWork, setCurrentWork] = useState('معلم');
-  const [specialty, setSpecialty] = useState('');
-  const [qualificationDate, setQualificationDate] = useState('');
-  const [professionalLicense, setProfessionalLicense] = useState('نعم');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
+  const [form, setForm] = useState({
+    name: '',
+    subject: '',
+    national_id: '',
+    job_number: '',
+    job_title: 'معلم ممارس',
+    rank_level: '',
+    current_work: 'معلم',
+    specialty: '',
+    qualification: 'بكالوريوس',
+    qualification_date: '',
+    professional_license: 'نعم',
+    weekly_quota: '',
+    hire_date: '',
+    email: '',
+    phone: '',
+    password: '',
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     if (initialData) {
-      setName(initialData.name || '');
-      setSubject(initialData.subject === '—' ? '' : initialData.subject || '');
-      setNationalId(initialData.national_id || '');
-      setJobTitle(initialData.job_title || 'معلم ممارس');
-      setCurrentWork(initialData.current_work || 'معلم');
-      setSpecialty(initialData.specialty || '');
-      setQualificationDate(initialData.qualification_date || '');
-      setProfessionalLicense(initialData.professional_license || 'نعم');
-      setEmail(initialData.email || '');
-      setPhone(initialData.phone === '—' ? '' : initialData.phone || '');
-      setPassword('');
+      setForm({
+        name: initialData.name || '',
+        subject: initialData.subject === '—' ? '' : initialData.subject || '',
+        national_id: initialData.national_id || '',
+        job_number: initialData.job_number || '',
+        job_title: initialData.job_title || 'معلم ممارس',
+        rank_level: initialData.rank_level || '',
+        current_work: initialData.current_work || 'معلم',
+        specialty: initialData.specialty || '',
+        qualification: initialData.qualification || 'بكالوريوس',
+        qualification_date: initialData.qualification_date || '',
+        professional_license: initialData.professional_license || 'نعم',
+        weekly_quota: initialData.weekly_quota ?? '',
+        hire_date: initialData.hire_date || '',
+        email: initialData.email || '',
+        phone: initialData.phone === '—' ? '' : initialData.phone || '',
+        password: '',
+      });
     } else {
-      setName('');
-      setSubject('');
-      setNationalId('');
-      setJobTitle('معلم ممارس');
-      setCurrentWork('معلم');
-      setSpecialty('');
-      setQualificationDate('');
-      setProfessionalLicense('نعم');
-      setEmail('');
-      setPhone('');
-      setPassword('');
+      setForm({
+        name: '',
+        subject: '',
+        national_id: '',
+        job_number: '',
+        job_title: 'معلم ممارس',
+        rank_level: '',
+        current_work: 'معلم',
+        specialty: '',
+        qualification: 'بكالوريوس',
+        qualification_date: '',
+        professional_license: 'نعم',
+        weekly_quota: '',
+        hire_date: '',
+        email: '',
+        phone: '',
+        password: '',
+      });
     }
     setError(null);
   }, [initialData, isOpen]);
@@ -48,6 +73,7 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
   if (!isOpen) return null;
 
   const isEdit = Boolean(initialData);
+  const setField = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -56,17 +82,22 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
       setError(null);
 
       const payload = {
-        name: name.trim(),
-        subject: subject.trim(),
-        national_id: nationalId.trim() || null,
-        job_title: jobTitle.trim() || 'معلم ممارس',
-        current_work: currentWork.trim() || 'معلم',
-        specialty: specialty.trim() || subject.trim(),
-        qualification_date: qualificationDate.trim() || null,
-        professional_license: professionalLicense || 'نعم',
-        email: email.trim(),
-        phone: phone.trim() || null,
-        password: password || null,
+        name: form.name.trim(),
+        subject: form.subject.trim(),
+        national_id: form.national_id.trim() || null,
+        job_number: form.job_number.trim() || null,
+        job_title: form.job_title.trim() || 'معلم ممارس',
+        rank_level: form.rank_level.trim() || null,
+        current_work: form.current_work.trim() || 'معلم',
+        specialty: form.specialty.trim() || form.subject.trim(),
+        qualification: form.qualification || 'بكالوريوس',
+        qualification_date: form.qualification_date.trim() || null,
+        professional_license: form.professional_license || 'نعم',
+        weekly_quota: form.weekly_quota !== '' ? Number(form.weekly_quota) : null,
+        hire_date: form.hire_date.trim() || null,
+        email: form.email.trim(),
+        phone: form.phone.trim() || null,
+        password: form.password || null,
       };
 
       const res = isEdit
@@ -84,18 +115,15 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
     }
   };
 
-  const inputCls =
-    'w-full bg-[#F7F8FA] dark:bg-[#14171A] border border-[#D4DAE2] dark:border-[#2B3036] rounded-md px-3 py-2 text-xs text-[#1A202C] dark:text-[#ECEFF4] focus:outline-none focus:border-[#1B5E4B] dark:focus:border-[#2D8A6E]';
-
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg w-full max-w-lg shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E6EC] dark:border-[#2B3036]">
+      <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg w-full max-w-2xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E6EC] dark:border-[#2B3036] shrink-0">
           <h3 className="font-bold text-sm text-[#1A202C] dark:text-[#ECEFF4]">
-            {isEdit ? 'تعديل بيانات المعلم' : 'إضافة معلم جديد'}
+            {isEdit ? 'تعديل ملف المعلم' : 'إضافة معلم جديد'}
           </h3>
           <button type="button" onClick={onClose} className="text-[#8A94A6] hover:text-[#1A202C] dark:hover:text-white cursor-pointer">
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <XMarkIcon className="w-5 h-5" />
           </button>
         </div>
 
@@ -106,68 +134,95 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1 sm:col-span-1">
               <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">اسم المعلم الكامل *</label>
-              <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: أ. فيصل العتيبي" className={inputCls} />
+              <input type="text" required value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="مثال: أ. فيصل العتيبي" className={inputCls} />
             </div>
-
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">السجل المدني</label>
-              <input type="text" dir="ltr" value={nationalId} onChange={(e) => setNationalId(e.target.value)} placeholder="10XXXXXXXX" className={`${inputCls} text-left font-mono`} />
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">السجل المدني / الهوية</label>
+              <input type="text" dir="ltr" value={form.national_id} onChange={(e) => setField('national_id', e.target.value)} placeholder="10XXXXXXXX" className={`${inputCls} text-left font-mono`} />
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">المادة الدراسية *</label>
-              <input type="text" required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="مثال: الرياضيات" className={inputCls} />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">التخصص</label>
-              <input type="text" value={specialty} onChange={(e) => setSpecialty(e.target.value)} placeholder="مثال: رياضيات / لغة عربية" className={inputCls} />
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">الرقم الوظيفي (فارس)</label>
+              <input type="text" dir="ltr" value={form.job_number} onChange={(e) => setField('job_number', e.target.value)} placeholder="43XXXX" className={`${inputCls} text-left font-mono`} />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">الوظيفة</label>
-              <input type="text" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} placeholder="معلم ممارس" className={inputCls} />
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">المادة الدراسية *</label>
+              <input type="text" required value={form.subject} onChange={(e) => setField('subject', e.target.value)} placeholder="مثال: الرياضيات" className={inputCls} />
             </div>
-
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">تاريخ المؤهل</label>
-              <input type="text" dir="ltr" value={qualificationDate} onChange={(e) => setQualificationDate(e.target.value)} placeholder="1425" className={`${inputCls} text-left font-mono`} />
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">التخصص</label>
+              <input type="text" value={form.specialty} onChange={(e) => setField('specialty', e.target.value)} placeholder="مثال: رياضيات" className={inputCls} />
             </div>
-
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">الرخصة المهنية</label>
-              <select value={professionalLicense} onChange={(e) => setProfessionalLicense(e.target.value)} className={inputCls}>
-                <option value="نعم">نعم</option>
-                <option value="لا">لا</option>
-                <option value="--">--</option>
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">المؤهل العلمي</label>
+              <select value={form.qualification} onChange={(e) => setField('qualification', e.target.value)} className={inputCls}>
+                <option value="بكالوريوس">بكالوريوس</option>
+                <option value="ماجستير">ماجستير</option>
+                <option value="دكتوراه">دكتوراه</option>
+                <option value="دبلوم تربوي">دبلوم تربوي</option>
               </select>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">البريد الإلكتروني *</label>
-              <input type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teacher@school.edu.sa" className={`${inputCls} text-left`} />
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">الرتبة / المسمى الوظيفي</label>
+              <select value={form.job_title} onChange={(e) => setField('job_title', e.target.value)} className={inputCls}>
+                <option value="معلم ممارس">معلم ممارس</option>
+                <option value="معلم متقدم">معلم متقدم</option>
+                <option value="معلم خبير">معلم خبير</option>
+                <option value="معلم مساعد">معلم مساعد</option>
+              </select>
             </div>
-
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">رقم الجوال</label>
-              <input type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0501234567" className={`${inputCls} text-left`} />
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">المستوى والدرجة (فارس)</label>
+              <input type="text" value={form.rank_level} onChange={(e) => setField('rank_level', e.target.value)} placeholder="مثال: المستوى 2 - الدرجة 4" className={inputCls} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">النصاب الأسبوعي (حصص)</label>
+              <input type="number" min="0" max="45" value={form.weekly_quota} onChange={(e) => setField('weekly_quota', e.target.value)} placeholder="24" className={inputCls} />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">
-              {isEdit ? 'كلمة المرور الجديدة (اختياري)' : 'كلمة المرور *'}
-            </label>
-            <input type="password" dir="ltr" required={!isEdit} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" className={`${inputCls} text-left`} />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">تاريخ المؤهل</label>
+              <input type="text" dir="ltr" value={form.qualification_date} onChange={(e) => setField('qualification_date', e.target.value)} placeholder="1438هـ" className={`${inputCls} text-left font-mono`} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">تاريخ المباشرة</label>
+              <input type="text" dir="ltr" value={form.hire_date} onChange={(e) => setField('hire_date', e.target.value)} placeholder="1440/01/01هـ" className={`${inputCls} text-left font-mono`} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">الرخصة المهنية</label>
+              <select value={form.professional_license} onChange={(e) => setField('professional_license', e.target.value)} className={inputCls}>
+                <option value="نعم">نعم (سارية)</option>
+                <option value="لا">لا</option>
+                <option value="قيد التجديد">قيد التجديد</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">البريد الإلكتروني *</label>
+              <input type="email" dir="ltr" required value={form.email} onChange={(e) => setField('email', e.target.value)} placeholder="teacher@school.edu.sa" className={`${inputCls} text-left`} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">رقم الجوال</label>
+              <input type="tel" dir="ltr" value={form.phone} onChange={(e) => setField('phone', e.target.value)} placeholder="0501234567" className={`${inputCls} text-left`} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">
+                {isEdit ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور *'}
+              </label>
+              <input type="password" dir="ltr" required={!isEdit} minLength={6} value={form.password} onChange={(e) => setField('password', e.target.value)} placeholder="••••••" className={`${inputCls} text-left`} />
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E6EC] dark:border-[#2B3036]">

@@ -13,6 +13,12 @@ class VicePrincipal extends Model
     protected $fillable = [
         'user_id',
         'school_id',
+        'national_id',
+        'vp_track',
+        'job_number',
+        'qualification',
+        'specialty',
+        'hire_date',
     ];
 
     public function user(): BelongsTo

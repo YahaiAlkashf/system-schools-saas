@@ -13,6 +13,12 @@ class Counselor extends Model
     protected $fillable = [
         'user_id',
         'school_id',
+        'national_id',
+        'job_number',
+        'qualification',
+        'specialty',
+        'assigned_grades',
+        'hire_date',
     ];
 
     public function user(): BelongsTo

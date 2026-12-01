@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class School extends Model
 {
@@ -15,6 +16,8 @@ class School extends Model
         'is_active',
         'stage',
         'city',
+        'official_stamp_path',
+        'calendar_region',
     ];
 
     /**
@@ -35,6 +38,30 @@ class School extends Model
     public function getCodeAttribute(): string
     {
         return '#SCH-' . str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Return the school's official stamp as an inline base64 data URI (for A4 print & Word export).
+     */
+    public function getOfficialStampDataUri(): ?string
+    {
+        if (! $this->official_stamp_path) {
+            return null;
+        }
+
+        if (! Storage::disk('local')->exists($this->official_stamp_path)) {
+            return null;
+        }
+
+        $contents = Storage::disk('local')->get($this->official_stamp_path);
+        $ext = strtolower(pathinfo($this->official_stamp_path, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            default => 'image/png',
+        };
+
+        return 'data:' . $mime . ';base64,' . base64_encode($contents);
     }
 
     /**
@@ -115,5 +142,21 @@ class School extends Model
     public function circulars(): HasMany
     {
         return $this->hasMany(Circular::class);
+    }
+
+    /**
+     * Get all school form records belonging to this school.
+     */
+    public function schoolFormRecords(): HasMany
+    {
+        return $this->hasMany(SchoolFormRecord::class);
+    }
+
+    /**
+     * Get all custom form templates created by this school.
+     */
+    public function customFormTemplates(): HasMany
+    {
+        return $this->hasMany(CustomFormTemplate::class);
     }
 }

@@ -7,11 +7,11 @@ export default function StudentsTable({ items, totalCount, onEdit, onDelete }) {
         <table className="w-full text-right border-collapse">
           <thead className="bg-[#F7F8FA] dark:bg-[#22272C] text-[#5A6577] dark:text-[#9AA3AF] text-xs font-semibold border-b border-[#E2E6EC] dark:border-[#2B3036]">
             <tr>
-              <th className="py-3.5 px-5">اسم الطالب</th>
-              <th className="py-3.5 px-5">العام الدراسي</th>
-              <th className="py-3.5 px-5">الفصل الدراسي</th>
-              <th className="py-3.5 px-5">جوال ولي الأمر</th>
-              <th className="py-3.5 px-5 text-center">الإجراءات</th>
+              <th className="py-3.5 px-4">الطالب / الهوية</th>
+              <th className="py-3.5 px-4">الصف والفصل</th>
+              <th className="py-3.5 px-4">ولي الأمر والتواصل</th>
+              <th className="py-3.5 px-4">الحالة الصحية والنقل</th>
+              <th className="py-3.5 px-4 text-center">الإجراءات</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036] text-xs text-[#1A202C] dark:text-[#ECEFF4]">

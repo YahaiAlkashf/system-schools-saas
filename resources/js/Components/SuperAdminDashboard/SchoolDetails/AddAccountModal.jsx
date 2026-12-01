@@ -62,11 +62,11 @@ export default function AddAccountModal({ isOpen, onClose, schoolId, defaultRole
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f293d] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fadeIn">
+      <div className="bg-white dark:bg-[#1C2024] border border-slate-200 dark:border-[#2B3036] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fadeIn">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#1f293d]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#2B3036]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-600/10 border border-blue-500/20 text-blue-500 dark:text-blue-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-[#EEF5F2] dark:bg-[#1F332C] border border-[#C6DED4] dark:border-[#2C4B40] text-blue-500 dark:text-[#1B5E4B] dark:text-[#7AC7AE] flex items-center justify-center">
               <span className="material-symbols-outlined text-[20px]">person_add</span>
             </div>
             <span className="font-bold text-base text-slate-900 dark:text-white">إضافة حساب جديد</span>
@@ -99,7 +99,7 @@ export default function AddAccountModal({ isOpen, onClose, schoolId, defaultRole
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="مثال: أ. عبد العزيز بن فهد المانع"
-                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#1f293d] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40"
+                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1B5E4B]/60 focus:ring-1 focus:ring-[#1B5E4B]/40"
               />
             </div>
 
@@ -110,7 +110,7 @@ export default function AddAccountModal({ isOpen, onClose, schoolId, defaultRole
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#1f293d] rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500/60"
+                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1B5E4B]/60"
               >
                 <option value="principal">مدير المدرسة</option>
                 <option value="teacher">معلم</option>
@@ -133,7 +133,7 @@ export default function AddAccountModal({ isOpen, onClose, schoolId, defaultRole
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="مثال: اللغة العربية"
-                  className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#1f293d] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60"
+                  className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1B5E4B]/60"
                 />
               </div>
             )}
@@ -146,7 +146,7 @@ export default function AddAccountModal({ isOpen, onClose, schoolId, defaultRole
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+966 50 000 0000"
-                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#1f293d] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 text-left placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60"
+                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 text-left placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1B5E4B]/60"
               />
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function AddAccountModal({ isOpen, onClose, schoolId, defaultRole
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="user@sahli-school.edu.sa"
-              className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#1f293d] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 text-left placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60"
+              className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 text-left placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1B5E4B]/60"
             />
           </div>
 
@@ -178,23 +178,23 @@ export default function AddAccountModal({ isOpen, onClose, schoolId, defaultRole
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#1f293d] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 text-left placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60"
+              className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 text-left placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1B5E4B]/60"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-[#1f293d] mt-2">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-[#2B3036] mt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-[#151f32] hover:bg-slate-200 dark:hover:bg-[#1a273f] text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-[#1C2024] hover:bg-slate-200 dark:hover:bg-[#252A30] text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer"
             >
               إلغاء
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-600/20 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] dark:bg-[#2D8A6E] dark:hover:bg-[#24735B] text-white text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>

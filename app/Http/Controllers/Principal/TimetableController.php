@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Controllers\Principal;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Principal\SaveTimetableEntryRequest;
+use App\Models\SchoolClassroom;
+use App\Models\TimetableEntry;
+use App\Models\User;
+use App\Models\WaitingAssignment;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TimetableController extends Controller
+{
+    public function index(Request $request): Response|JsonResponse
+    {
+        $school = $request->user()->school;
+        $data = self::buildPayload($school->id, $request->input('waiting_date'));
+
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json($data);
+        }
+
+        return Inertia::render('Principal/Timetable', [
+            'initialData' => $data,
+            'schoolName' => $school->name,
+        ]);
+    }
+
+    public function saveEntry(SaveTimetableEntryRequest $request): JsonResponse
+    {
+        $schoolId = $request->user()->school_id;
+        $v = $request->validated();
+
+        // Check for teacher conflict in another classroom at the same day & period
+        if (! empty($v['teacher_user_id'])) {
+            $conflict = TimetableEntry::query()
+                ->with(['classroom:id,name', 'teacher:id,name'])
+                ->where('school_id', $schoolId)
+                ->where('teacher_user_id', $v['teacher_user_id'])
+                ->where('day_of_week', $v['day_of_week'])
+                ->where('period_number', $v['period_number'])
+                ->where('classroom_id', '!=', $v['classroom_id'])
+                ->first();
+
+            if ($conflict) {
+                return response()->json([
+                    'message' => "تعارض في الجدول: المعلم ({$conflict->teacher?->name}) لديه حصة في فصل ({$conflict->classroom?->name}) في نفس اليوم ونفس الحصة.",
+                ], 422);
+            }
+        }
+
+        TimetableEntry::updateOrCreate(
+            [
+                'school_id' => $schoolId,
+                'classroom_id' => $v['classroom_id'],
+                'day_of_week' => $v['day_of_week'],
+                'period_number' => $v['period_number'],
+            ],
+            [
+                'teacher_user_id' => $v['teacher_user_id'] ?? null,
+                'subject' => trim($v['subject']),
+                'room' => isset($v['room']) ? trim((string) $v['room']) : null,
+            ]
+        );
+
+        return response()->json([
+            'message' => 'تم حفظ الحصة في الجدول بنجاح.',
+            'data' => self::buildPayload($schoolId),
+        ]);
+    }
+
+    public function deleteEntry(Request $request, TimetableEntry $entry): JsonResponse
+    {
+        if ($entry->school_id !== $request->user()->school_id) {
+            abort(403, 'غير مصرح لك بتعديل هذا الجدول.');
+        }
+
+        $entry->delete();
+
+        return response()->json([
+            'message' => 'تم تفريغ الحصة بنجاح.',
+            'data' => self::buildPayload($request->user()->school_id),
+        ]);
+    }
+
+    /**
+     * Build complete payload for classrooms, teachers with quota stats, entries, and waiting records.
+     *
+     * @return array<string, mixed>
+     */
+    public static function buildPayload(int $schoolId, ?string $waitingDate = null): array
+    {
+        $targetDate = $waitingDate ?: now()->toDateString();
+
+        $classrooms = SchoolClassroom::query()
+            ->where('school_id', $schoolId)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (SchoolClassroom $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'grade' => $c->grade ?? '',
+                'periods_per_day' => $c->periods_per_day,
+            ])
+            ->values();
+
+        $entries = TimetableEntry::query()
+            ->with(['classroom:id,name', 'teacher:id,name'])
+            ->where('school_id', $schoolId)
+            ->get()
+            ->map(fn (TimetableEntry $e) => [
+                'id' => $e->id,
+                'classroom_id' => $e->classroom_id,
+                'classroom_name' => $e->classroom?->name ?? '',
+                'teacher_user_id' => $e->teacher_user_id,
+                'teacher_name' => $e->teacher?->name ?? '',
+                'day_of_week' => $e->day_of_week,
+                'period_number' => $e->period_number,
+                'subject' => $e->subject,
+                'room' => $e->room ?? '',
+            ])
+            ->values();
+
+        $assignedByTeacher = $entries->whereNotNull('teacher_user_id')->groupBy('teacher_user_id');
+
+        $monthStart = Carbon::parse($targetDate)->startOfMonth()->toDateString();
+        $monthEnd = Carbon::parse($targetDate)->endOfMonth()->toDateString();
+        $monthlyWaitCounts = WaitingAssignment::query()
+            ->selectRaw('substitute_teacher_id, COUNT(*) as cnt')
+            ->where('school_id', $schoolId)
+            ->whereBetween('waiting_date', [$monthStart, $monthEnd])
+            ->groupBy('substitute_teacher_id')
+            ->pluck('cnt', 'substitute_teacher_id')
+            ->all();
+
+        $teachers = User::query()
+            ->with('teacher')
+            ->where('school_id', $schoolId)
+            ->where('role', UserRole::TEACHER->value)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'subject' => $u->teacher?->subject ?? '',
+                'weekly_quota' => (int) ($u->teacher?->weekly_quota ?: 24),
+                'assigned_count' => isset($assignedByTeacher[$u->id]) ? $assignedByTeacher[$u->id]->count() : 0,
+                'monthly_waitings' => (int) ($monthlyWaitCounts[$u->id] ?? 0),
+            ])
+            ->values();
+
+        $waitings = WaitingAssignment::query()
+            ->with(['classroom:id,name', 'absentTeacher:id,name', 'substituteTeacher:id,name'])
+            ->where('school_id', $schoolId)
+            ->whereDate('waiting_date', $targetDate)
+            ->orderBy('period_number')
+            ->get()
+            ->map(fn (WaitingAssignment $w) => [
+                'id' => $w->id,
+                'waiting_date' => $w->waiting_date->toDateString(),
+                'day_of_week' => $w->day_of_week,
+                'period_number' => $w->period_number,
+                'classroom_id' => $w->classroom_id,
+                'classroom_name' => $w->classroom?->name ?? '',
+                'absent_teacher_id' => $w->absent_teacher_id,
+                'absent_teacher_name' => $w->absentTeacher?->name ?? '',
+                'substitute_teacher_id' => $w->substitute_teacher_id,
+                'substitute_teacher_name' => $w->substituteTeacher?->name ?? '',
+                'subject' => $w->subject ?? '',
+                'notes' => $w->notes ?? '',
+            ])
+            ->values();
+
+        return [
+            'classrooms' => $classrooms,
+            'teachers' => $teachers,
+            'entries' => $entries,
+            'waitings' => $waitings,
+            'waiting_date' => $targetDate,
+        ];
+    }
+}

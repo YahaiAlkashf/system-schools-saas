@@ -7,11 +7,11 @@ export default function AdminStaffTable({ items, totalCount, onEdit, onDelete })
         <table className="w-full text-right border-collapse">
           <thead className="bg-[#F7F8FA] dark:bg-[#22272C] text-[#5A6577] dark:text-[#9AA3AF] text-xs font-semibold border-b border-[#E2E6EC] dark:border-[#2B3036]">
             <tr>
-              <th className="py-3.5 px-5">الاسم</th>
-              <th className="py-3.5 px-5">البريد الإلكتروني</th>
-              <th className="py-3.5 px-5">رقم الجوال</th>
-              <th className="py-3.5 px-5">كلمة المرور</th>
-              <th className="py-3.5 px-5 text-center">الإجراءات</th>
+              <th className="py-3.5 px-4">الإداري والمؤهل</th>
+              <th className="py-3.5 px-4">المسمى الوظيفي والقسم</th>
+              <th className="py-3.5 px-4">الهوية / الرقم الوظيفي</th>
+              <th className="py-3.5 px-4">البريد والجوال</th>
+              <th className="py-3.5 px-4 text-center">الإجراءات</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036] text-xs text-[#1A202C] dark:text-[#ECEFF4]">
@@ -35,7 +35,7 @@ export default function AdminStaffTable({ items, totalCount, onEdit, onDelete })
         </table>
       </div>
       <div className="bg-[#F7F8FA] dark:bg-[#22272C] px-5 py-3 border-t border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between text-xs text-[#5A6577] dark:text-[#9AA3AF]">
-        <span>عرض {items.length} من أصل {totalCount} سجل</span>
+        <span>عرض {items.length} من أصل {totalCount} إداري</span>
       </div>
     </div>
   );

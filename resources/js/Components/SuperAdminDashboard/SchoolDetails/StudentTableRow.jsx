@@ -1,5 +1,5 @@
 const AVATAR_COLORS = [
-  'bg-blue-500/10 border-blue-500/20 text-blue-500 dark:text-blue-400',
+  'bg-[#EEF5F2] dark:bg-[#1F332C] border-[#C6DED4] dark:border-[#2C4B40] text-blue-500 dark:text-[#1B5E4B] dark:text-[#7AC7AE]',
   'bg-indigo-500/10 border-indigo-500/20 text-indigo-500 dark:text-indigo-400',
   'bg-sky-500/10 border-sky-500/20 text-sky-500 dark:text-sky-400',
   'bg-emerald-500/10 border-emerald-500/20 text-emerald-500 dark:text-emerald-400',

@@ -8,19 +8,19 @@ export default function StatCards({ stats, loading = false }) {
   const studentsCount = stats ? stats.total_students : 0;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <StatCard
         eyebrow="سجل المؤسسات والتراخيص"
         title="إجمالي المدارس المشتركة"
         icon="apartment"
-        iconBg="bg-blue-600/10"
-        iconColor="border-blue-500/20 text-blue-600 dark:text-blue-400"
+        iconBg="bg-[#EEF5F2] dark:bg-[#1F332C]"
+        iconColor="border-[#C6DED4] dark:border-[#2C4B40] text-[#1B5E4B] dark:text-[#7AC7AE]"
         value={loading ? '...' : totalSchools}
         suffix="مدرسة مسجلة بالنظام"
         footerBadge={{
           icon: 'trending_up',
           label: newSchools,
-          className: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30 dark:border-emerald-500/20',
+          className: 'text-[#1B5E4B] dark:text-[#7AC7AE] bg-[#EEF5F2] dark:bg-[#1F332C] border-[#C6DED4] dark:border-[#2C4B40]',
         }}
         footerHint="خلال الشهر الجاري"
       />
@@ -28,14 +28,14 @@ export default function StatCards({ stats, loading = false }) {
         eyebrow="نشاط المنظومة التعليمية"
         title="إجمالي المستخدمين المسجلين"
         icon="groups"
-        iconBg="bg-sky-500/10"
-        iconColor="border-sky-500/20 text-sky-600 dark:text-sky-400"
+        iconBg="bg-[#EEF2F7] dark:bg-[#1E293B]"
+        iconColor="border-[#CBD5E1] dark:border-[#334155] text-[#1F3A5F] dark:text-[#93C5FD]"
         value={loading ? '...' : totalUsers}
         suffix="مستخدم نشط عبر النظام"
         footerBadge={{
           icon: 'verified',
           label: 'بيانات حية مباشرة',
-          className: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/30 dark:border-blue-500/20',
+          className: 'text-[#1F3A5F] dark:text-[#93C5FD] bg-[#EEF2F7] dark:bg-[#1E293B] border-[#CBD5E1] dark:border-[#334155]',
         }}
         footerHint={`${teachersCount} معلم • ${studentsCount} طالب`}
       />

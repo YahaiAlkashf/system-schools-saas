@@ -1,14 +1,23 @@
 <?php
 
+use App\Http\Controllers\Principal\AcademicCalendarController;
 use App\Http\Controllers\Principal\AdminStaffController;
 use App\Http\Controllers\Principal\AssignmentRecordController;
 use App\Http\Controllers\Principal\CircularController;
+use App\Http\Controllers\Principal\ClassroomController;
 use App\Http\Controllers\Principal\CommitteeRecordController;
 use App\Http\Controllers\Principal\CounselorController;
+use App\Http\Controllers\Principal\CustomFormTemplateController;
+use App\Http\Controllers\Principal\DashboardController as PrincipalDashboardController;
+use App\Http\Controllers\Principal\IhsanController;
 use App\Http\Controllers\Principal\OperationalPlanController;
+use App\Http\Controllers\Principal\SchoolFormRecordController;
+use App\Http\Controllers\Principal\SettingsController;
 use App\Http\Controllers\Principal\StudentController;
 use App\Http\Controllers\Principal\TeacherController;
+use App\Http\Controllers\Principal\TimetableController;
 use App\Http\Controllers\Principal\VicePrincipalController;
+use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
@@ -26,6 +35,9 @@ Route::get('/', function () {
         'phpVersion' => PHP_VERSION,
     ]);
 });
+
+// Public Read-Only Ihsan Transparency Board (لوحة الشفافية العامة لمنصة إحسان - للاطلاع فقط)
+Route::get('/ihsan/{publicToken}', [IhsanController::class, 'publicBoard'])->name('ihsan.public-board');
 
 Route::get('/dashboard', function () {
     if (auth()->user()?->isSuperAdmin()) {
@@ -81,7 +93,53 @@ Route::middleware(['auth', 'super_admin'])->prefix('super-admin')->name('super-a
 
 // Principal Dashboard
 Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.')->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Principal/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', [PrincipalDashboardController::class, 'index'])->name('dashboard');
+
+    // Principal Settings (إعدادات الختم المدرسي والتوقيع اليدوي)
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [SettingsController::class, 'index'])->name('index');
+        Route::get('/stamp', [SettingsController::class, 'showStamp'])->name('stamp');
+        Route::post('/stamp', [SettingsController::class, 'uploadStamp'])->name('stamp.upload');
+        Route::delete('/stamp', [SettingsController::class, 'deleteStamp'])->name('stamp.delete');
+        Route::post('/signature', [SettingsController::class, 'updateSignature'])->name('signature.update');
+        Route::delete('/signature', [SettingsController::class, 'deleteSignature'])->name('signature.delete');
+    });
+
+    // Academic Calendar (التقويم الدراسي والمزامنة من fawazhs.sa)
+    Route::prefix('calendar')->name('calendar.')->group(function () {
+        Route::get('/', [AcademicCalendarController::class, 'index'])->name('index');
+        Route::get('/summary', [AcademicCalendarController::class, 'summary'])->name('summary');
+        Route::post('/sync', [AcademicCalendarController::class, 'sync'])->name('sync');
+        Route::put('/region', [AcademicCalendarController::class, 'updateRegion'])->name('region');
+        Route::post('/events', [AcademicCalendarController::class, 'storeEvent'])->name('events.store');
+        Route::delete('/events/{event}', [AcademicCalendarController::class, 'destroyEvent'])->name('events.destroy');
+    });
+
+    // Interactive School Timetable & Smart Waiting System (الجدول المدرسي التفاعلي وحصص الانتظار)
+    Route::prefix('timetable')->name('timetable.')->group(function () {
+        Route::get('/', [TimetableController::class, 'index'])->name('index');
+        Route::post('/entries', [TimetableController::class, 'saveEntry'])->name('entries.save');
+        Route::delete('/entries/{entry}', [TimetableController::class, 'deleteEntry'])->name('entries.destroy');
+
+        Route::post('/classrooms/sync-from-students', [ClassroomController::class, 'syncFromStudents'])->name('classrooms.sync');
+        Route::post('/classrooms', [ClassroomController::class, 'store'])->name('classrooms.store');
+        Route::delete('/classrooms/{classroom}', [ClassroomController::class, 'destroy'])->name('classrooms.destroy');
+
+        Route::get('/waiting/suggestions', [WaitingAssignmentController::class, 'suggestions'])->name('waiting.suggestions');
+        Route::post('/waiting', [WaitingAssignmentController::class, 'store'])->name('waiting.store');
+        Route::delete('/waiting/{waiting}', [WaitingAssignmentController::class, 'destroy'])->name('waiting.destroy');
+    });
+
+    // School Ihsan Solidarity Platform (منصة إحسان المدرسية)
+    Route::prefix('ihsan')->name('ihsan.')->group(function () {
+        Route::get('/', [IhsanController::class, 'index'])->name('index');
+        Route::post('/campaigns', [IhsanController::class, 'storeCampaign'])->name('campaigns.store');
+        Route::put('/campaigns/{campaign}', [IhsanController::class, 'updateCampaign'])->name('campaigns.update');
+        Route::delete('/campaigns/{campaign}', [IhsanController::class, 'destroyCampaign'])->name('campaigns.destroy');
+        Route::post('/donations', [IhsanController::class, 'storeDonation'])->name('donations.store');
+        Route::delete('/donations/{donation}', [IhsanController::class, 'destroyDonation'])->name('donations.destroy');
+        Route::get('/campaigns/{campaign}/export', [IhsanController::class, 'exportLedger'])->name('campaigns.export');
+    });
 
     // Task Assignments (توزيع المهام والتكاليف - Inertia + Axios JSON)
     Route::get('/task-assignments/staff', [AssignmentRecordController::class, 'staffOptions'])->name('task-assignments.staff');
@@ -90,6 +148,24 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
     Route::get('/task-assignments/{assignmentRecord}', [AssignmentRecordController::class, 'show'])->name('task-assignments.show');
     Route::put('/task-assignments/{assignmentRecord}', [AssignmentRecordController::class, 'update'])->name('task-assignments.update');
     Route::delete('/task-assignments/{assignmentRecord}', [AssignmentRecordController::class, 'destroy'])->name('task-assignments.destroy');
+
+    // Unified School Forms Engine API (محرك الاستمارات والنماذج المدرسية - Axios JSON)
+    Route::prefix('forms')->name('forms.')->group(function () {
+        Route::get('/people', [SchoolFormRecordController::class, 'peopleOptions'])->name('people');
+        Route::get('/records', [SchoolFormRecordController::class, 'index'])->name('records.index');
+        Route::post('/records', [SchoolFormRecordController::class, 'store'])->name('records.store');
+        Route::get('/records/{schoolFormRecord}', [SchoolFormRecordController::class, 'show'])->name('records.show');
+        Route::put('/records/{schoolFormRecord}', [SchoolFormRecordController::class, 'update'])->name('records.update');
+        Route::delete('/records/{schoolFormRecord}', [SchoolFormRecordController::class, 'destroy'])->name('records.destroy');
+    });
+
+    // Custom Form Templates Builder (إدارة وإنشاء المسودات المخصصة للمدرسة)
+    Route::prefix('custom-forms')->name('custom-forms.')->group(function () {
+        Route::get('/', [CustomFormTemplateController::class, 'index'])->name('index');
+        Route::post('/templates', [CustomFormTemplateController::class, 'store'])->name('templates.store');
+        Route::put('/templates/{customFormTemplate}', [CustomFormTemplateController::class, 'update'])->name('templates.update');
+        Route::delete('/templates/{customFormTemplate}', [CustomFormTemplateController::class, 'destroy'])->name('templates.destroy');
+    });
 
     // Planning & Governance (التخطيط والحوكمة)
     Route::prefix('planning-governance')->name('planning-governance.')->group(function () {
@@ -116,6 +192,39 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::post('/circulars-regulations', [CircularController::class, 'store'])->name('circulars-regulations.store');
         Route::put('/circulars-regulations/{circular}', [CircularController::class, 'update'])->name('circulars-regulations.update');
         Route::delete('/circulars-regulations/{circular}', [CircularController::class, 'destroy'])->name('circulars-regulations.destroy');
+
+        // Meetings & Self-Evaluation (محاضر الاجتماعات والتقويم الذاتي - 5 Forms)
+        Route::get('/meetings-quality', fn () => Inertia::render('Principal/PlanningGovernance/MeetingsQuality'))->name('meetings-quality');
+    });
+
+    // Teaching & Learning (التعليم والتعلم - 3 Sub-pages / 12 Forms)
+    Route::prefix('teaching-learning')->name('teaching-learning.')->group(function () {
+        Route::get('/timetable-waiting', fn () => Inertia::render('Principal/TeachingLearning/TimetableWaiting'))->name('timetable-waiting');
+        Route::get('/curriculum-resources', fn () => Inertia::render('Principal/TeachingLearning/CurriculumResources'))->name('curriculum-resources');
+        Route::get('/achievement-exams', fn () => Inertia::render('Principal/TeachingLearning/AchievementExams'))->name('achievement-exams');
+    });
+
+    // Human Resources & Development (الموارد البشرية والتطوير - 3 Sub-pages / 12 Forms)
+    Route::prefix('human-resources')->name('human-resources.')->group(function () {
+        Route::get('/performance-visits', fn () => Inertia::render('Principal/HumanResources/PerformanceVisits'))->name('performance-visits');
+        Route::get('/training-plc', fn () => Inertia::render('Principal/HumanResources/TrainingPlc'))->name('training-plc');
+        Route::get('/staff-affairs', fn () => Inertia::render('Principal/HumanResources/StaffAffairs'))->name('staff-affairs');
+    });
+
+    // Finance & Facilities (الشؤون المالية والمرافق - 4 Sub-pages / 13 Forms)
+    Route::prefix('finance-facilities')->name('finance-facilities.')->group(function () {
+        Route::get('/budget-custody', fn () => Inertia::render('Principal/FinanceFacilities/BudgetCustody'))->name('budget-custody');
+        Route::get('/building-maintenance', fn () => Inertia::render('Principal/FinanceFacilities/BuildingMaintenance'))->name('building-maintenance');
+        Route::get('/safety-emergency', fn () => Inertia::render('Principal/FinanceFacilities/SafetyEmergency'))->name('safety-emergency');
+        Route::get('/canteen', fn () => Inertia::render('Principal/FinanceFacilities/Canteen'))->name('canteen');
+    });
+
+    // Student Affairs & Activities (شؤون الطلاب والأنشطة - 4 Sub-pages / 19 Forms)
+    Route::prefix('student-affairs')->name('student-affairs.')->group(function () {
+        Route::get('/behavior-attendance', fn () => Inertia::render('Principal/StudentAffairs/BehaviorAttendance'))->name('behavior-attendance');
+        Route::get('/guidance-care', fn () => Inertia::render('Principal/StudentAffairs/GuidanceCare'))->name('guidance-care');
+        Route::get('/activities', fn () => Inertia::render('Principal/StudentAffairs/Activities'))->name('activities');
+        Route::get('/community-partnership', fn () => Inertia::render('Principal/StudentAffairs/CommunityPartnership'))->name('community-partnership');
     });
 
     Route::prefix('staff')->name('staff.')->group(function () {
@@ -147,8 +256,10 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::put('/teachers/{user}', [TeacherController::class, 'update'])->name('teachers.update');
         Route::delete('/teachers/{user}', [TeacherController::class, 'destroy'])->name('teachers.destroy');
 
-        // Students (الطلاب - بيانات فقط)
+        // Students (الطلاب - بيانات فقط + استيراد ذكي من منصة نور)
         Route::get('/students/export', [StudentController::class, 'export'])->name('students.export');
+        Route::get('/students/import-template', [StudentController::class, 'downloadImportTemplate'])->name('students.import-template');
+        Route::post('/students/import', [StudentController::class, 'import'])->name('students.import');
         Route::get('/students', [StudentController::class, 'index'])->name('students');
         Route::post('/students', [StudentController::class, 'store'])->name('students.store');
         Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');

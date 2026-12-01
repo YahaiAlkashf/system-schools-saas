@@ -15,6 +15,12 @@ class AdministrativeStaff extends Model
     protected $fillable = [
         'user_id',
         'school_id',
+        'national_id',
+        'job_title',
+        'job_number',
+        'department',
+        'qualification',
+        'hire_date',
     ];
 
     public function user(): BelongsTo

@@ -5,6 +5,7 @@ import StudentsHeader from '../../../Components/PrincipalDashboard/SchoolStaff/S
 import StudentsSearchBar from '../../../Components/PrincipalDashboard/SchoolStaff/Students/StudentsSearchBar';
 import StudentsTable from '../../../Components/PrincipalDashboard/SchoolStaff/Students/StudentsTable';
 import StudentModal from '../../../Components/PrincipalDashboard/SchoolStaff/Students/StudentModal';
+import StudentNoorImportModal from '../../../Components/PrincipalDashboard/SchoolStaff/Students/StudentNoorImportModal';
 
 export default function Students() {
   const [items, setItems] = useState([]);
@@ -12,6 +13,7 @@ export default function Students() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [notification, setNotification] = useState(null);
 
@@ -70,6 +72,7 @@ export default function Students() {
           setEditingItem(null);
           setModalOpen(true);
         }}
+        onOpenImport={() => setImportModalOpen(true)}
       />
       <StudentsSearchBar value={search} onChange={setSearch} />
       {loading && items.length === 0 ? (
@@ -91,6 +94,14 @@ export default function Students() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         initialData={editingItem}
+        onSuccess={(msg) => {
+          showNotification(msg);
+          fetchItems(search);
+        }}
+      />
+      <StudentNoorImportModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
         onSuccess={(msg) => {
           showNotification(msg);
           fetchItems(search);

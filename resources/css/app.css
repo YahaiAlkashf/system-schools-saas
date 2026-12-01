@@ -11,6 +11,14 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Global RTL select styling: place dropdown arrow on the left with pl-8 (2rem) padding */
+[dir='rtl'] select,
+select {
+  background-position: left 0.6rem center !important;
+  padding-left: 2rem !important;
+  padding-right: 0.75rem !important;
+}
+
 .material-symbols-outlined {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }

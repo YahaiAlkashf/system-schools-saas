@@ -13,10 +13,28 @@ class Student extends Model
     protected $fillable = [
         'school_id',
         'name',
+        'national_id',
+        'birth_date',
+        'nationality',
         'academic_year',
+        'grade',
         'classroom',
         'parent_phone',
+        'guardian_name',
+        'guardian_relation',
+        'emergency_phone',
+        'health_status',
+        'chronic_diseases',
+        'transport_type',
+        'address',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'birth_date' => 'date',
+        ];
+    }
 
     public function school(): BelongsTo
     {

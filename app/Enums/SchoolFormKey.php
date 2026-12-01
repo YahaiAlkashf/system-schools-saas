@@ -1,0 +1,394 @@
+<?php
+
+namespace App\Enums;
+
+enum SchoolFormKey: string
+{
+    // التعليم والتعلم — الجدول المدرسي وحصص الانتظار
+    case FORM_03_OPERATIONAL_READINESS = 'form_03_operational_readiness';
+    case FORM_25_TIMETABLE_QUOTAS = 'form_25_timetable_quotas';
+    case FORM_38_WEEKLY_WAITING_SCHEDULE = 'form_38_weekly_waiting_schedule';
+
+    // التعليم والتعلم — متابعة الخطط الدراسية والمناهج
+    case FORM_11_ASSISTANT_TEACHER_SUPPORT = 'form_11_assistant_teacher_support';
+    case FORM_13_SCIENCE_LAB_EXPERIMENT = 'form_13_science_lab_experiment';
+    case FORM_14_LEARNING_RESOURCES_BOOKING = 'form_14_learning_resources_booking';
+
+    // التعليم والتعلم — الاختبارات والتحصيل الدراسي والخطط العلاجية
+    case FORM_07_LEARNING_OUTCOMES = 'form_07_learning_outcomes';
+    case FORM_08_GIFTED_ENRICHMENT = 'form_08_gifted_enrichment';
+    case FORM_09_IEP_LEARNING_DIFFICULTIES = 'form_09_iep_learning_difficulties';
+    case FORM_10_IEP_DISABILITIES = 'form_10_iep_disabilities';
+    case FORM_26_EXAMS_CONTROL_COMMITTEE = 'form_26_exams_control_committee';
+    case FORM_35_EXAM_RESULTS_ANALYSIS = 'form_35_exam_results_analysis';
+
+    // الموارد البشرية — تقويم الأداء الوظيفي والزيارات الصفية
+    case FORM_01_OPERATIONAL_PERFORMANCE = 'form_01_operational_performance';
+    case FORM_02_CLASSROOM_VISIT = 'form_02_classroom_visit';
+    case FORM_51_SUPERVISORS_VISITS = 'form_51_supervisors_visits';
+    case FORM_57_COORDINATOR_SUPERVISOR_VISIT = 'form_57_coordinator_supervisor_visit';
+    case FORM_58_ADMIN_SUPERVISOR_VISIT = 'form_58_admin_supervisor_visit';
+
+    // الموارد البشرية — الاحتياجات التدريبية ومجتمعات التعلم
+    case FORM_42_FIELD_FOLLOWUP_PLAN = 'form_42_field_followup_plan';
+    case FORM_47_PROFESSIONAL_DEV_PLC = 'form_47_professional_dev_plc';
+
+    // الموارد البشرية — التشكيلات وشؤون الموظفين
+    case FORM_15_CORRESPONDENCE_LOG = 'form_15_correspondence_log';
+    case FORM_34_STAFFING_DEFICIT_SURPLUS = 'form_34_staffing_deficit_surplus';
+    case FORM_37_CONFIDENTIAL_ACCOUNTABILITY = 'form_37_confidential_accountability';
+    case FORM_41_OFFICIAL_LETTER_DRAFT = 'form_41_official_letter_draft';
+    case FORM_54_COMMENCEMENT_CLEARANCE = 'form_54_commencement_clearance';
+
+    // الشؤون المالية والمرافق — الميزانية التشغيلية وأوجه الصرف
+    case FORM_18_SCHOOL_FUND_BUDGET = 'form_18_school_fund_budget';
+    case FORM_22_CUSTODY_HANDOVER = 'form_22_custody_handover';
+    case FORM_50_ANNUAL_INVENTORY = 'form_50_annual_inventory';
+    case FORM_55_WAREHOUSE_NEEDS_RETURNS = 'form_55_warehouse_needs_returns';
+
+    // الشؤون المالية والمرافق — الصيانة وجاهزية المبنى المدرسي
+    case FORM_21_DAILY_DUTY_BOOKS = 'form_21_daily_duty_books';
+    case FORM_33_DAILY_SUPERVISION_LOG = 'form_33_daily_supervision_log';
+    case FORM_48_PREVENTIVE_MAINTENANCE = 'form_48_preventive_maintenance';
+    case FORM_52_SCHOOL_READINESS_REPORT = 'form_52_school_readiness_report';
+
+    // الشؤون المالية والمرافق — الأمن والسلامة وخطط الطوارئ
+    case FORM_19_SAFETY_EVACUATION = 'form_19_safety_evacuation';
+    case FORM_28_SCHOOL_BUS_DISMISSAL = 'form_28_school_bus_dismissal';
+    case FORM_46_VISITORS_LOG = 'form_46_visitors_log';
+    case FORM_56_EMERGENCY_INCIDENT_REPORT = 'form_56_emergency_incident_report';
+
+    // الشؤون المالية والمرافق — المقصف المدرسي
+    case FORM_27_CANTEEN_NUTRITION = 'form_27_canteen_nutrition';
+
+    // شؤون الطلاب — السلوك والمواظبة والانضباط المدرسي
+    case FORM_04_BEHAVIOR_ATTENDANCE = 'form_04_behavior_attendance';
+    case FORM_31_VIOLATIONS_DISCIPLINE = 'form_31_violations_discipline';
+    case FORM_32_GUIDANCE_PROTECTION = 'form_32_guidance_protection';
+    case FORM_44_EARLY_DISMISSAL_LOG = 'form_44_early_dismissal_log';
+    case FORM_45_DAILY_ABSENCE_TARDINESS = 'form_45_daily_absence_tardiness';
+    case FORM_53_NAFIS_DISCIPLINE_REPORT = 'form_53_nafis_discipline_report';
+
+    // شؤون الطلاب — التوجيه والرعاية الصحية والإنسانية
+    case FORM_05_CASE_STUDY_INTERVENTION = 'form_05_case_study_intervention';
+    case FORM_12_EMERGENCY_HEALTH_REFERRAL = 'form_12_emergency_health_referral';
+    case FORM_30_NOOR_MADRASATI_DATA = 'form_30_noor_madrasati_data';
+    case FORM_39_QR_ACCOUNTS_HANDOVER = 'form_39_qr_accounts_handover';
+    case FORM_59B_LOW_INCOME_HUMANITARIAN = 'form_59b_low_income_humanitarian';
+    case FORM_60_CRITICAL_FAMILY_CASES = 'form_60_critical_family_cases';
+
+    // شؤون الطلاب — الأنشطة غير الصفية
+    case FORM_06_ACTIVITY_PLAN_EVAL = 'form_06_activity_plan_eval';
+    case FORM_29_EXTRACURRICULAR_TRIPS = 'form_29_extracurricular_trips';
+    case FORM_36_VOLUNTEERING_INITIATIVES = 'form_36_volunteering_initiatives';
+    case FORM_43_MORNING_BROADCAST_EVENTS = 'form_43_morning_broadcast_events';
+    case FORM_49_AWARDS_EXCELLENCE = 'form_49_awards_excellence';
+
+    // شؤون الطلاب — شراكة أولياء الأمور والمجتمع المحلي
+    case FORM_20_COMMUNITY_PARTNERSHIP = 'form_20_community_partnership';
+    case FORM_59A_PARENT_CONSENTS = 'form_59a_parent_consents';
+
+    // التخطيط والحوكمة — محاضر الاجتماعات والتقويم الذاتي
+    case FORM_16_COUNCIL_MEETING_MINUTES = 'form_16_council_meeting_minutes';
+    case FORM_17_SELF_EVALUATION_INDICATORS = 'form_17_self_evaluation_indicators';
+    case FORM_23_SWOT_ANALYSIS = 'form_23_swot_analysis';
+    case FORM_24_OPERATIONAL_PLAN_MATRIX = 'form_24_operational_plan_matrix';
+    case FORM_40_GUIDANCE_MEETING_MINUTES = 'form_40_guidance_meeting_minutes';
+
+    public function code(): string
+    {
+        return match ($this) {
+            self::FORM_01_OPERATIONAL_PERFORMANCE => '01',
+            self::FORM_02_CLASSROOM_VISIT => '02',
+            self::FORM_03_OPERATIONAL_READINESS => '03',
+            self::FORM_04_BEHAVIOR_ATTENDANCE => '04',
+            self::FORM_05_CASE_STUDY_INTERVENTION => '05',
+            self::FORM_06_ACTIVITY_PLAN_EVAL => '06',
+            self::FORM_07_LEARNING_OUTCOMES => '07',
+            self::FORM_08_GIFTED_ENRICHMENT => '08',
+            self::FORM_09_IEP_LEARNING_DIFFICULTIES => '09',
+            self::FORM_10_IEP_DISABILITIES => '10',
+            self::FORM_11_ASSISTANT_TEACHER_SUPPORT => '11',
+            self::FORM_12_EMERGENCY_HEALTH_REFERRAL => '12',
+            self::FORM_13_SCIENCE_LAB_EXPERIMENT => '13',
+            self::FORM_14_LEARNING_RESOURCES_BOOKING => '14',
+            self::FORM_15_CORRESPONDENCE_LOG => '15',
+            self::FORM_16_COUNCIL_MEETING_MINUTES => '16',
+            self::FORM_17_SELF_EVALUATION_INDICATORS => '17',
+            self::FORM_18_SCHOOL_FUND_BUDGET => '18',
+            self::FORM_19_SAFETY_EVACUATION => '19',
+            self::FORM_20_COMMUNITY_PARTNERSHIP => '20',
+            self::FORM_21_DAILY_DUTY_BOOKS => '21',
+            self::FORM_22_CUSTODY_HANDOVER => '22',
+            self::FORM_23_SWOT_ANALYSIS => '23',
+            self::FORM_24_OPERATIONAL_PLAN_MATRIX => '24',
+            self::FORM_25_TIMETABLE_QUOTAS => '25',
+            self::FORM_26_EXAMS_CONTROL_COMMITTEE => '26',
+            self::FORM_27_CANTEEN_NUTRITION => '27',
+            self::FORM_28_SCHOOL_BUS_DISMISSAL => '28',
+            self::FORM_29_EXTRACURRICULAR_TRIPS => '29',
+            self::FORM_30_NOOR_MADRASATI_DATA => '30',
+            self::FORM_31_VIOLATIONS_DISCIPLINE => '31',
+            self::FORM_32_GUIDANCE_PROTECTION => '32',
+            self::FORM_33_DAILY_SUPERVISION_LOG => '33',
+            self::FORM_34_STAFFING_DEFICIT_SURPLUS => '34',
+            self::FORM_35_EXAM_RESULTS_ANALYSIS => '35',
+            self::FORM_36_VOLUNTEERING_INITIATIVES => '36',
+            self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY => '37',
+            self::FORM_38_WEEKLY_WAITING_SCHEDULE => '38',
+            self::FORM_39_QR_ACCOUNTS_HANDOVER => '39',
+            self::FORM_40_GUIDANCE_MEETING_MINUTES => '40',
+            self::FORM_41_OFFICIAL_LETTER_DRAFT => '41',
+            self::FORM_42_FIELD_FOLLOWUP_PLAN => '42',
+            self::FORM_43_MORNING_BROADCAST_EVENTS => '43',
+            self::FORM_44_EARLY_DISMISSAL_LOG => '44',
+            self::FORM_45_DAILY_ABSENCE_TARDINESS => '45',
+            self::FORM_46_VISITORS_LOG => '46',
+            self::FORM_47_PROFESSIONAL_DEV_PLC => '47',
+            self::FORM_48_PREVENTIVE_MAINTENANCE => '48',
+            self::FORM_49_AWARDS_EXCELLENCE => '49',
+            self::FORM_50_ANNUAL_INVENTORY => '50',
+            self::FORM_51_SUPERVISORS_VISITS => '51',
+            self::FORM_52_SCHOOL_READINESS_REPORT => '52',
+            self::FORM_53_NAFIS_DISCIPLINE_REPORT => '53',
+            self::FORM_54_COMMENCEMENT_CLEARANCE => '54',
+            self::FORM_55_WAREHOUSE_NEEDS_RETURNS => '55',
+            self::FORM_56_EMERGENCY_INCIDENT_REPORT => '56',
+            self::FORM_57_COORDINATOR_SUPERVISOR_VISIT => '57',
+            self::FORM_58_ADMIN_SUPERVISOR_VISIT => '58',
+            self::FORM_59A_PARENT_CONSENTS => '59-أ',
+            self::FORM_59B_LOW_INCOME_HUMANITARIAN => '59-ب',
+            self::FORM_60_CRITICAL_FAMILY_CASES => '60',
+        };
+    }
+
+    public function department(): SchoolFormDepartment
+    {
+        return match ($this) {
+            self::FORM_03_OPERATIONAL_READINESS,
+            self::FORM_25_TIMETABLE_QUOTAS,
+            self::FORM_38_WEEKLY_WAITING_SCHEDULE,
+            self::FORM_11_ASSISTANT_TEACHER_SUPPORT,
+            self::FORM_13_SCIENCE_LAB_EXPERIMENT,
+            self::FORM_14_LEARNING_RESOURCES_BOOKING,
+            self::FORM_07_LEARNING_OUTCOMES,
+            self::FORM_08_GIFTED_ENRICHMENT,
+            self::FORM_09_IEP_LEARNING_DIFFICULTIES,
+            self::FORM_10_IEP_DISABILITIES,
+            self::FORM_26_EXAMS_CONTROL_COMMITTEE,
+            self::FORM_35_EXAM_RESULTS_ANALYSIS => SchoolFormDepartment::TEACHING_LEARNING,
+
+            self::FORM_01_OPERATIONAL_PERFORMANCE,
+            self::FORM_02_CLASSROOM_VISIT,
+            self::FORM_51_SUPERVISORS_VISITS,
+            self::FORM_57_COORDINATOR_SUPERVISOR_VISIT,
+            self::FORM_58_ADMIN_SUPERVISOR_VISIT,
+            self::FORM_42_FIELD_FOLLOWUP_PLAN,
+            self::FORM_47_PROFESSIONAL_DEV_PLC,
+            self::FORM_15_CORRESPONDENCE_LOG,
+            self::FORM_34_STAFFING_DEFICIT_SURPLUS,
+            self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY,
+            self::FORM_41_OFFICIAL_LETTER_DRAFT,
+            self::FORM_54_COMMENCEMENT_CLEARANCE => SchoolFormDepartment::HUMAN_RESOURCES,
+
+            self::FORM_18_SCHOOL_FUND_BUDGET,
+            self::FORM_22_CUSTODY_HANDOVER,
+            self::FORM_50_ANNUAL_INVENTORY,
+            self::FORM_55_WAREHOUSE_NEEDS_RETURNS,
+            self::FORM_21_DAILY_DUTY_BOOKS,
+            self::FORM_33_DAILY_SUPERVISION_LOG,
+            self::FORM_48_PREVENTIVE_MAINTENANCE,
+            self::FORM_52_SCHOOL_READINESS_REPORT,
+            self::FORM_19_SAFETY_EVACUATION,
+            self::FORM_28_SCHOOL_BUS_DISMISSAL,
+            self::FORM_46_VISITORS_LOG,
+            self::FORM_56_EMERGENCY_INCIDENT_REPORT,
+            self::FORM_27_CANTEEN_NUTRITION => SchoolFormDepartment::FINANCE_FACILITIES,
+
+            self::FORM_04_BEHAVIOR_ATTENDANCE,
+            self::FORM_31_VIOLATIONS_DISCIPLINE,
+            self::FORM_32_GUIDANCE_PROTECTION,
+            self::FORM_44_EARLY_DISMISSAL_LOG,
+            self::FORM_45_DAILY_ABSENCE_TARDINESS,
+            self::FORM_53_NAFIS_DISCIPLINE_REPORT,
+            self::FORM_05_CASE_STUDY_INTERVENTION,
+            self::FORM_12_EMERGENCY_HEALTH_REFERRAL,
+            self::FORM_30_NOOR_MADRASATI_DATA,
+            self::FORM_39_QR_ACCOUNTS_HANDOVER,
+            self::FORM_59B_LOW_INCOME_HUMANITARIAN,
+            self::FORM_60_CRITICAL_FAMILY_CASES,
+            self::FORM_06_ACTIVITY_PLAN_EVAL,
+            self::FORM_29_EXTRACURRICULAR_TRIPS,
+            self::FORM_36_VOLUNTEERING_INITIATIVES,
+            self::FORM_43_MORNING_BROADCAST_EVENTS,
+            self::FORM_49_AWARDS_EXCELLENCE,
+            self::FORM_20_COMMUNITY_PARTNERSHIP,
+            self::FORM_59A_PARENT_CONSENTS => SchoolFormDepartment::STUDENT_AFFAIRS,
+
+            self::FORM_16_COUNCIL_MEETING_MINUTES,
+            self::FORM_17_SELF_EVALUATION_INDICATORS,
+            self::FORM_23_SWOT_ANALYSIS,
+            self::FORM_24_OPERATIONAL_PLAN_MATRIX,
+            self::FORM_40_GUIDANCE_MEETING_MINUTES => SchoolFormDepartment::PLANNING_GOVERNANCE,
+        };
+    }
+
+    public function section(): string
+    {
+        return match ($this) {
+            self::FORM_03_OPERATIONAL_READINESS,
+            self::FORM_25_TIMETABLE_QUOTAS,
+            self::FORM_38_WEEKLY_WAITING_SCHEDULE => 'timetable-waiting',
+
+            self::FORM_11_ASSISTANT_TEACHER_SUPPORT,
+            self::FORM_13_SCIENCE_LAB_EXPERIMENT,
+            self::FORM_14_LEARNING_RESOURCES_BOOKING => 'curriculum-resources',
+
+            self::FORM_07_LEARNING_OUTCOMES,
+            self::FORM_08_GIFTED_ENRICHMENT,
+            self::FORM_09_IEP_LEARNING_DIFFICULTIES,
+            self::FORM_10_IEP_DISABILITIES,
+            self::FORM_26_EXAMS_CONTROL_COMMITTEE,
+            self::FORM_35_EXAM_RESULTS_ANALYSIS => 'achievement-exams',
+
+            self::FORM_01_OPERATIONAL_PERFORMANCE,
+            self::FORM_02_CLASSROOM_VISIT,
+            self::FORM_51_SUPERVISORS_VISITS,
+            self::FORM_57_COORDINATOR_SUPERVISOR_VISIT,
+            self::FORM_58_ADMIN_SUPERVISOR_VISIT => 'performance-visits',
+
+            self::FORM_42_FIELD_FOLLOWUP_PLAN,
+            self::FORM_47_PROFESSIONAL_DEV_PLC => 'training-plc',
+
+            self::FORM_15_CORRESPONDENCE_LOG,
+            self::FORM_34_STAFFING_DEFICIT_SURPLUS,
+            self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY,
+            self::FORM_41_OFFICIAL_LETTER_DRAFT,
+            self::FORM_54_COMMENCEMENT_CLEARANCE => 'staff-affairs',
+
+            self::FORM_18_SCHOOL_FUND_BUDGET,
+            self::FORM_22_CUSTODY_HANDOVER,
+            self::FORM_50_ANNUAL_INVENTORY,
+            self::FORM_55_WAREHOUSE_NEEDS_RETURNS => 'budget-custody',
+
+            self::FORM_21_DAILY_DUTY_BOOKS,
+            self::FORM_33_DAILY_SUPERVISION_LOG,
+            self::FORM_48_PREVENTIVE_MAINTENANCE,
+            self::FORM_52_SCHOOL_READINESS_REPORT => 'building-maintenance',
+
+            self::FORM_19_SAFETY_EVACUATION,
+            self::FORM_28_SCHOOL_BUS_DISMISSAL,
+            self::FORM_46_VISITORS_LOG,
+            self::FORM_56_EMERGENCY_INCIDENT_REPORT => 'safety-emergency',
+
+            self::FORM_27_CANTEEN_NUTRITION => 'canteen',
+
+            self::FORM_04_BEHAVIOR_ATTENDANCE,
+            self::FORM_31_VIOLATIONS_DISCIPLINE,
+            self::FORM_32_GUIDANCE_PROTECTION,
+            self::FORM_44_EARLY_DISMISSAL_LOG,
+            self::FORM_45_DAILY_ABSENCE_TARDINESS,
+            self::FORM_53_NAFIS_DISCIPLINE_REPORT => 'behavior-attendance',
+
+            self::FORM_05_CASE_STUDY_INTERVENTION,
+            self::FORM_12_EMERGENCY_HEALTH_REFERRAL,
+            self::FORM_30_NOOR_MADRASATI_DATA,
+            self::FORM_39_QR_ACCOUNTS_HANDOVER,
+            self::FORM_59B_LOW_INCOME_HUMANITARIAN,
+            self::FORM_60_CRITICAL_FAMILY_CASES => 'guidance-care',
+
+            self::FORM_06_ACTIVITY_PLAN_EVAL,
+            self::FORM_29_EXTRACURRICULAR_TRIPS,
+            self::FORM_36_VOLUNTEERING_INITIATIVES,
+            self::FORM_43_MORNING_BROADCAST_EVENTS,
+            self::FORM_49_AWARDS_EXCELLENCE => 'activities',
+
+            self::FORM_20_COMMUNITY_PARTNERSHIP,
+            self::FORM_59A_PARENT_CONSENTS => 'community-partnership',
+
+            self::FORM_16_COUNCIL_MEETING_MINUTES,
+            self::FORM_17_SELF_EVALUATION_INDICATORS,
+            self::FORM_23_SWOT_ANALYSIS,
+            self::FORM_24_OPERATIONAL_PLAN_MATRIX,
+            self::FORM_40_GUIDANCE_MEETING_MINUTES => 'meetings-quality',
+        };
+    }
+
+    public function isConfidential(): bool
+    {
+        return in_array($this, [
+            self::FORM_05_CASE_STUDY_INTERVENTION,
+            self::FORM_32_GUIDANCE_PROTECTION,
+            self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY,
+            self::FORM_59B_LOW_INCOME_HUMANITARIAN,
+            self::FORM_60_CRITICAL_FAMILY_CASES,
+        ], true);
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::FORM_01_OPERATIONAL_PERFORMANCE => 'تقويم الأداء التشغيلي ومتابعة المبادرات واللجان',
+            self::FORM_02_CLASSROOM_VISIT => 'استمارة زيارة صفية ومتابعة الأداء التعليمي للمعلم',
+            self::FORM_03_OPERATIONAL_READINESS => 'متابعة الجاهزية التشغيلية والانضباط اليومي وحصص الانتظار',
+            self::FORM_04_BEHAVIOR_ATTENDANCE => 'استمارة ضبط السلوك والمواظبة ومتابعة المخالفات الطلابية',
+            self::FORM_05_CASE_STUDY_INTERVENTION => 'استمارة دراسة حالة طالب وبناء خطة التدخل الإرشادي',
+            self::FORM_06_ACTIVITY_PLAN_EVAL => 'استمارة تخطيط وتنفيذ وتقويم برنامج / نشاط طلابي',
+            self::FORM_07_LEARNING_OUTCOMES => 'متابعة نواتج التعلم وتحليل أداء الطلاب وتقويمهم',
+            self::FORM_08_GIFTED_ENRICHMENT => 'ترشيح واكتشاف طالب موهوب وبناء الخطة الإثرائية',
+            self::FORM_09_IEP_LEARNING_DIFFICULTIES => 'الخطة التربوية الفردية (IEP) — صعوبات التعلم',
+            self::FORM_10_IEP_DISABILITIES => 'الخطة التربوية الفردية والخدمات المساندة لذوي الإعاقة',
+            self::FORM_11_ASSISTANT_TEACHER_SUPPORT => 'إسناد المهام ومتابعة الدعم الصفي لمساعد المعلم',
+            self::FORM_12_EMERGENCY_HEALTH_REFERRAL => 'استمارة رصد حالة صحية طارئة وإسعاف أولي وتحويل طبي',
+            self::FORM_13_SCIENCE_LAB_EXPERIMENT => 'طلب تجهيز تجربة علمية ومتابعة الأمن والسلامة والعهدة',
+            self::FORM_14_LEARNING_RESOURCES_BOOKING => 'حجز قاعة مصادر التعلم واستعارة الأوعية والأجهزة',
+            self::FORM_15_CORRESPONDENCE_LOG => 'قيد المعاملات الصادرة والواردة وتحديث الملفات الإدارية',
+            self::FORM_16_COUNCIL_MEETING_MINUTES => 'محضر اجتماع مجلس المدرسة / اللجان المدرسية',
+            self::FORM_17_SELF_EVALUATION_INDICATORS => 'سجل متابعة مؤشرات التقويم الذاتي المدرسي وخطط التحسين',
+            self::FORM_18_SCHOOL_FUND_BUDGET => 'سجل لجنة الصندوق المدرسي وضبط بنود الميزانية التشغيلية',
+            self::FORM_19_SAFETY_EVACUATION => 'سجل متابعة الأمن والسلامة وتقويم خطة الإخلاء الفرضية',
+            self::FORM_20_COMMUNITY_PARTNERSHIP => 'سجل برامج الشراكة المجتمعية والتواصل مع الأسرة',
+            self::FORM_21_DAILY_DUTY_BOOKS => 'سجل المناوبة اليومية والإشراف وتوزيع المقررات الدراسية',
+            self::FORM_22_CUSTODY_HANDOVER => 'محضر تسليم واستلام عهدة وأجهزة وتجهيزات مدرسية',
+            self::FORM_23_SWOT_ANALYSIS => 'مسودة التحليل الرباعي (SWOT)',
+            self::FORM_24_OPERATIONAL_PLAN_MATRIX => 'مسودة مصفوفة الخطة التشغيلية ومتابعة البرامج',
+            self::FORM_25_TIMETABLE_QUOTAS => 'سجل الجدول المدرسي وتوزيع الحصص والأنصبة',
+            self::FORM_26_EXAMS_CONTROL_COMMITTEE => 'سجل لجان الاختبارات والكنترول ورصد الدرجات',
+            self::FORM_27_CANTEEN_NUTRITION => 'سجل المتابعة اليومية للمقصف والتغذية المدرسية',
+            self::FORM_28_SCHOOL_BUS_DISMISSAL => 'سجل الباص المدرسي والنقل وتنظيم الانصراف',
+            self::FORM_29_EXTRACURRICULAR_TRIPS => 'سجل الأنشطة اللاصفية والمسابقات والرحلات الميدانية',
+            self::FORM_30_NOOR_MADRASATI_DATA => 'سجل متابعة بيانات الطلاب في نظام نور ومنصة مدرستي',
+            self::FORM_31_VIOLATIONS_DISCIPLINE => 'سجل المخالفات والإجراءات التأديبية والانضباط المدرسي',
+            self::FORM_32_GUIDANCE_PROTECTION => 'سجل لجنة التوجيه الطلابي والحماية من الإيذاء والتنمر',
+            self::FORM_33_DAILY_SUPERVISION_LOG => 'سجل الرصد اليومي للإشراف والمناوبة الصباحية والفسح والانصراف',
+            self::FORM_34_STAFFING_DEFICIT_SURPLUS => 'متابعة التشكيلات المدرسية وحصر العجز والزيادة',
+            self::FORM_35_EXAM_RESULTS_ANALYSIS => 'سجل تحليل نتائج الاختبارات وتحديد الفاقد التعليمي',
+            self::FORM_36_VOLUNTEERING_INITIATIVES => 'سجل المبادرات النوعية والتطوع والعمل الخيري المدرسي',
+            self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY => 'سجل الصادر والوارد السري ومحاضر المساءلة الإدارية',
+            self::FORM_38_WEEKLY_WAITING_SCHEDULE => 'مسودة جدول الحصص والانتظار الأسبوعي والتوزيع العام',
+            self::FORM_39_QR_ACCOUNTS_HANDOVER => 'مسودة كشف تسليم البطاقات ورموز QR وحسابات نور ومدرستي',
+            self::FORM_40_GUIDANCE_MEETING_MINUTES => 'مسودة محضر اجتماع لجنة التوجيه الطلابي والتحصيل الدراسي',
+            self::FORM_41_OFFICIAL_LETTER_DRAFT => 'مسودة خطاب أو إفادة رسمية (داخلية / خارجية)',
+            self::FORM_42_FIELD_FOLLOWUP_PLAN => 'مسودة خطة أسبوعية / شهرية للمتابعة الميدانية والإشرافية',
+            self::FORM_43_MORNING_BROADCAST_EVENTS => 'سجل الإذاعة المدرسية والاصطفاف الصباحي والمناسبات الوطنية',
+            self::FORM_44_EARLY_DISMISSAL_LOG => 'سجل استئذان الطلاب وانصرافهم المبكر أثناء اليوم الدراسي',
+            self::FORM_45_DAILY_ABSENCE_TARDINESS => 'سجل رصد الغياب والتأخر الصباحي اليومي للطلاب والإشعارات',
+            self::FORM_46_VISITORS_LOG => 'سجل الزوار وأولياء الأمور والمشرفين المراجعين للمدرسة',
+            self::FORM_47_PROFESSIONAL_DEV_PLC => 'سجل التطوير المهني وتبادل الزيارات ومجتمعات التعلم (PLC)',
+            self::FORM_48_PREVENTIVE_MAINTENANCE => 'سجل الصيانة الوقائية والنظافة اليومية للمبنى والمرافق',
+            self::FORM_49_AWARDS_EXCELLENCE => 'سجل الجوائز والإنجازات والتميز للمدرسة والمنسوبين والطلاب',
+            self::FORM_50_ANNUAL_INVENTORY => 'سجل الحصر والجرد السنوي للأثاث والمستودع والأجهزة',
+            self::FORM_51_SUPERVISORS_VISITS => 'سجل زيارات المشرفين التربويين واللجان الإشرافية وتوصياتهم',
+            self::FORM_52_SCHOOL_READINESS_REPORT => 'استمارة وتقرير جاهزية المدرسة (بداية العام / نهاية العام)',
+            self::FORM_53_NAFIS_DISCIPLINE_REPORT => 'التقرير الإحصائي الدوري للانضباط والتحصيل ونتائج (نافس)',
+            self::FORM_54_COMMENCEMENT_CLEARANCE => 'محضر مباشرة عمل / إخلاء طرف منسوب',
+            self::FORM_55_WAREHOUSE_NEEDS_RETURNS => 'بيان حصر العهد والرجيع والاحتياج المرفوع لإدارة المستودعات',
+            self::FORM_56_EMERGENCY_INCIDENT_REPORT => 'تقرير الإبلاغ الفوري عن الحوادث الطارئة والأزمات المدرسية',
+            self::FORM_57_COORDINATOR_SUPERVISOR_VISIT => 'سجل زيارة المشرف المنسق للمدرسة والتوصيات',
+            self::FORM_58_ADMIN_SUPERVISOR_VISIT => 'سجل زيارة مشرف الإدارة المدرسية والتوصيات',
+            self::FORM_59A_PARENT_CONSENTS => 'سجل موافقات أولياء الأمور (الرحلات، التصوير، النشر، العلاجات، الأنشطة)',
+            self::FORM_59B_LOW_INCOME_HUMANITARIAN => 'سجل الطلاب ذوي الدخل المحدود والحالات الإنسانية',
+            self::FORM_60_CRITICAL_FAMILY_CASES => 'سجل الطلاب ذوي الحالات الحرجة والأسرية الخاصة',
+        };
+    }
+}
