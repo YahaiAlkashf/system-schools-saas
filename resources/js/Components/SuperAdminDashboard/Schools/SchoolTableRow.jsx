@@ -73,9 +73,34 @@ export default function SchoolTableRow({
       </td>
 
       <td className="py-4 px-6">
+        {school.subscription_ends_at ? (
+          <div className="text-xs">
+            <div className="font-mono font-bold text-[#1A202C] dark:text-[#ECEFF4]">
+              {school.subscription_ends_at}
+            </div>
+            <div
+              className={`text-[10.5px] font-semibold ${
+                school.days_remaining < 0
+                  ? 'text-[#B91C1C]'
+                  : school.days_remaining <= 30
+                  ? 'text-amber-600'
+                  : 'text-[#1B5E4B] dark:text-[#7AC7AE]'
+              }`}
+            >
+              {school.days_remaining < 0
+                ? `منتهي منذ ${Math.abs(school.days_remaining)} يوم`
+                : `متبقي ${school.days_remaining} يوم`}
+            </div>
+          </div>
+        ) : (
+          <span className="text-xs text-slate-400">غير محدد</span>
+        )}
+      </td>
+
+      <td className="py-4 px-6">
         <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-medium">
           <span className="material-symbols-outlined text-[17px] text-slate-400 dark:text-slate-500">group</span>
-          <span>{Number(school.accounts || 0).toLocaleString('ar-SA')} مستخدم</span>
+          <span>{Number(school.accounts || 0).toLocaleString('en-US')} مستخدم</span>
         </div>
       </td>
 

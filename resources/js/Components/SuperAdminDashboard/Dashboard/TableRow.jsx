@@ -46,7 +46,7 @@ export default function TableRow({ school, onStatusChanged }) {
       </td>
       <td className="py-3.5 px-5 text-center">
         <span className="font-bold text-[#1A202C] dark:text-[#ECEFF4] text-sm font-mono">
-          {Number(school.accounts || 0).toLocaleString('ar-SA')}
+          {Number(school.accounts || 0).toLocaleString('en-US')}
         </span>
         <span className="block text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">حساب نشط</span>
       </td>

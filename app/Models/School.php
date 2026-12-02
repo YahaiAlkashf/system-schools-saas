@@ -11,9 +11,19 @@ class School extends Model
 {
     use HasFactory;
 
+    protected $attributes = [
+        'is_active' => true,
+        'is_trial' => false,
+    ];
+
     protected $fillable = [
         'name',
         'is_active',
+        'is_trial',
+        'subscription_price',
+        'subscription_starts_at',
+        'subscription_ends_at',
+        'subscription_notes',
         'stage',
         'city',
         'official_stamp_path',
@@ -29,7 +39,67 @@ class School extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_trial' => 'boolean',
+            'subscription_price' => 'decimal:2',
+            'subscription_starts_at' => 'date',
+            'subscription_ends_at' => 'date',
         ];
+    }
+
+    /**
+     * Whether the school's subscription or trial end date has passed.
+     */
+    public function isSubscriptionExpired(): bool
+    {
+        if (! $this->subscription_ends_at) {
+            return false;
+        }
+
+        return $this->subscription_ends_at->copy()->endOfDay()->isPast();
+    }
+
+    /**
+     * Number of whole days remaining until subscription/trial expires (negative if expired).
+     */
+    public function daysRemaining(): ?int
+    {
+        if (! $this->subscription_ends_at) {
+            return null;
+        }
+
+        return (int) now()->startOfDay()->diffInDays($this->subscription_ends_at->copy()->startOfDay(), false);
+    }
+
+    /**
+     * Whether users of this school are allowed to log in and use the system.
+     */
+    public function hasActiveAccess(): bool
+    {
+        return (bool) $this->is_active && ! $this->isSubscriptionExpired();
+    }
+
+    /**
+     * Normalized subscription state: active | expired | inactive.
+     */
+    public function subscriptionStatus(): string
+    {
+        if ($this->isSubscriptionExpired()) {
+            return 'expired';
+        }
+
+        return $this->is_active ? 'active' : 'inactive';
+    }
+
+    /**
+     * User-facing Arabic message shown when a school's access is blocked.
+     */
+    public function expiredAccessMessage(): string
+    {
+        if ($this->is_trial) {
+            return 'انتهت فترة التجربة لهذا الحساب. يرجى التواصل مع إدارة المنصة للاشتراك.';
+        }
+
+        return 'الاشتراك انتهى. يرجى التواصل مع إدارة المنصة لتجديد الاشتراك.';
     }
 
     /**

@@ -23,6 +23,8 @@ use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolStudentController;
 use App\Http\Controllers\SuperAdmin\SchoolUserController;
+use App\Http\Controllers\SuperAdmin\SubscriptionController;
+use App\Http\Controllers\SuperAdmin\TrialSchoolController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -65,6 +67,24 @@ Route::middleware(['auth', 'super_admin'])->prefix('super-admin')->name('super-a
 
     // Schools Export (Excel/CSV)
     Route::get('/schools/export', [SchoolController::class, 'export'])->name('schools.export');
+
+    // Subscriptions Management (إدارة الاشتراكات السنوية)
+    Route::prefix('subscriptions')->name('subscriptions.')->group(function () {
+        Route::get('/', [SubscriptionController::class, 'index'])->name('index');
+        Route::put('/default-price', [SubscriptionController::class, 'updateDefaultPrice'])->name('default-price');
+        Route::put('/{school}', [SubscriptionController::class, 'updateSchool'])->name('update');
+        Route::post('/{school}/renew', [SubscriptionController::class, 'renewYear'])->name('renew');
+        Route::patch('/{school}/toggle', [SubscriptionController::class, 'toggle'])->name('toggle');
+    });
+
+    // Trial / Demo Schools Management (إدارة الحسابات التجريبية)
+    Route::prefix('trials')->name('trials.')->group(function () {
+        Route::get('/', [TrialSchoolController::class, 'index'])->name('index');
+        Route::post('/', [TrialSchoolController::class, 'store'])->name('store');
+        Route::put('/{school}/extend', [TrialSchoolController::class, 'extend'])->name('extend');
+        Route::post('/{school}/convert', [TrialSchoolController::class, 'convertToPaid'])->name('convert');
+        Route::delete('/{school}', [TrialSchoolController::class, 'destroy'])->name('destroy');
+    });
 
     // Schools Management (supports both Inertia and Axios JSON)
     Route::get('/schools', [SchoolController::class, 'index'])->name('schools');

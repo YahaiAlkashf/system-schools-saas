@@ -1,9 +1,9 @@
 import StatCard from './StatCard';
 
 export default function StatCards({ stats, loading = false }) {
-  const totalSchools = stats ? Number(stats.total_schools).toLocaleString('ar-SA') : '0';
+  const totalSchools = stats ? Number(stats.total_schools).toLocaleString('en-US') : '0';
   const newSchools = stats ? `+${stats.new_schools_this_month} مدارس جديدة` : '+0 جديدة';
-  const totalUsers = stats ? Number(stats.total_users).toLocaleString('ar-SA') : '0';
+  const totalUsers = stats ? Number(stats.total_users).toLocaleString('en-US') : '0';
   const teachersCount = stats ? stats.total_teachers : 0;
   const studentsCount = stats ? stats.total_students : 0;
 

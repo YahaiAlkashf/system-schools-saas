@@ -29,7 +29,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,official_stamp_path,calendar_region');
+        $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
         $school = $user?->school;
         $hasStamp = (bool) ($school?->official_stamp_path);
 

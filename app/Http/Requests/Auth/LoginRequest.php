@@ -50,6 +50,25 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+        if ($user && $user->school_id) {
+            $school = $user->school;
+            if ($school) {
+                if ($school->isSubscriptionExpired() && $school->is_active) {
+                    $school->update(['is_active' => false]);
+                }
+
+                if (! $school->hasActiveAccess()) {
+                    Auth::logout();
+                    RateLimiter::clear($this->throttleKey());
+
+                    throw ValidationException::withMessages([
+                        'email' => $school->expiredAccessMessage(),
+                    ]);
+                }
+            }
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

@@ -41,6 +41,16 @@ export default function Sidebar() {
             <span className="material-symbols-outlined text-[18px]">domain</span>
             <span>إدارة المدارس</span>
           </Link>
+
+          <Link href="/super-admin/subscriptions" className={linkClass(url.startsWith('/super-admin/subscriptions'))}>
+            <span className="material-symbols-outlined text-[18px]">payments</span>
+            <span>الاشتراكات السنوية</span>
+          </Link>
+
+          <Link href="/super-admin/trials" className={linkClass(url.startsWith('/super-admin/trials'))}>
+            <span className="material-symbols-outlined text-[18px]">science</span>
+            <span>الحسابات التجريبية</span>
+          </Link>
         </nav>
       </div>
 

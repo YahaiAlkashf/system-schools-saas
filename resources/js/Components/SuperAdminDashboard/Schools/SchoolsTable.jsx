@@ -20,6 +20,7 @@ export default function SchoolsTable({
             <tr className="bg-slate-50 dark:bg-[#0e1526] border-b border-slate-200 dark:border-[#2B3036] text-slate-500 dark:text-slate-400 text-xs font-semibold">
               <th className="py-4 px-6">المدرسة والمرحلة</th>
               <th className="py-4 px-6">الحالة</th>
+              <th className="py-4 px-6">نهاية الاشتراك</th>
               <th className="py-4 px-6">عدد المستخدمين</th>
               <th className="py-4 px-6">تاريخ الإضافة</th>
               <th className="py-4 px-6 text-left">الإجراءات</th>
@@ -28,7 +29,7 @@ export default function SchoolsTable({
           <tbody className="divide-y divide-slate-100 dark:divide-[#1a2438] text-sm text-slate-700 dark:text-slate-300">
             {loading && schools.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-12 text-center text-slate-400">
+                <td colSpan={6} className="py-12 text-center text-slate-400">
                   <div className="flex items-center justify-center gap-2">
                     <span className="material-symbols-outlined text-[24px] animate-spin">progress_activity</span>
                     <span>جارٍ تحميل المدارس...</span>
@@ -37,7 +38,7 @@ export default function SchoolsTable({
               </tr>
             ) : schools.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-14 text-center text-slate-400">
+                <td colSpan={6} className="py-14 text-center text-slate-400">
                   <span className="material-symbols-outlined text-[40px] text-slate-300 dark:text-slate-600 block mb-2">domain_disabled</span>
                   <p className="font-bold text-base text-slate-700 dark:text-slate-300">لم يتم العثور على أي مدارس</p>
                   <p className="text-xs text-slate-500 mt-1">جرّب تغيير كلمات البحث أو أضف مدرسة جديدة</p>
