@@ -27,6 +27,7 @@ use App\Http\Controllers\SuperAdmin\SchoolUserController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\SuperAdmin\TrialSchoolController;
 use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashboardController;
+use App\Http\Controllers\VicePrincipal\TimetableController as VicePrincipalTimetableController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -307,11 +308,18 @@ Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('v
     Route::get('/dashboard', [VicePrincipalDashboardController::class, 'index'])->name('dashboard');
 
     // الجدول المدرسي وحصص الانتظار
-    Route::get('/timetable', fn () => $placeholder(
-        'الجدول المدرسي وحصص الانتظار',
-        'عرض جداول الفصول والمعلمين، تسجيل غياب أو تأخر المعلم، إسناد حصص الانتظار للمعلمين الفارغين، وطباعة كشف الانتظار اليومي.',
-        'table_chart',
-    ))->name('timetable');
+    Route::get('/timetable', [VicePrincipalTimetableController::class, 'index'])->name('timetable');
+
+    Route::prefix('timetable')->name('timetable.')->group(function () {
+        // غياب وتأخر المعلمين
+        Route::post('/absences', [VicePrincipalTimetableController::class, 'storeAbsence'])->name('absences.store');
+        Route::delete('/absences/{absence}', [VicePrincipalTimetableController::class, 'destroyAbsence'])->name('absences.destroy');
+
+        // حصص الانتظار: الاقتراحات والإسناد والإلغاء
+        Route::get('/waiting/suggestions', [VicePrincipalTimetableController::class, 'suggestions'])->name('waiting.suggestions');
+        Route::post('/waiting', [VicePrincipalTimetableController::class, 'storeWaiting'])->name('waiting.store');
+        Route::delete('/waiting/{waiting}', [VicePrincipalTimetableController::class, 'destroyWaiting'])->name('waiting.destroy');
+    });
 
     // التقويم الدراسي
     Route::get('/calendar', fn () => $placeholder(

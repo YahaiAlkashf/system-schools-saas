@@ -17,9 +17,17 @@ export default function WaitingSubstitutionTab({
   schoolName,
   onDateChange,
   onDataUpdated,
+  baseUrl = '/principal/timetable',
+  signatureLabel = 'اعتماد مدير المدرسة',
+  signatureSrc,
+  stampSrc,
 }) {
   const { auth } = usePage().props;
   const branding = auth?.branding || {};
+
+  // لوحة الوكيل تستخدم نفس التبويب بمسار مختلف وختم المدرسة وتوقيع الوكيل.
+  const stampImage = stampSrc || branding.official_stamp_url || null;
+  const signatureImage = signatureSrc || branding.signature_data || null;
 
   const [absentTeacherId, setAbsentTeacherId] = useState('');
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
@@ -38,7 +46,7 @@ export default function WaitingSubstitutionTab({
     setLoadingSuggestions(true);
     setFeedback(null);
     try {
-      const { data } = await axios.get('/principal/timetable/waiting/suggestions', {
+      const { data } = await axios.get(`${baseUrl}/waiting/suggestions`, {
         params: { absent_teacher_id: teacherId, waiting_date: dateStr },
       });
       setSuggestions(data);
@@ -81,7 +89,7 @@ export default function WaitingSubstitutionTab({
     setAssigningKey(key);
     setFeedback(null);
     try {
-      const { data } = await axios.post('/principal/timetable/waiting', {
+      const { data } = await axios.post(`${baseUrl}/waiting`, {
         waiting_date: waitingDate,
         day_of_week: suggestions.day_of_week,
         period_number: slot.period_number,
@@ -107,7 +115,7 @@ export default function WaitingSubstitutionTab({
   const handleDeleteWaiting = async (id) => {
     setFeedback(null);
     try {
-      const { data } = await axios.delete(`/principal/timetable/waiting/${id}`);
+      const { data } = await axios.delete(`${baseUrl}/waiting/${id}`);
       onDataUpdated(data.data);
       setFeedback({ type: 'success', text: data.message });
       if (absentTeacherId) {
@@ -368,12 +376,8 @@ export default function WaitingSubstitutionTab({
         <div className="p-4 border-t border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between gap-4">
           <div className="text-center min-w-[140px]">
             <div className="text-[11px] font-bold text-[#4A5568] dark:text-[#CBD5E1] mb-1">الختم الرسمي</div>
-            {branding.official_stamp_url ? (
-              <img
-                src={branding.official_stamp_url}
-                alt="الختم الرسمي"
-                className="h-16 mx-auto object-contain"
-              />
+            {stampImage ? (
+              <img src={stampImage} alt="الختم الرسمي" className="h-16 mx-auto object-contain" />
             ) : (
               <div className="h-12" />
             )}
@@ -381,14 +385,10 @@ export default function WaitingSubstitutionTab({
 
           <div className="text-center min-w-[160px]">
             <div className="text-[11px] font-bold text-[#4A5568] dark:text-[#CBD5E1] mb-1">
-              اعتماد مدير المدرسة
+              {signatureLabel}
             </div>
-            {branding.signature_data ? (
-              <img
-                src={branding.signature_data}
-                alt="توقيع مدير المدرسة"
-                className="h-14 mx-auto object-contain"
-              />
+            {signatureImage ? (
+              <img src={signatureImage} alt={signatureLabel} className="h-14 mx-auto object-contain" />
             ) : (
               <div className="h-12" />
             )}
