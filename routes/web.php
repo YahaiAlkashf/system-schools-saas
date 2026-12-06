@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\SchoolFormKey;
 use App\Http\Controllers\Principal\AcademicCalendarController;
 use App\Http\Controllers\Principal\AdminStaffController;
 use App\Http\Controllers\Principal\AssignmentRecordController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\SuperAdmin\SchoolStudentController;
 use App\Http\Controllers\SuperAdmin\SchoolUserController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\SuperAdmin\TrialSchoolController;
+use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashboardController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -48,6 +50,10 @@ Route::get('/dashboard', function () {
 
     if (auth()->user()?->isPrincipal()) {
         return redirect()->route('principal.dashboard');
+    }
+
+    if (auth()->user()?->isVicePrincipal()) {
+        return redirect()->route('vice-principal.dashboard');
     }
 
     return Inertia::render('Dashboard');
@@ -285,6 +291,120 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
         Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
     });
+});
+
+// Vice Principal Dashboard (لوحة تحكم وكيل المدرسة)
+Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('vice-principal.')->group(function () {
+    // Pages whose module lands in a later phase open a working placeholder page for now,
+    // so every menu item leads somewhere real instead of a 404.
+    $placeholder = fn (string $title, string $description, string $icon) => Inertia::render('VicePrincipal/Placeholder', [
+        'title' => $title,
+        'description' => $description,
+        'icon' => $icon,
+    ]);
+
+    // الرئيسية
+    Route::get('/dashboard', [VicePrincipalDashboardController::class, 'index'])->name('dashboard');
+
+    // الجدول المدرسي وحصص الانتظار
+    Route::get('/timetable', fn () => $placeholder(
+        'الجدول المدرسي وحصص الانتظار',
+        'عرض جداول الفصول والمعلمين، تسجيل غياب أو تأخر المعلم، إسناد حصص الانتظار للمعلمين الفارغين، وطباعة كشف الانتظار اليومي.',
+        'table_chart',
+    ))->name('timetable');
+
+    // التقويم الدراسي
+    Route::get('/calendar', fn () => $placeholder(
+        'التقويم الدراسي',
+        'متابعة الأسابيع الدراسية والإجازات والاختبارات وفعاليات المدرسة المرتبطة بتقويم المدرسة.',
+        'calendar_month',
+    ))->name('calendar');
+
+    // معاملات الاعتماد
+    Route::get('/approvals', fn () => $placeholder(
+        'معاملات الاعتماد',
+        'متابعة حالة النماذج المرفوعة لاعتماد مدير المدرسة، وما أُعيد إليك بملاحظات للتعديل، وما تم اعتماده وأُرشف.',
+        'fact_check',
+    ))->name('approvals');
+
+    // المعلمون والطلاب
+    Route::get('/staff', fn () => $placeholder(
+        'المعلمون والطلاب',
+        'استعراض بيانات المعلمين والطلاب للبحث السريع ومتابعة أرقام أولياء الأمور وطباعة الكشوف وتصديرها، بدون صلاحيات الحذف أو الصلاحيات المالية.',
+        'groups',
+    ))->name('staff');
+
+    // الإعدادات والتوقيع
+    Route::get('/settings', fn () => $placeholder(
+        'الإعدادات والتوقيع اليدوي',
+        'حفظ توقيعك اليدوي ليُدرج تلقائياً في خانة توقيع الوكيل المختص بكل نموذج ترفعه أو تصدره.',
+        'settings',
+    ))->name('settings');
+
+    // المحور ١: الشؤون التعليمية والاختبارات
+    Route::get('/educational/classroom-follow-up', fn () => $placeholder(
+        'المتابعة الصفية والمناوبة',
+        'سجل توزيع حصص الانتظار، المناوبة والإشراف اليومي، الزيارات الصفية وتبادل الزيارات، متابعة السجلات في منصة مدرستي، الاحتياج التدريبي، وترشيح اللجان.',
+        'co_present',
+    ))->name('educational.classroom-follow-up');
+
+    Route::get('/educational/exams-control', fn () => $placeholder(
+        'الاختبارات والكنترول',
+        'مهام لجان الاختبارات الفرعية، محضر فتح مظاريف الأسئلة، الغياب في الاختبارات، تسليم أوراق الإجابة، بيان الكنترول، تعديل درجة طالب، وتحديد المستوى.',
+        'analytics',
+    ))->name('educational.exams-control');
+
+    // المحور ٢: الشؤون المدرسية والعُهد
+    Route::get('/school-affairs/attendance-discipline', fn () => $placeholder(
+        'الدوام والمساءلات الإدارية',
+        'سجل الدوام الرسمي للمنسوبين، التنبيه الخطي، المساءلة وطلب الإفادة، محضر الامتناع عن التوقيع، إشعار الاستدعاء، ومحضر تسليم المهام بين الوكلاء.',
+        'badge',
+    ))->name('school-affairs.attendance-discipline');
+
+    Route::get('/school-affairs/custody-facilities', fn () => $placeholder(
+        'العُهد والمبنى والمرافق',
+        'إقرار استلام وجرد العُهد والأجهزة والمفاتيح والكتب المدرسية، طلب الصيانة وفحص الجاهزية التشغيلية، والرفع لإدارة التعليم بعد استيفاء الإجراءات.',
+        'inventory_2',
+    ))->name('school-affairs.custody-facilities');
+
+    // المحور ٣: شؤون الطلاب والنشاط
+    Route::get('/student-affairs/behavior-attendance', fn () => $placeholder(
+        'السلوك والمواظبة والاستئذان',
+        'تنبيه وإشعار ولي الأمر، تحويل الطالب للموجه الطلابي أو لجنة التوجيه، إذن الانصراف أثناء الدوام، وحصر معلومات الطالب للتوجيه الطلابي.',
+        'gavel',
+    ))->name('student-affairs.behavior-attendance');
+
+    Route::get('/student-affairs/excellence-clubs', fn () => $placeholder(
+        'التميز والأندية والمسابقات',
+        'رصد الحالات الإيجابية والتميز الفوري، موافقات الرحلات والأنشطة، الأندية الطلابية وسجل الساعات التطوعية، وترشيح الموهوبين للمسابقات والأولمبياد.',
+        'celebration',
+    ))->name('student-affairs.excellence-clubs');
+
+    // المحور ٤: الخطط والتعاميم والبرامج
+    Route::get('/plans/school-improvement', fn () => $placeholder(
+        'الخطط المدرسية والتحسين',
+        'متابعة الخطة التشغيلية وتوزيع المقررات، خطة تحسين الأداء والانضباط ونواتج التعلم والتقويم الذاتي، وخطة الأمن والسلامة والإخلاء والشراكة.',
+        'policy',
+    ))->name('plans.school-improvement');
+
+    Route::get('/plans/circulars-programs', fn () => $placeholder(
+        'التعاميم والبرامج النوعية',
+        'إدارة التعاميم الداخلية والمنصات الوزارية (نور، مدرستي، فارس)، وتوثيق البرامج التشغيلية والنوعية وتقييم أثرها بعد ثلاثين يوماً.',
+        'campaign',
+    ))->name('plans.circulars-programs');
+
+    // نموذج واحد بعينه (تفتحه اختصارات الصفحة الرئيسية)
+    Route::get('/forms/{formKey}', function (string $formKey) use ($placeholder) {
+        $key = SchoolFormKey::tryFrom($formKey);
+
+        abort_unless($key, 404);
+
+        return $placeholder(
+            $key->label(),
+            'هذه الاستمارة تعمل داخل محرك النماذج الموحّد في المرحلة الثالثة من خطة لوحة الوكيل.',
+            'description',
+        );
+    })->where('formKey', '[a-z0-9_]+')->name('forms.show');
 });
 
 require __DIR__.'/auth.php';

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\VpTrack;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -30,6 +31,11 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
+
+        if ($user?->isVicePrincipal()) {
+            $user->loadMissing('vicePrincipal');
+        }
+
         $school = $user?->school;
         $hasStamp = (bool) ($school?->official_stamp_path);
 
@@ -37,6 +43,10 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => [
                 'user' => $user,
+                'vp_track' => $user?->isVicePrincipal() ? $user->vicePrincipal?->vp_track?->value : null,
+                'vp_track_label' => $user?->isVicePrincipal()
+                    ? ($user->vicePrincipal?->vp_track?->title() ?? VpTrack::GENERAL->title())
+                    : null,
                 'branding' => $user ? [
                     'has_stamp' => $hasStamp,
                     'stamp_url' => $hasStamp && $user->isPrincipal()

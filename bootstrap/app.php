@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'super_admin' => \App\Http\Middleware\SuperAdminMiddleware::class,
             'principal' => \App\Http\Middleware\PrincipalMiddleware::class,
+            'vice_principal' => \App\Http\Middleware\VicePrincipalMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -8,6 +8,7 @@ use App\Enums\SchoolFormStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SchoolFormRecord extends Model
@@ -30,9 +31,19 @@ class SchoolFormRecord extends Model
         'record_date',
         'subject_name',
         'is_confidential',
+        'confidentiality_level',
+        'priority',
+        'due_date',
+        'reference',
+        'documentation_channel',
+        'impact_indicator',
+        'form_scope',
         'header_meta',
         'payload',
         'issued_at',
+        'approver_id',
+        'approved_at',
+        'review_notes',
     ];
 
     protected function casts(): array
@@ -45,6 +56,8 @@ class SchoolFormRecord extends Model
             'header_meta' => 'array',
             'payload' => 'array',
             'issued_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'due_date' => 'date',
         ];
     }
 
@@ -61,5 +74,15 @@ class SchoolFormRecord extends Model
     public function customTemplate(): BelongsTo
     {
         return $this->belongsTo(CustomFormTemplate::class, 'custom_template_id');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approver_id');
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(SchoolFormRecordHistory::class);
     }
 }

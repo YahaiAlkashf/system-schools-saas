@@ -119,7 +119,7 @@ export default function VicePrincipalModal({ isOpen, onClose, initialData, onSuc
               <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">مسار / تخصص الوكالة</label>
               <select value={form.vp_track} onChange={(e) => setField('vp_track', e.target.value)} className={inputCls}>
                 <option value="general">وكيل شامل</option>
-                <option value="academic">وكيل الشؤون التعليمية</option>
+                <option value="educational">وكيل الشؤون التعليمية</option>
                 <option value="school_affairs">وكيل الشؤون المدرسية</option>
                 <option value="student_affairs">وكيل شؤون الطلاب</option>
               </select>

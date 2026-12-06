@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\VpTrack;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,13 @@ class VicePrincipal extends Model
         'specialty',
         'hire_date',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'vp_track' => VpTrack::class,
+        ];
+    }
 
     public function user(): BelongsTo
     {
