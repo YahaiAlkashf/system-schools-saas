@@ -8,15 +8,19 @@ use App\Enums\SchoolFormStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\SaveSchoolFormRecordRequest;
-use App\Models\CustomFormTemplate;
 use App\Models\SchoolFormRecord;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\SchoolFormRecordService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SchoolFormRecordController extends Controller
 {
+    public function __construct(private readonly SchoolFormRecordService $records)
+    {
+    }
+
     public function index(Request $request): JsonResponse
     {
         $schoolId = $request->user()->school_id;
@@ -164,7 +168,7 @@ class SchoolFormRecordController extends Controller
         $this->authorizeSchool($request, $schoolFormRecord);
 
         return response()->json([
-            'record' => $this->serializeFullRecord($schoolFormRecord),
+            'record' => $this->records->serialize($schoolFormRecord),
         ]);
     }
 
@@ -172,33 +176,13 @@ class SchoolFormRecordController extends Controller
     {
         $validated = $request->validated();
         $status = SchoolFormStatus::tryFrom($validated['status'] ?? '') ?? SchoolFormStatus::DRAFT;
-        $meta = $this->resolveFormMetadata($validated, $request->user()->school_id);
-
-        $record = SchoolFormRecord::create([
-            'school_id' => $request->user()->school_id,
-            'created_by' => $request->user()->id,
-            'department' => $meta['department'],
-            'section' => $meta['section'],
-            'form_key' => $meta['form_key'],
-            'custom_template_id' => $meta['custom_template_id'],
-            'form_code' => $meta['form_code'],
-            'title' => trim((string) ($validated['title'] ?? '')) ?: $meta['default_title'],
-            'status' => $status,
-            'academic_year' => $validated['academic_year'] ?? null,
-            'semester' => $validated['semester'] ?? null,
-            'record_date' => $validated['record_date'] ?? null,
-            'subject_name' => $validated['subject_name'] ?? null,
-            'is_confidential' => $meta['is_confidential'],
-            'header_meta' => $validated['header_meta'] ?? [],
-            'payload' => $validated['payload'] ?? [],
-            'issued_at' => $status === SchoolFormStatus::ISSUED ? now() : null,
-        ]);
+        $record = $this->records->save($request->user(), $validated);
 
         return response()->json([
             'message' => $status === SchoolFormStatus::ISSUED
                 ? 'تم اعتماد وحفظ الاستمارة بنجاح.'
                 : 'تم حفظ الاستمارة كمسودة بنجاح.',
-            'record' => $this->serializeFullRecord($record),
+            'record' => $this->records->serialize($record),
         ], 201);
     }
 
@@ -206,38 +190,13 @@ class SchoolFormRecordController extends Controller
     {
         $validated = $request->validated();
         $status = SchoolFormStatus::tryFrom($validated['status'] ?? '') ?? $schoolFormRecord->status;
-        $meta = $this->resolveFormMetadata($validated, $request->user()->school_id);
-
-        $issuedAt = $schoolFormRecord->issued_at;
-        if ($status === SchoolFormStatus::ISSUED && ! $issuedAt) {
-            $issuedAt = now();
-        } elseif ($status === SchoolFormStatus::DRAFT) {
-            $issuedAt = null;
-        }
-
-        $schoolFormRecord->update([
-            'department' => $meta['department'],
-            'section' => $meta['section'],
-            'form_key' => $meta['form_key'],
-            'custom_template_id' => $meta['custom_template_id'],
-            'form_code' => $meta['form_code'],
-            'title' => trim((string) ($validated['title'] ?? '')) ?: $meta['default_title'],
-            'status' => $status,
-            'academic_year' => $validated['academic_year'] ?? $schoolFormRecord->academic_year,
-            'semester' => $validated['semester'] ?? $schoolFormRecord->semester,
-            'record_date' => $validated['record_date'] ?? $schoolFormRecord->record_date,
-            'subject_name' => $validated['subject_name'] ?? $schoolFormRecord->subject_name,
-            'is_confidential' => $meta['is_confidential'],
-            'header_meta' => $validated['header_meta'] ?? $schoolFormRecord->header_meta,
-            'payload' => $validated['payload'] ?? $schoolFormRecord->payload,
-            'issued_at' => $issuedAt,
-        ]);
+        $this->records->save($request->user(), $validated, $schoolFormRecord);
 
         return response()->json([
             'message' => $status === SchoolFormStatus::ISSUED
                 ? 'تم تحديث واعتماد الاستمارة بنجاح.'
                 : 'تم تحديث المسودة بنجاح.',
-            'record' => $this->serializeFullRecord($schoolFormRecord),
+            'record' => $this->records->serialize($schoolFormRecord),
         ]);
     }
 
@@ -257,71 +216,5 @@ class SchoolFormRecordController extends Controller
         if ($record->school_id !== $request->user()->school_id) {
             abort(403, 'غير مصرح لك بالوصول إلى هذا السجل.');
         }
-    }
-
-    /**
-     * Resolve form metadata for either a built-in SchoolFormKey or a school's CustomFormTemplate.
-     *
-     * @param  array<string, mixed>  $validated
-     * @return array<string, mixed>
-     */
-    private function resolveFormMetadata(array $validated, int $schoolId): array
-    {
-        if (! empty($validated['custom_template_id'])) {
-            $template = CustomFormTemplate::query()
-                ->where('school_id', $schoolId)
-                ->findOrFail($validated['custom_template_id']);
-
-            return [
-                'department' => $template->department,
-                'section' => $template->section,
-                'form_key' => null,
-                'custom_template_id' => $template->id,
-                'form_code' => $template->code,
-                'default_title' => $template->title,
-                'is_confidential' => (bool) $template->is_confidential,
-            ];
-        }
-
-        $formKey = SchoolFormKey::from($validated['form_key']);
-
-        return [
-            'department' => $formKey->department(),
-            'section' => $formKey->section(),
-            'form_key' => $formKey,
-            'custom_template_id' => null,
-            'form_code' => $formKey->code(),
-            'default_title' => $formKey->label(),
-            'is_confidential' => $formKey->isConfidential(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function serializeFullRecord(SchoolFormRecord $record): array
-    {
-        return [
-            'id' => $record->id,
-            'department' => $record->department->value,
-            'department_label' => $record->department->label(),
-            'section' => $record->section,
-            'form_key' => $record->form_key?->value ?? ($record->custom_template_id ? 'custom_' . $record->custom_template_id : null),
-            'custom_template_id' => $record->custom_template_id,
-            'is_custom' => $record->custom_template_id !== null,
-            'form_code' => $record->form_code,
-            'title' => $record->title,
-            'status' => $record->status->value,
-            'status_label' => $record->status->label(),
-            'academic_year' => $record->academic_year ?? '',
-            'semester' => $record->semester ?? '',
-            'record_date' => $record->record_date ?? '',
-            'subject_name' => $record->subject_name ?? '',
-            'is_confidential' => (bool) $record->is_confidential,
-            'header_meta' => $record->header_meta ?? [],
-            'payload' => $record->payload ?? [],
-            'issued_at' => $record->issued_at?->toIso8601String(),
-            'updated_at' => $record->updated_at?->format('Y-m-d'),
-        ];
     }
 }
