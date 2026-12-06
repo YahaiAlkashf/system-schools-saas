@@ -93,7 +93,7 @@ class SchoolFormRecordService
 
     public function logHistory(
         SchoolFormRecord $record,
-        User $user,
+        ?User $user,
         string $action,
         ?SchoolFormStatus $from = null,
         ?SchoolFormStatus $to = null,
@@ -101,7 +101,7 @@ class SchoolFormRecordService
     ): SchoolFormRecordHistory {
         return SchoolFormRecordHistory::create([
             'school_form_record_id' => $record->id,
-            'user_id' => $user->id,
+            'user_id' => $user?->id,
             'action' => $action,
             'from_status' => $from?->value,
             'to_status' => $to?->value,

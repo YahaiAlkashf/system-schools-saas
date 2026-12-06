@@ -120,6 +120,18 @@ export default function Sidebar() {
           </Link>
 
           <Link
+            href="/principal/approvals"
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
+              url.startsWith('/principal/approvals')
+                ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
+                : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">fact_check</span>
+            <span>معاملات الاعتماد</span>
+          </Link>
+
+          <Link
             href="/principal/ihsan"
             className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
               url.startsWith('/principal/ihsan')

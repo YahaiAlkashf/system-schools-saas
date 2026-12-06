@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Principal\AcademicCalendarController;
 use App\Http\Controllers\Principal\AdminStaffController;
+use App\Http\Controllers\Principal\ApprovalController as PrincipalApprovalController;
 use App\Http\Controllers\Principal\AssignmentRecordController;
 use App\Http\Controllers\Principal\CircularController;
 use App\Http\Controllers\Principal\ClassroomController;
@@ -19,12 +20,14 @@ use App\Http\Controllers\Principal\TimetableController;
 use App\Http\Controllers\Principal\VicePrincipalController;
 use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\SignatureLinkController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolStudentController;
 use App\Http\Controllers\SuperAdmin\SchoolUserController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\SuperAdmin\TrialSchoolController;
+use App\Http\Controllers\VicePrincipal\ApprovalController as VicePrincipalApprovalController;
 use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashboardController;
 use App\Http\Controllers\VicePrincipal\FormRecordController as VicePrincipalFormRecordController;
 use App\Http\Controllers\VicePrincipal\TimetableController as VicePrincipalTimetableController;
@@ -43,6 +46,10 @@ Route::get('/', function () {
 
 // Public Read-Only Ihsan Transparency Board (لوحة الشفافية العامة لمنصة إحسان - للاطلاع فقط)
 Route::get('/ihsan/{publicToken}', [IhsanController::class, 'publicBoard'])->name('ihsan.public-board');
+
+// External signature link (رابط التوقيع الخارجي - بدون تسجيل دخول، ويشاركه الوكيل بنفسه)
+Route::get('/sign/{token}', [SignatureLinkController::class, 'show'])->name('signature-links.show');
+Route::post('/sign/{token}', [SignatureLinkController::class, 'sign'])->middleware('throttle:20,1')->name('signature-links.sign');
 
 Route::get('/dashboard', function () {
     if (auth()->user()?->isSuperAdmin()) {
@@ -156,6 +163,16 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::get('/waiting/suggestions', [WaitingAssignmentController::class, 'suggestions'])->name('waiting.suggestions');
         Route::post('/waiting', [WaitingAssignmentController::class, 'store'])->name('waiting.store');
         Route::delete('/waiting/{waiting}', [WaitingAssignmentController::class, 'destroy'])->name('waiting.destroy');
+    });
+
+    // Approval Cycle (معاملات الاعتماد: اعتماد أو إعادة أو إغلاق أو إحالة لإدارة التعليم)
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::get('/', [PrincipalApprovalController::class, 'index'])->name('index');
+        Route::post('/{schoolFormRecord}/approve', [PrincipalApprovalController::class, 'approve'])->name('approve');
+        Route::post('/{schoolFormRecord}/return', [PrincipalApprovalController::class, 'return'])->name('return');
+        Route::post('/{schoolFormRecord}/close', [PrincipalApprovalController::class, 'close'])->name('close');
+        Route::post('/{schoolFormRecord}/refer', [PrincipalApprovalController::class, 'refer'])->name('refer');
+        Route::post('/{schoolFormRecord}/archive', [PrincipalApprovalController::class, 'archive'])->name('archive');
     });
 
     // School Ihsan Solidarity Platform (منصة إحسان المدرسية)
@@ -330,11 +347,13 @@ Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('v
     ))->name('calendar');
 
     // معاملات الاعتماد
-    Route::get('/approvals', fn () => $placeholder(
-        'معاملات الاعتماد',
-        'متابعة حالة النماذج المرفوعة لاعتماد مدير المدرسة، وما أُعيد إليك بملاحظات للتعديل، وما تم اعتماده وأُرشف.',
-        'fact_check',
-    ))->name('approvals');
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::post('/{schoolFormRecord}/submit', [VicePrincipalApprovalController::class, 'submit'])->name('submit');
+        Route::post('/{schoolFormRecord}/archive', [VicePrincipalApprovalController::class, 'archive'])->name('archive');
+        Route::post('/{schoolFormRecord}/signature-links', [VicePrincipalApprovalController::class, 'storeLink'])->name('links.store');
+        Route::delete('/signature-links/{link}', [VicePrincipalApprovalController::class, 'revokeLink'])->name('links.destroy');
+    });
+    Route::get('/approvals', [VicePrincipalApprovalController::class, 'index'])->name('approvals');
 
     // المعلمون والطلاب
     Route::get('/staff', fn () => $placeholder(
