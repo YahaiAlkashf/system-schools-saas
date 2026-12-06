@@ -3,6 +3,7 @@
 use App\Http\Controllers\Principal\AcademicCalendarController;
 use App\Http\Controllers\Principal\AdminStaffController;
 use App\Http\Controllers\Principal\ApprovalController as PrincipalApprovalController;
+use App\Http\Controllers\Principal\ArchiveController as PrincipalArchiveController;
 use App\Http\Controllers\Principal\AssignmentRecordController;
 use App\Http\Controllers\Principal\CircularController;
 use App\Http\Controllers\Principal\ClassroomController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Principal\TimetableController;
 use App\Http\Controllers\Principal\VicePrincipalController;
 use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\DocumentVerificationController;
 use App\Http\Controllers\Public\SignatureLinkController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
@@ -28,6 +30,7 @@ use App\Http\Controllers\SuperAdmin\SchoolUserController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\SuperAdmin\TrialSchoolController;
 use App\Http\Controllers\VicePrincipal\ApprovalController as VicePrincipalApprovalController;
+use App\Http\Controllers\VicePrincipal\ArchiveController as VicePrincipalArchiveController;
 use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashboardController;
 use App\Http\Controllers\VicePrincipal\FormRecordController as VicePrincipalFormRecordController;
 use App\Http\Controllers\VicePrincipal\TimetableController as VicePrincipalTimetableController;
@@ -50,6 +53,9 @@ Route::get('/ihsan/{publicToken}', [IhsanController::class, 'publicBoard'])->nam
 // External signature link (رابط التوقيع الخارجي - بدون تسجيل دخول، ويشاركه الوكيل بنفسه)
 Route::get('/sign/{token}', [SignatureLinkController::class, 'show'])->name('signature-links.show');
 Route::post('/sign/{token}', [SignatureLinkController::class, 'sign'])->middleware('throttle:20,1')->name('signature-links.sign');
+
+// Verification page behind the printed QR code (صفحة التحقق من صحة المستند)
+Route::get('/verify/{token}', [DocumentVerificationController::class, 'show'])->name('documents.verify');
 
 Route::get('/dashboard', function () {
     if (auth()->user()?->isSuperAdmin()) {
@@ -172,8 +178,12 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::post('/{schoolFormRecord}/return', [PrincipalApprovalController::class, 'return'])->name('return');
         Route::post('/{schoolFormRecord}/close', [PrincipalApprovalController::class, 'close'])->name('close');
         Route::post('/{schoolFormRecord}/refer', [PrincipalApprovalController::class, 'refer'])->name('refer');
-        Route::post('/{schoolFormRecord}/archive', [PrincipalApprovalController::class, 'archive'])->name('archive');
+        Route::post('/{schoolFormRecord}/archive', [PrincipalApprovalController::class, 'archive'])->name('records.archive');
     });
+
+    // Archive and printing (الأرشيف والطباعة الرسمية)
+    Route::get('/archive', [PrincipalArchiveController::class, 'index'])->name('archive');
+    Route::get('/documents/{schoolFormRecord}/print', [PrincipalArchiveController::class, 'printDocument'])->name('documents.print');
 
     // School Ihsan Solidarity Platform (منصة إحسان المدرسية)
     Route::prefix('ihsan')->name('ihsan.')->group(function () {
@@ -349,7 +359,7 @@ Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('v
     // معاملات الاعتماد
     Route::prefix('approvals')->name('approvals.')->group(function () {
         Route::post('/{schoolFormRecord}/submit', [VicePrincipalApprovalController::class, 'submit'])->name('submit');
-        Route::post('/{schoolFormRecord}/archive', [VicePrincipalApprovalController::class, 'archive'])->name('archive');
+        Route::post('/{schoolFormRecord}/archive', [VicePrincipalApprovalController::class, 'archive'])->name('records.archive');
         Route::post('/{schoolFormRecord}/signature-links', [VicePrincipalApprovalController::class, 'storeLink'])->name('links.store');
         Route::delete('/signature-links/{link}', [VicePrincipalApprovalController::class, 'revokeLink'])->name('links.destroy');
     });
@@ -388,6 +398,10 @@ Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('v
     Route::get('/plans/school-improvement', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'plans.school-improvement')->name('plans.school-improvement');
 
     Route::get('/plans/circulars-programs', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'plans.circulars-programs')->name('plans.circulars-programs');
+
+    // الأرشيف والطباعة الرسمية
+    Route::get('/archive', [VicePrincipalArchiveController::class, 'index'])->name('archive');
+    Route::get('/documents/{schoolFormRecord}/print', [VicePrincipalArchiveController::class, 'printDocument'])->name('documents.print');
 
     // نموذج واحد بعينه (تفتحه اختصارات الصفحة الرئيسية)
     Route::get('/forms/{formKey}', [VicePrincipalFormRecordController::class, 'form'])
