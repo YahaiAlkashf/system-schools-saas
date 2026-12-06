@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\IhsanCampaignStatus;
 use App\Enums\IhsanPaymentMethod;
 use App\Enums\UserRole;
+use App\Enums\VpTrack;
 use App\Models\AdministrativeStaff;
 use App\Models\Counselor;
 use App\Models\IhsanCampaign;
@@ -44,7 +45,7 @@ class DemoSchoolDataSeeder extends Seeder
                 'email' => 'vp1@saad-school.test',
                 'phone' => '0551100201',
                 'national_id' => '1045123401',
-                'vp_track' => 'الشؤون التعليمية',
+                'vp_track' => VpTrack::EDUCATIONAL->value,
                 'job_number' => 'VP-101',
                 'qualification' => 'ماجستير إدارة تربوية',
                 'specialty' => 'الإدارة التربوية',
@@ -55,7 +56,7 @@ class DemoSchoolDataSeeder extends Seeder
                 'email' => 'vp2@saad-school.test',
                 'phone' => '0551100202',
                 'national_id' => '1045123402',
-                'vp_track' => 'الشؤون المدرسية',
+                'vp_track' => VpTrack::SCHOOL_AFFAIRS->value,
                 'job_number' => 'VP-102',
                 'qualification' => 'بكالوريوس تربية',
                 'specialty' => 'القيادة المدرسية',

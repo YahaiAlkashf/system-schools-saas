@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SchoolAccessService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PrincipalMiddleware
 {
+    public function __construct(private readonly SchoolAccessService $schoolAccess)
+    {
+    }
+
     /**
      * Handle an incoming request.
      *
@@ -20,25 +25,20 @@ class PrincipalMiddleware
             abort(403, 'غير مصرح لك بالدخول إلى لوحة تحكم مدير المدرسة.');
         }
 
-        $school = $request->user()->school()->first();
-        if ($school) {
-            if ($school->isSubscriptionExpired() && $school->is_active) {
-                $school->update(['is_active' => false]);
+        $access = $this->schoolAccess->check($request->user());
+
+        if (! $access['allowed']) {
+            $message = $access['message'];
+
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                return response()->json(['message' => $message], 403);
             }
 
-            if (! $school->hasActiveAccess()) {
-                $message = $school->expiredAccessMessage();
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
-                if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-                    return response()->json(['message' => $message], 403);
-                }
-
-                Auth::guard('web')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                return redirect()->route('login')->withErrors(['email' => $message]);
-            }
+            return redirect()->route('login')->withErrors(['email' => $message]);
         }
 
         return $next($request);

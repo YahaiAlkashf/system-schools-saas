@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Principal;
 
 use App\Enums\UserRole;
+use App\Enums\VpTrack;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\VicePrincipal;
@@ -17,13 +18,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VicePrincipalController extends Controller
 {
-    private const TRACK_LABELS = [
-        'general' => 'وكيل شامل',
-        'academic' => 'وكيل الشؤون التعليمية',
-        'school_affairs' => 'وكيل الشؤون المدرسية',
-        'student_affairs' => 'وكيل شؤون الطلاب',
-    ];
-
     public function index(Request $request): Response|JsonResponse
     {
         if (! $request->wantsJson()) {
@@ -54,14 +48,14 @@ class VicePrincipalController extends Controller
             ->count();
 
         $items = $query->latest()->get()->map(function (User $u) {
-            $track = $u->vicePrincipal?->vp_track ?? 'general';
+            $track = $u->vicePrincipal?->vp_track ?? VpTrack::GENERAL;
 
             return [
                 'id' => $u->id,
                 'initial' => mb_substr(preg_replace('/^(أ\.|د\.|م\.)\s*/u', '', $u->name), 0, 1, 'UTF-8') ?: 'و',
                 'name' => $u->name,
-                'title' => self::TRACK_LABELS[$track] ?? 'وكيل المدرسة',
-                'vp_track' => $track,
+                'title' => $track->title(),
+                'vp_track' => $track->value,
                 'national_id' => $u->vicePrincipal?->national_id ?? '',
                 'job_number' => $u->vicePrincipal?->job_number ?? '',
                 'qualification' => $u->vicePrincipal?->qualification ?? '',
@@ -88,7 +82,7 @@ class VicePrincipalController extends Controller
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['required', 'string', 'min:6'],
             'national_id' => ['nullable', 'string', 'max:20'],
-            'vp_track' => ['nullable', 'string', Rule::in(array_keys(self::TRACK_LABELS))],
+            'vp_track' => ['nullable', 'string', Rule::enum(VpTrack::class)],
             'job_number' => ['nullable', 'string', 'max:30'],
             'qualification' => ['nullable', 'string', 'max:80'],
             'specialty' => ['nullable', 'string', 'max:100'],
@@ -115,7 +109,7 @@ class VicePrincipalController extends Controller
                 'user_id' => $user->id,
                 'school_id' => $schoolId,
                 'national_id' => $validated['national_id'] ?? null,
-                'vp_track' => $validated['vp_track'] ?? 'general',
+                'vp_track' => $validated['vp_track'] ?? VpTrack::GENERAL->value,
                 'job_number' => $validated['job_number'] ?? null,
                 'qualification' => $validated['qualification'] ?? null,
                 'specialty' => $validated['specialty'] ?? null,
@@ -143,7 +137,7 @@ class VicePrincipalController extends Controller
             'phone' => ['nullable', 'string', 'max:25'],
             'password' => ['nullable', 'string', 'min:6'],
             'national_id' => ['nullable', 'string', 'max:20'],
-            'vp_track' => ['nullable', 'string', Rule::in(array_keys(self::TRACK_LABELS))],
+            'vp_track' => ['nullable', 'string', Rule::enum(VpTrack::class)],
             'job_number' => ['nullable', 'string', 'max:30'],
             'qualification' => ['nullable', 'string', 'max:80'],
             'specialty' => ['nullable', 'string', 'max:100'],
@@ -172,7 +166,7 @@ class VicePrincipalController extends Controller
                 [
                     'school_id' => $user->school_id,
                     'national_id' => $validated['national_id'] ?? null,
-                    'vp_track' => $validated['vp_track'] ?? 'general',
+                    'vp_track' => $validated['vp_track'] ?? VpTrack::GENERAL->value,
                     'job_number' => $validated['job_number'] ?? null,
                     'qualification' => $validated['qualification'] ?? null,
                     'specialty' => $validated['specialty'] ?? null,
@@ -216,10 +210,10 @@ class VicePrincipalController extends Controller
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['الاسم', 'مسار الوكالة', 'رقم الهوية', 'الرقم الوظيفي', 'المؤهل', 'التخصص', 'تاريخ التكليف', 'البريد الإلكتروني', 'رقم الجوال']);
             foreach ($users as $u) {
-                $track = $u->vicePrincipal?->vp_track ?? 'general';
+                $track = $u->vicePrincipal?->vp_track ?? VpTrack::GENERAL;
                 fputcsv($handle, [
                     $u->name,
-                    self::TRACK_LABELS[$track] ?? $track,
+                    $track->title(),
                     $u->vicePrincipal?->national_id ?? '',
                     $u->vicePrincipal?->job_number ?? '',
                     $u->vicePrincipal?->qualification ?? '',
