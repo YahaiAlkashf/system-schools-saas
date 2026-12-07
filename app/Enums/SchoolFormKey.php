@@ -95,6 +95,26 @@ enum SchoolFormKey: string
     case FORM_24_OPERATIONAL_PLAN_MATRIX = 'form_24_operational_plan_matrix';
     case FORM_40_GUIDANCE_MEETING_MINUTES = 'form_40_guidance_meeting_minutes';
 
+    // نماذج وكيل المدرسة التشغيلية (منظومة وكلاء المدرسة)
+    case VP_08_OPEN_EXAM_ENVELOPES = 'vp_08_open_exam_envelopes';
+    case VP_09_EXAM_DAILY_ABSENCE = 'vp_09_exam_daily_absence';
+    case VP_10_ANSWER_SHEETS_HANDOVER = 'vp_10_answer_sheets_handover';
+    case VP_11_CONTROL_ROOM_HANDOVER = 'vp_11_control_room_handover';
+    case VP_12_GRADE_MODIFICATION = 'vp_12_grade_modification';
+    case VP_13_PLACEMENT_TEST = 'vp_13_placement_test';
+    case VP_17_REFUSAL_TO_SIGN = 'vp_17_refusal_to_sign';
+    case VP_18_ADMIN_SUMMONS = 'vp_18_admin_summons';
+    case VP_19_VP_HANDOVER = 'vp_19_vp_handover';
+    case VP_22_EDUCATION_DEPT_REFERRAL = 'vp_22_education_dept_referral';
+    case VP_27_POSITIVE_BEHAVIOR = 'vp_27_positive_behavior';
+
+    // نماذج الموجّه الطلابي المتخصصة (التوجيه والإرشاد الطلابي)
+    case CN_01_COUNSELING_SESSIONS_LOG = 'cn_01_counseling_sessions_log';
+    case CN_02_BEHAVIOR_MODIFICATION_PLAN = 'cn_02_behavior_modification_plan';
+    case CN_03_PARENT_MEETING_SUMMONS = 'cn_03_parent_meeting_summons';
+    case CN_04_GUIDANCE_PROGRAMS_PLAN = 'cn_04_guidance_programs_plan';
+    case CN_05_GUIDANCE_TERM_REPORT = 'cn_05_guidance_term_report';
+
     public function code(): string
     {
         return match ($this) {
@@ -159,6 +179,22 @@ enum SchoolFormKey: string
             self::FORM_59A_PARENT_CONSENTS => '59-أ',
             self::FORM_59B_LOW_INCOME_HUMANITARIAN => '59-ب',
             self::FORM_60_CRITICAL_FAMILY_CASES => '60',
+            self::VP_08_OPEN_EXAM_ENVELOPES => 'VP-08',
+            self::VP_09_EXAM_DAILY_ABSENCE => 'VP-09',
+            self::VP_10_ANSWER_SHEETS_HANDOVER => 'VP-10',
+            self::VP_11_CONTROL_ROOM_HANDOVER => 'VP-11',
+            self::VP_12_GRADE_MODIFICATION => 'VP-12',
+            self::VP_13_PLACEMENT_TEST => 'VP-13',
+            self::VP_17_REFUSAL_TO_SIGN => 'VP-17',
+            self::VP_18_ADMIN_SUMMONS => 'VP-18',
+            self::VP_19_VP_HANDOVER => 'VP-19',
+            self::VP_22_EDUCATION_DEPT_REFERRAL => 'VP-22',
+            self::VP_27_POSITIVE_BEHAVIOR => 'VP-27',
+            self::CN_01_COUNSELING_SESSIONS_LOG => 'CN-01',
+            self::CN_02_BEHAVIOR_MODIFICATION_PLAN => 'CN-02',
+            self::CN_03_PARENT_MEETING_SUMMONS => 'CN-03',
+            self::CN_04_GUIDANCE_PROGRAMS_PLAN => 'CN-04',
+            self::CN_05_GUIDANCE_TERM_REPORT => 'CN-05',
         };
     }
 
@@ -176,7 +212,13 @@ enum SchoolFormKey: string
             self::FORM_09_IEP_LEARNING_DIFFICULTIES,
             self::FORM_10_IEP_DISABILITIES,
             self::FORM_26_EXAMS_CONTROL_COMMITTEE,
-            self::FORM_35_EXAM_RESULTS_ANALYSIS => SchoolFormDepartment::TEACHING_LEARNING,
+            self::FORM_35_EXAM_RESULTS_ANALYSIS,
+            self::VP_08_OPEN_EXAM_ENVELOPES,
+            self::VP_09_EXAM_DAILY_ABSENCE,
+            self::VP_10_ANSWER_SHEETS_HANDOVER,
+            self::VP_11_CONTROL_ROOM_HANDOVER,
+            self::VP_12_GRADE_MODIFICATION,
+            self::VP_13_PLACEMENT_TEST => SchoolFormDepartment::TEACHING_LEARNING,
 
             self::FORM_01_OPERATIONAL_PERFORMANCE,
             self::FORM_02_CLASSROOM_VISIT,
@@ -189,7 +231,11 @@ enum SchoolFormKey: string
             self::FORM_34_STAFFING_DEFICIT_SURPLUS,
             self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY,
             self::FORM_41_OFFICIAL_LETTER_DRAFT,
-            self::FORM_54_COMMENCEMENT_CLEARANCE => SchoolFormDepartment::HUMAN_RESOURCES,
+            self::FORM_54_COMMENCEMENT_CLEARANCE,
+            self::VP_17_REFUSAL_TO_SIGN,
+            self::VP_18_ADMIN_SUMMONS,
+            self::VP_19_VP_HANDOVER,
+            self::VP_22_EDUCATION_DEPT_REFERRAL => SchoolFormDepartment::HUMAN_RESOURCES,
 
             self::FORM_18_SCHOOL_FUND_BUDGET,
             self::FORM_22_CUSTODY_HANDOVER,
@@ -223,7 +269,13 @@ enum SchoolFormKey: string
             self::FORM_43_MORNING_BROADCAST_EVENTS,
             self::FORM_49_AWARDS_EXCELLENCE,
             self::FORM_20_COMMUNITY_PARTNERSHIP,
-            self::FORM_59A_PARENT_CONSENTS => SchoolFormDepartment::STUDENT_AFFAIRS,
+            self::FORM_59A_PARENT_CONSENTS,
+            self::VP_27_POSITIVE_BEHAVIOR,
+            self::CN_01_COUNSELING_SESSIONS_LOG,
+            self::CN_02_BEHAVIOR_MODIFICATION_PLAN,
+            self::CN_03_PARENT_MEETING_SUMMONS,
+            self::CN_04_GUIDANCE_PROGRAMS_PLAN,
+            self::CN_05_GUIDANCE_TERM_REPORT => SchoolFormDepartment::STUDENT_AFFAIRS,
 
             self::FORM_16_COUNCIL_MEETING_MINUTES,
             self::FORM_17_SELF_EVALUATION_INDICATORS,
@@ -249,7 +301,13 @@ enum SchoolFormKey: string
             self::FORM_09_IEP_LEARNING_DIFFICULTIES,
             self::FORM_10_IEP_DISABILITIES,
             self::FORM_26_EXAMS_CONTROL_COMMITTEE,
-            self::FORM_35_EXAM_RESULTS_ANALYSIS => 'achievement-exams',
+            self::FORM_35_EXAM_RESULTS_ANALYSIS,
+            self::VP_08_OPEN_EXAM_ENVELOPES,
+            self::VP_09_EXAM_DAILY_ABSENCE,
+            self::VP_10_ANSWER_SHEETS_HANDOVER,
+            self::VP_11_CONTROL_ROOM_HANDOVER,
+            self::VP_12_GRADE_MODIFICATION,
+            self::VP_13_PLACEMENT_TEST => 'achievement-exams',
 
             self::FORM_01_OPERATIONAL_PERFORMANCE,
             self::FORM_02_CLASSROOM_VISIT,
@@ -264,7 +322,11 @@ enum SchoolFormKey: string
             self::FORM_34_STAFFING_DEFICIT_SURPLUS,
             self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY,
             self::FORM_41_OFFICIAL_LETTER_DRAFT,
-            self::FORM_54_COMMENCEMENT_CLEARANCE => 'staff-affairs',
+            self::FORM_54_COMMENCEMENT_CLEARANCE,
+            self::VP_17_REFUSAL_TO_SIGN,
+            self::VP_18_ADMIN_SUMMONS,
+            self::VP_19_VP_HANDOVER,
+            self::VP_22_EDUCATION_DEPT_REFERRAL => 'staff-affairs',
 
             self::FORM_18_SCHOOL_FUND_BUDGET,
             self::FORM_22_CUSTODY_HANDOVER,
@@ -295,13 +357,19 @@ enum SchoolFormKey: string
             self::FORM_30_NOOR_MADRASATI_DATA,
             self::FORM_39_QR_ACCOUNTS_HANDOVER,
             self::FORM_59B_LOW_INCOME_HUMANITARIAN,
-            self::FORM_60_CRITICAL_FAMILY_CASES => 'guidance-care',
+            self::FORM_60_CRITICAL_FAMILY_CASES,
+            self::CN_01_COUNSELING_SESSIONS_LOG,
+            self::CN_02_BEHAVIOR_MODIFICATION_PLAN,
+            self::CN_03_PARENT_MEETING_SUMMONS,
+            self::CN_04_GUIDANCE_PROGRAMS_PLAN,
+            self::CN_05_GUIDANCE_TERM_REPORT => 'guidance-care',
 
             self::FORM_06_ACTIVITY_PLAN_EVAL,
             self::FORM_29_EXTRACURRICULAR_TRIPS,
             self::FORM_36_VOLUNTEERING_INITIATIVES,
             self::FORM_43_MORNING_BROADCAST_EVENTS,
-            self::FORM_49_AWARDS_EXCELLENCE => 'activities',
+            self::FORM_49_AWARDS_EXCELLENCE,
+            self::VP_27_POSITIVE_BEHAVIOR => 'activities',
 
             self::FORM_20_COMMUNITY_PARTNERSHIP,
             self::FORM_59A_PARENT_CONSENTS => 'community-partnership',
@@ -322,6 +390,9 @@ enum SchoolFormKey: string
             self::FORM_37_CONFIDENTIAL_ACCOUNTABILITY,
             self::FORM_59B_LOW_INCOME_HUMANITARIAN,
             self::FORM_60_CRITICAL_FAMILY_CASES,
+            self::VP_17_REFUSAL_TO_SIGN,
+            self::CN_01_COUNSELING_SESSIONS_LOG,
+            self::CN_02_BEHAVIOR_MODIFICATION_PLAN,
         ], true);
     }
 
@@ -389,6 +460,22 @@ enum SchoolFormKey: string
             self::FORM_59A_PARENT_CONSENTS => 'سجل موافقات أولياء الأمور (الرحلات، التصوير، النشر، العلاجات، الأنشطة)',
             self::FORM_59B_LOW_INCOME_HUMANITARIAN => 'سجل الطلاب ذوي الدخل المحدود والحالات الإنسانية',
             self::FORM_60_CRITICAL_FAMILY_CASES => 'سجل الطلاب ذوي الحالات الحرجة والأسرية الخاصة',
+            self::VP_08_OPEN_EXAM_ENVELOPES => 'محضر فتح مظاريف أسئلة الاختبارات',
+            self::VP_09_EXAM_DAILY_ABSENCE => 'كشف الغياب اليومي للطلاب في الاختبارات',
+            self::VP_10_ANSWER_SHEETS_HANDOVER => 'كشف تسليم أوراق الإجابة للمصححين والمراجعة',
+            self::VP_11_CONTROL_ROOM_HANDOVER => 'بيان استلام وتسليم الكنترول ورصد الدرجات',
+            self::VP_12_GRADE_MODIFICATION => 'استمارة تعديل درجة طالب (واعتماد مدير المدرسة)',
+            self::VP_13_PLACEMENT_TEST => 'استمارة تحديد المستوى للطلاب المستجدين',
+            self::VP_17_REFUSAL_TO_SIGN => 'محضر الامتناع عن التوقيع أو الاستلام (أمام شاهدين)',
+            self::VP_18_ADMIN_SUMMONS => 'إشعار استدعاء أو حضور لجلسة / مناقشة إدارية',
+            self::VP_19_VP_HANDOVER => 'محضر تسليم واستلام المهام بين الوكلاء',
+            self::VP_22_EDUCATION_DEPT_REFERRAL => 'نموذج إحالة / رفع معاملة لإدارة التعليم',
+            self::VP_27_POSITIVE_BEHAVIOR => 'استمارة رصد الحالات الإيجابية والتميز الفوري للطلاب',
+            self::CN_01_COUNSELING_SESSIONS_LOG => 'سجل الجلسات الإرشادية الفردية والجماعية',
+            self::CN_02_BEHAVIOR_MODIFICATION_PLAN => 'خطة تعديل السلوك ومتابعة تحسّن الطالب',
+            self::CN_03_PARENT_MEETING_SUMMONS => 'إشعار واستدعاء ولي أمر لمقابلة الموجّه الطلابي',
+            self::CN_04_GUIDANCE_PROGRAMS_PLAN => 'خطة برامج التوجيه الطلابي والأسابيع التوعوية',
+            self::CN_05_GUIDANCE_TERM_REPORT => 'التقرير الفصلي والختامي لإنجازات التوجيه الطلابي',
         };
     }
 }

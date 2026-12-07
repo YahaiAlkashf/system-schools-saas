@@ -1,0 +1,24 @@
+import Sidebar from '../Components/CounselorDashboard/Common/Sidebar';
+import Header from '../Components/CounselorDashboard/Common/Header';
+
+export default function CounselorLayout({ children }) {
+  return (
+    <div
+      dir="rtl"
+      className="min-h-screen bg-[#F5F7FA] dark:bg-[#14171A] text-[#1A202C] dark:text-[#ECEFF4] flex transition-colors duration-200"
+    >
+      <div className="no-print">
+        <Sidebar />
+      </div>
+
+      <div className="flex-1 mr-64 flex flex-col min-h-screen min-w-0">
+        <div className="no-print">
+          <Header />
+        </div>
+        <main className="flex-1 p-6 max-w-[1440px] w-full mx-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,7 +1,16 @@
 <?php
 
+use App\Http\Controllers\Counselor\ApprovalController as CounselorApprovalController;
+use App\Http\Controllers\Counselor\CalendarController as CounselorCalendarController;
+use App\Http\Controllers\Counselor\CounselingCaseController as CounselorCaseController;
+use App\Http\Controllers\Counselor\DashboardController as CounselorDashboardController;
+use App\Http\Controllers\Counselor\FormRecordController as CounselorFormRecordController;
+use App\Http\Controllers\Counselor\SettingsController as CounselorSettingsController;
+use App\Http\Controllers\Counselor\StudentDirectoryController as CounselorStudentDirectoryController;
+use App\Http\Controllers\Counselor\StudentIntakeController as CounselorStudentIntakeController;
 use App\Http\Controllers\Principal\AcademicCalendarController;
 use App\Http\Controllers\Principal\AdminStaffController;
+use App\Http\Controllers\Principal\ApprovalController as PrincipalApprovalController;
 use App\Http\Controllers\Principal\AssignmentRecordController;
 use App\Http\Controllers\Principal\CircularController;
 use App\Http\Controllers\Principal\ClassroomController;
@@ -19,12 +28,20 @@ use App\Http\Controllers\Principal\TimetableController;
 use App\Http\Controllers\Principal\VicePrincipalController;
 use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\StudentIntakePublicController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolStudentController;
 use App\Http\Controllers\SuperAdmin\SchoolUserController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\SuperAdmin\TrialSchoolController;
+use App\Http\Controllers\VicePrincipal\ApprovalController as VicePrincipalApprovalController;
+use App\Http\Controllers\VicePrincipal\CalendarController as VicePrincipalCalendarController;
+use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashboardController;
+use App\Http\Controllers\VicePrincipal\FormRecordController as VicePrincipalFormRecordController;
+use App\Http\Controllers\VicePrincipal\SettingsController as VicePrincipalSettingsController;
+use App\Http\Controllers\VicePrincipal\StaffDirectoryController as VicePrincipalStaffDirectoryController;
+use App\Http\Controllers\VicePrincipal\TimetableController as VicePrincipalTimetableController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -284,6 +301,168 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::post('/students', [StudentController::class, 'store'])->name('students.store');
         Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
         Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
+    });
+
+    // Principal Approval Queue (طلبات اعتماد الوكلاء)
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::get('/', [PrincipalApprovalController::class, 'index'])->name('index');
+        Route::get('/records', [PrincipalApprovalController::class, 'list'])->name('records.list');
+        Route::get('/records/{schoolFormRecord}', [PrincipalApprovalController::class, 'show'])->name('records.show');
+        Route::post('/records/{schoolFormRecord}/approve', [PrincipalApprovalController::class, 'approve'])->name('records.approve');
+        Route::post('/records/{schoolFormRecord}/return', [PrincipalApprovalController::class, 'returnForEdit'])->name('records.return');
+    });
+});
+
+// Vice Principal Dashboard (لوحة تحكم وكيل المدرسة)
+Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('vice-principal.')->group(function () {
+    Route::get('/dashboard', [VicePrincipalDashboardController::class, 'index'])->name('dashboard');
+
+    // VP Signature Settings (إعدادات التوقيع اليدوي للوكيل)
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [VicePrincipalSettingsController::class, 'index'])->name('index');
+        Route::post('/signature', [VicePrincipalSettingsController::class, 'updateSignature'])->name('signature.update');
+        Route::delete('/signature', [VicePrincipalSettingsController::class, 'deleteSignature'])->name('signature.delete');
+    });
+
+    // VP Academic Calendar (التقويم الدراسي للوكيل)
+    Route::prefix('calendar')->name('calendar.')->group(function () {
+        Route::get('/', [VicePrincipalCalendarController::class, 'index'])->name('index');
+        Route::get('/summary', [VicePrincipalCalendarController::class, 'summary'])->name('summary');
+        Route::post('/events', [VicePrincipalCalendarController::class, 'storeEvent'])->name('events.store');
+        Route::delete('/events/{event}', [VicePrincipalCalendarController::class, 'destroyEvent'])->name('events.destroy');
+    });
+
+    // VP Read-Only Staff & Students Directory (استعراض المعلمين والطلاب)
+    Route::prefix('staff')->name('staff.')->group(function () {
+        Route::get('/teachers', [VicePrincipalStaffDirectoryController::class, 'teachers'])->name('teachers');
+        Route::get('/students', [VicePrincipalStaffDirectoryController::class, 'students'])->name('students');
+    });
+
+    // VP Interactive Timetable & Smart Waiting (الجدول المدرسي وحصص الانتظار الذكي)
+    Route::prefix('timetable')->name('timetable.')->group(function () {
+        Route::get('/', [VicePrincipalTimetableController::class, 'index'])->name('index');
+        Route::get('/waiting/suggestions', [VicePrincipalTimetableController::class, 'waitingSuggestions'])->name('waiting.suggestions');
+        Route::post('/waiting', [VicePrincipalTimetableController::class, 'storeWaiting'])->name('waiting.store');
+        Route::delete('/waiting/{waiting}', [VicePrincipalTimetableController::class, 'destroyWaiting'])->name('waiting.destroy');
+    });
+
+    // VP Forms Engine API (محرك النماذج للوكيل)
+    Route::prefix('forms')->name('forms.')->group(function () {
+        Route::get('/people', [VicePrincipalFormRecordController::class, 'peopleOptions'])->name('people');
+        Route::get('/records', [VicePrincipalFormRecordController::class, 'index'])->name('records.index');
+        Route::post('/records', [VicePrincipalFormRecordController::class, 'store'])->name('records.store');
+        Route::get('/records/{schoolFormRecord}', [VicePrincipalFormRecordController::class, 'show'])->name('records.show');
+        Route::put('/records/{schoolFormRecord}', [VicePrincipalFormRecordController::class, 'update'])->name('records.update');
+        Route::delete('/records/{schoolFormRecord}', [VicePrincipalFormRecordController::class, 'destroy'])->name('records.destroy');
+    });
+
+    // VP Approvals Tracking (معاملات الاعتماد لدى المدير)
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::get('/', [VicePrincipalApprovalController::class, 'index'])->name('index');
+        Route::get('/records', [VicePrincipalApprovalController::class, 'list'])->name('records.list');
+        Route::get('/records/{schoolFormRecord}', [VicePrincipalApprovalController::class, 'show'])->name('records.show');
+    });
+
+    // VP 4 Tracks / 8 Operational Forms Pages (النماذج الـ 35 للوكيل)
+    Route::prefix('academic')->name('academic.')->group(function () {
+        Route::get('/supervision', fn () => Inertia::render('VicePrincipal/AcademicSupervision'))->name('supervision');
+        Route::get('/exams', fn () => Inertia::render('VicePrincipal/AcademicExams'))->name('exams');
+    });
+
+    Route::prefix('school-affairs')->name('school-affairs.')->group(function () {
+        Route::get('/attendance-inquiries', fn () => Inertia::render('VicePrincipal/SchoolAttendanceInquiries'))->name('attendance-inquiries');
+        Route::get('/custody-facilities', fn () => Inertia::render('VicePrincipal/SchoolCustodyFacilities'))->name('custody-facilities');
+    });
+
+    Route::prefix('student-affairs')->name('student-affairs.')->group(function () {
+        Route::get('/behavior-permissions', fn () => Inertia::render('VicePrincipal/StudentBehaviorPermissions'))->name('behavior-permissions');
+        Route::get('/activities-guidance', fn () => Inertia::render('VicePrincipal/StudentActivitiesGuidance'))->name('activities-guidance');
+    });
+
+    Route::prefix('plans-programs')->name('plans-programs.')->group(function () {
+        Route::get('/plans', fn () => Inertia::render('VicePrincipal/PlansOperational'))->name('plans');
+        Route::get('/circulars-programs', fn () => Inertia::render('VicePrincipal/CircularsPrograms'))->name('circulars-programs');
+    });
+});
+
+// Public Parent Student Intake Form (رابط استمارة بيانات الطالب الشاملة لولي الأمر بدون تسجيل دخول)
+Route::get('/intake/{token}', [StudentIntakePublicController::class, 'show'])->name('public.student-intake.show');
+Route::post('/intake/{token}', [StudentIntakePublicController::class, 'submit'])->name('public.student-intake.submit');
+
+// Student Counselor Dashboard (لوحة تحكم الموجّه الطلابي)
+Route::middleware(['auth', 'counselor'])->prefix('counselor')->name('counselor.')->group(function () {
+    Route::get('/dashboard', [CounselorDashboardController::class, 'index'])->name('dashboard');
+
+    // Counselor Signature Settings (إعدادات التوقيع اليدوي للموجّه)
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [CounselorSettingsController::class, 'index'])->name('index');
+        Route::post('/signature', [CounselorSettingsController::class, 'updateSignature'])->name('signature.update');
+        Route::delete('/signature', [CounselorSettingsController::class, 'deleteSignature'])->name('signature.delete');
+    });
+
+    // Counselor Academic Calendar (التقويم الدراسي وبرامج التوجيه)
+    Route::prefix('calendar')->name('calendar.')->group(function () {
+        Route::get('/', [CounselorCalendarController::class, 'index'])->name('index');
+        Route::get('/summary', [CounselorCalendarController::class, 'summary'])->name('summary');
+        Route::post('/events', [CounselorCalendarController::class, 'storeEvent'])->name('events.store');
+        Route::delete('/events/{event}', [CounselorCalendarController::class, 'destroyEvent'])->name('events.destroy');
+    });
+
+    // Counselor Students Directory (دليل الطلاب والحالات الصحية)
+    Route::get('/students', [CounselorStudentDirectoryController::class, 'index'])->name('students');
+
+    // Counselor Student Intake Forms + Parent WhatsApp Links (استمارة بيانات الطالب الشاملة)
+    Route::prefix('student-intake')->name('student-intake.')->group(function () {
+        Route::get('/', [CounselorStudentIntakeController::class, 'index'])->name('index');
+        Route::get('/records', [CounselorStudentIntakeController::class, 'list'])->name('list');
+        Route::get('/export', [CounselorStudentIntakeController::class, 'exportCsv'])->name('export');
+        Route::post('/', [CounselorStudentIntakeController::class, 'store'])->name('store');
+        Route::get('/{intakeForm}', [CounselorStudentIntakeController::class, 'show'])->name('show');
+        Route::put('/{intakeForm}/review', [CounselorStudentIntakeController::class, 'review'])->name('review');
+        Route::delete('/{intakeForm}', [CounselorStudentIntakeController::class, 'destroy'])->name('destroy');
+    });
+
+    // Counselor Confidential Case Management & Sessions (سجل الحالات السرية والجلسات)
+    Route::prefix('cases')->name('cases.')->group(function () {
+        Route::get('/', [CounselorCaseController::class, 'index'])->name('index');
+        Route::get('/records', [CounselorCaseController::class, 'list'])->name('list');
+        Route::post('/', [CounselorCaseController::class, 'store'])->name('store');
+        Route::get('/{counselingCase}', [CounselorCaseController::class, 'show'])->name('show');
+        Route::put('/{counselingCase}', [CounselorCaseController::class, 'update'])->name('update');
+        Route::delete('/{counselingCase}', [CounselorCaseController::class, 'destroy'])->name('destroy');
+        Route::post('/{counselingCase}/sessions', [CounselorCaseController::class, 'storeSession'])->name('sessions.store');
+        Route::delete('/{counselingCase}/sessions/{session}', [CounselorCaseController::class, 'destroySession'])->name('sessions.destroy');
+    });
+
+    // Counselor Forms Engine API (محرك النماذج الإرشادية للموجّه)
+    Route::prefix('forms')->name('forms.')->group(function () {
+        Route::get('/people', [CounselorFormRecordController::class, 'peopleOptions'])->name('people');
+        Route::get('/records', [CounselorFormRecordController::class, 'index'])->name('records.index');
+        Route::post('/records', [CounselorFormRecordController::class, 'store'])->name('records.store');
+        Route::get('/records/{schoolFormRecord}', [CounselorFormRecordController::class, 'show'])->name('records.show');
+        Route::put('/records/{schoolFormRecord}', [CounselorFormRecordController::class, 'update'])->name('records.update');
+        Route::delete('/records/{schoolFormRecord}', [CounselorFormRecordController::class, 'destroy'])->name('records.destroy');
+    });
+
+    // Counselor Approvals Tracking (معاملات الاعتماد لدى المدير)
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::get('/', [CounselorApprovalController::class, 'index'])->name('index');
+        Route::get('/records', [CounselorApprovalController::class, 'list'])->name('records.list');
+        Route::get('/records/{schoolFormRecord}', [CounselorApprovalController::class, 'show'])->name('records.show');
+    });
+
+    // Counselor 3 Tracks / 4 Guidance Form Pages (النماذج الـ 15 للموجّه الطلابي)
+    Route::prefix('care')->name('care.')->group(function () {
+        Route::get('/cases-protection', fn () => Inertia::render('Counselor/CareCasesProtection'))->name('cases-protection');
+    });
+
+    Route::prefix('guidance')->name('guidance.')->group(function () {
+        Route::get('/behavior-sessions', fn () => Inertia::render('Counselor/GuidanceBehaviorSessions'))->name('behavior-sessions');
+    });
+
+    Route::prefix('support')->name('support.')->group(function () {
+        Route::get('/academic-gifted', fn () => Inertia::render('Counselor/SupportAcademicGifted'))->name('academic-gifted');
+        Route::get('/programs-reports', fn () => Inertia::render('Counselor/SupportProgramsReports'))->name('programs-reports');
     });
 });
 

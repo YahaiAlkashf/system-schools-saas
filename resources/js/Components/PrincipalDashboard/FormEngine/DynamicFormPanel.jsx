@@ -25,6 +25,11 @@ export default function DynamicFormPanel({
   branding = null,
   onPrintPdf,
   onDownloadWord,
+  submitStatus = 'issued',
+  submitLabel = 'اعتماد وحفظ',
+  submitLoadingLabel = 'جاري الاعتماد...',
+  submitIcon = 'verified',
+  isReadOnly = false,
 }) {
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const [editingSignature, setEditingSignature] = useState(false);
@@ -666,10 +671,23 @@ export default function DynamicFormPanel({
 
       {/* Action Footer */}
       <div className="px-4 py-3 border-t border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#14171A] space-y-2 shrink-0">
+        {activeRecord?.status === 'returned' && activeRecord?.review_notes && (
+          <div className="rounded-md bg-[#FEF3C7] dark:bg-[#3B2F13] border border-[#F59E0B]/40 px-3 py-2 text-[11px] text-[#92400E] dark:text-[#FCD34D]">
+            <div className="font-bold mb-0.5">ملاحظة المدير لإعادة التعديل:</div>
+            <div>{activeRecord.review_notes}</div>
+          </div>
+        )}
+
+        {isReadOnly && (
+          <div className="rounded-md bg-[#EEF5F2] dark:bg-[#1F332C] border border-[#1B5E4B]/30 px-3 py-2 text-[11px] text-[#1B5E4B] dark:text-[#7AC7AE] font-semibold">
+            هذا النموذج معتمد نهائياً من مدير المدرسة ولا يمكن تعديله؛ يمكنك طباعته أو تصديره بصيغة Word.
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || isReadOnly}
             onClick={() => onSave('draft')}
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-[#D4DAE2] dark:border-[#2B3036] bg-white dark:bg-[#1C2024] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] text-xs font-semibold text-[#374151] dark:text-[#D1D5DB] disabled:opacity-50 cursor-pointer"
           >
@@ -679,12 +697,12 @@ export default function DynamicFormPanel({
 
           <button
             type="button"
-            disabled={saving}
-            onClick={() => onSave('issued')}
+            disabled={saving || isReadOnly}
+            onClick={() => onSave(submitStatus)}
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-[#1B5E4B] dark:bg-[#2D8A6E] hover:bg-[#154A3B] dark:hover:bg-[#24735B] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[16px]">verified</span>
-            <span>{saving && savingMode === 'issued' ? 'جاري الاعتماد...' : 'اعتماد وحفظ'}</span>
+            <span className="material-symbols-outlined text-[16px]">{submitIcon}</span>
+            <span>{saving && savingMode === submitStatus ? submitLoadingLabel : submitLabel}</span>
           </button>
         </div>
 

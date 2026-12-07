@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\SchoolFormStatus;
+use App\Models\SchoolFormRecord;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -30,8 +32,35 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
+        if ($user?->isVicePrincipal()) {
+            $user->loadMissing('vicePrincipal:id,user_id,vp_track');
+        }
+        if ($user?->isCounselor()) {
+            $user->loadMissing('counselor:id,user_id,specialty,assigned_grades');
+        }
         $school = $user?->school;
         $hasStamp = (bool) ($school?->official_stamp_path);
+
+        $pendingApprovalsCount = 0;
+        $returnedApprovalsCount = 0;
+
+        if ($user && $user->school_id) {
+            if ($user->isPrincipal()) {
+                $pendingApprovalsCount = SchoolFormRecord::query()
+                    ->where('school_id', $user->school_id)
+                    ->where('status', SchoolFormStatus::PENDING_APPROVAL->value)
+                    ->count();
+            } elseif ($user->isVicePrincipal() || $user->isCounselor()) {
+                $returnedApprovalsCount = SchoolFormRecord::query()
+                    ->where('school_id', $user->school_id)
+                    ->where(function ($q) use ($user) {
+                        $q->where('created_by', $user->id)
+                            ->orWhere('submitted_by', $user->id);
+                    })
+                    ->where('status', SchoolFormStatus::RETURNED->value)
+                    ->count();
+            }
+        }
 
         return [
             ...parent::share($request),
@@ -45,6 +74,10 @@ class HandleInertiaRequests extends Middleware
                     'stamp_data_uri' => $hasStamp ? $school->getOfficialStampDataUri() : null,
                     'signature_data' => $user->signature_data,
                 ] : null,
+            ],
+            'notifications' => [
+                'pending_approvals_count' => $pendingApprovalsCount,
+                'returned_approvals_count' => $returnedApprovalsCount,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

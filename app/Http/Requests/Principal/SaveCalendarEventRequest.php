@@ -8,7 +8,10 @@ class SaveCalendarEventRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isPrincipal() && $this->user()?->school_id !== null;
+        return ($this->user()?->isPrincipal()
+            || $this->user()?->isVicePrincipal()
+            || $this->user()?->isCounselor())
+            && $this->user()?->school_id !== null;
     }
 
     /**

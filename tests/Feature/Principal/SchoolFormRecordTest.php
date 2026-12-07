@@ -178,8 +178,8 @@ class SchoolFormRecordTest extends TestCase
     {
         [, $principal] = $this->createPrincipalWithSchool();
 
-        // Verify every enum key has non-empty code, label, department, section
-        $this->assertCount(61, SchoolFormKey::cases());
+        // Verify every enum key has non-empty code, label, department, section (61 principal + 11 VP + 5 counselor forms)
+        $this->assertCount(77, SchoolFormKey::cases());
         foreach (SchoolFormKey::cases() as $key) {
             $this->assertNotEmpty($key->code());
             $this->assertNotEmpty($key->label());

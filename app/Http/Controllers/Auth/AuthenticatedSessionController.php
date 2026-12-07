@@ -41,6 +41,14 @@ class AuthenticatedSessionController extends Controller
             return redirect()->intended(route('principal.dashboard', absolute: false));
         }
 
+        if ($request->user()->isVicePrincipal()) {
+            return redirect()->intended(route('vice-principal.dashboard', absolute: false));
+        }
+
+        if ($request->user()->isCounselor()) {
+            return redirect()->intended(route('counselor.dashboard', absolute: false));
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

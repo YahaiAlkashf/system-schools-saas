@@ -5,7 +5,7 @@ import {
   resolveIssuerSignatureKey,
 } from './formHelpers';
 
-export default function DynamicFormPreview({ schema, formState }) {
+export default function DynamicFormPreview({ schema, formState, approvalMeta = null }) {
   const [zoom, setZoom] = useState(0.74);
 
   if (!schema || !formState) return null;
@@ -26,10 +26,36 @@ export default function DynamicFormPreview({ schema, formState }) {
     signatureMeta?.includeIssuerSignature && signatureMeta?.issuerSignatureData
       ? signatureMeta.issuerSignatureData
       : null;
+
+  const isDualApproval = Boolean(
+    approvalMeta &&
+      (approvalMeta.submitterSignature ||
+        approvalMeta.approverSignature ||
+        approvalMeta.submitterName)
+  );
+
   const stampSrc =
-    signatureMeta?.includeStamp && (signatureMeta?.stampDataUri || signatureMeta?.stampUrl)
-      ? signatureMeta.stampDataUri || signatureMeta.stampUrl
-      : null;
+    approvalMeta?.status === 'issued' && approvalMeta?.stampDataUri
+      ? approvalMeta.stampDataUri
+      : signatureMeta?.includeStamp && (signatureMeta?.stampDataUri || signatureMeta?.stampUrl)
+        ? signatureMeta.stampDataUri || signatureMeta.stampUrl
+        : null;
+
+  const isVpSlot = (sig) =>
+    sig.key === 'vp_sig' ||
+    sig.key === 'counselor_sig' ||
+    String(sig.role || '').includes('وكيل') ||
+    String(sig.role || '').includes('الوكيل') ||
+    String(sig.role || '').includes('الموجّه') ||
+    String(sig.role || '').includes('الموجه') ||
+    String(sig.role || '').includes('المرشد');
+
+  const isPrincipalSlot = (sig) =>
+    Boolean(sig.defaultToPrincipal) ||
+    sig.key === 'principal_sig' ||
+    String(sig.role || '').includes('مدير المدرسة');
+
+  const hasExplicitVpSlot = (schema.signatures || []).some(isVpSlot);
 
   return (
     <div className="bg-[#EEF0F3] dark:bg-[#101316] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg flex flex-col h-full overflow-hidden">
@@ -344,29 +370,66 @@ export default function DynamicFormPreview({ schema, formState }) {
             </div>
 
             {/* Bottom Signatures & Seal Footer */}
-            {(schema.signatures?.length > 0 || schema.showSeal || stampSrc) && (
+            {(schema.signatures?.length > 0 || schema.showSeal || stampSrc || isDualApproval) && (
               <div className="mt-6 pt-3 border-t border-[#CBD5E1]">
                 <div className="flex items-center justify-between gap-4">
                   <div
                     className="grid gap-3 flex-1"
                     style={{
-                      gridTemplateColumns: `repeat(${Math.max(1, schema.signatures?.length || 1)}, minmax(0, 1fr))`,
+                      gridTemplateColumns: `repeat(${Math.max(
+                        1,
+                        (schema.signatures?.length || 0) + (isDualApproval && !hasExplicitVpSlot ? 1 : 0)
+                      )}, minmax(0, 1fr))`,
                     }}
                   >
+                    {isDualApproval && !hasExplicitVpSlot && (
+                      <div className="text-center space-y-1">
+                        <div className="text-[11px] font-extrabold text-[#1F3A5F]">وكيل المدرسة المختص</div>
+                        <div className="text-[11px] font-semibold text-[#111827]">
+                          {approvalMeta.submitterName || '............................'}
+                        </div>
+                        <div className="min-h-[38px] flex items-center justify-center pt-1">
+                          {approvalMeta.submitterSignature ? (
+                            <img
+                              src={approvalMeta.submitterSignature}
+                              alt="توقيع وكيل المدرسة"
+                              className="max-h-10 max-w-[130px] object-contain mx-auto"
+                            />
+                          ) : (
+                            <span className="text-[10px] text-[#64748B]">التوقيع: ......................</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {(schema.signatures || []).map((sig) => {
+                      const vpSlot = isDualApproval && isVpSlot(sig);
+                      const principalSlot = isDualApproval && isPrincipalSlot(sig);
+
                       const resolvedName =
+                        (vpSlot && approvalMeta?.submitterName) ||
+                        (principalSlot && approvalMeta?.approverName) ||
                         signatures?.[sig.key] ||
                         (sig.nameField ? fields?.[sig.nameField] : '') ||
                         '............................';
-                      const showIssuerImg = sig.key === issuerSigKey && issuerSigSrc;
+
+                      let resolvedSigImg = null;
+                      if (vpSlot && approvalMeta?.submitterSignature) {
+                        resolvedSigImg = approvalMeta.submitterSignature;
+                      } else if (principalSlot && approvalMeta?.status === 'issued' && approvalMeta?.approverSignature) {
+                        resolvedSigImg = approvalMeta.approverSignature;
+                      } else if (!isDualApproval && sig.key === issuerSigKey && issuerSigSrc) {
+                        resolvedSigImg = issuerSigSrc;
+                      }
+
                       return (
                         <div key={sig.key} className="text-center space-y-1">
                           <div className="text-[11px] font-extrabold text-[#1F3A5F]">{sig.role}</div>
                           <div className="text-[11px] font-semibold text-[#111827]">{resolvedName}</div>
                           <div className="min-h-[38px] flex items-center justify-center pt-1">
-                            {showIssuerImg ? (
+                            {resolvedSigImg ? (
                               <img
-                                src={issuerSigSrc}
+                                src={resolvedSigImg}
                                 alt={`توقيع ${sig.role}`}
                                 className="max-h-10 max-w-[130px] object-contain mx-auto"
                               />

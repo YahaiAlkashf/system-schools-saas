@@ -17,6 +17,7 @@ export default function WaitingSubstitutionTab({
   schoolName,
   onDateChange,
   onDataUpdated,
+  apiBase = '/principal/timetable',
 }) {
   const { auth } = usePage().props;
   const branding = auth?.branding || {};
@@ -38,7 +39,7 @@ export default function WaitingSubstitutionTab({
     setLoadingSuggestions(true);
     setFeedback(null);
     try {
-      const { data } = await axios.get('/principal/timetable/waiting/suggestions', {
+      const { data } = await axios.get(`${apiBase}/waiting/suggestions`, {
         params: { absent_teacher_id: teacherId, waiting_date: dateStr },
       });
       setSuggestions(data);
@@ -81,7 +82,7 @@ export default function WaitingSubstitutionTab({
     setAssigningKey(key);
     setFeedback(null);
     try {
-      const { data } = await axios.post('/principal/timetable/waiting', {
+      const { data } = await axios.post(`${apiBase}/waiting`, {
         waiting_date: waitingDate,
         day_of_week: suggestions.day_of_week,
         period_number: slot.period_number,
@@ -107,7 +108,7 @@ export default function WaitingSubstitutionTab({
   const handleDeleteWaiting = async (id) => {
     setFeedback(null);
     try {
-      const { data } = await axios.delete(`/principal/timetable/waiting/${id}`);
+      const { data } = await axios.delete(`${apiBase}/waiting/${id}`);
       onDataUpdated(data.data);
       setFeedback({ type: 'success', text: data.message });
       if (absentTeacherId) {

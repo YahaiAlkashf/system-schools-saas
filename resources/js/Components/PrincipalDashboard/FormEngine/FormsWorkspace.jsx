@@ -10,8 +10,6 @@ import {
   extractSubjectName,
 } from './formHelpers';
 
-const API_BASE = '/principal/forms';
-
 export default function FormsWorkspace({
   pageTitle,
   pageSubtitle,
@@ -20,6 +18,9 @@ export default function FormsWorkspace({
   schemas = [],
   disableAutoCustomFetch = false,
   onlyCustomRecords = false,
+  apiBase = '/principal/forms',
+  filterBySchemaKeys = false,
+  submitForApprovalMode = false,
 }) {
   const { props } = usePage();
   const user = props.auth?.user;
@@ -37,7 +38,7 @@ export default function FormsWorkspace({
   const [formState, setFormState] = useState(null);
 
   const [records, setRecords] = useState([]);
-  const [counts, setCounts] = useState({ all: 0, issued: 0, draft: 0 });
+  const [counts, setCounts] = useState({ all: 0, issued: 0, draft: 0, pending_approval: 0, returned: 0 });
   const [loadingRecords, setLoadingRecords] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -58,13 +59,19 @@ export default function FormsWorkspace({
     setTimeout(() => setToast(null), 3500);
   }, []);
 
+  const schemaKeysParam = useMemo(() => {
+    if (!filterBySchemaKeys || !schemas.length) return undefined;
+    return schemas.map((s) => s.key).join(',');
+  }, [filterBySchemaKeys, schemas]);
+
   const fetchRecords = useCallback(async () => {
     setLoadingRecords(true);
     try {
-      const res = await axios.get(`${API_BASE}/records`, {
+      const res = await axios.get(`${apiBase}/records`, {
         params: {
-          department: department || undefined,
-          section: section || undefined,
+          department: filterBySchemaKeys ? undefined : department || undefined,
+          section: filterBySchemaKeys ? undefined : section || undefined,
+          form_keys: schemaKeysParam,
           only_custom: onlyCustomRecords ? 1 : undefined,
           search: search || undefined,
           status: statusFilter || undefined,
@@ -73,13 +80,13 @@ export default function FormsWorkspace({
         headers: { Accept: 'application/json' },
       });
       setRecords(res.data.records || []);
-      setCounts(res.data.counts || { all: 0, issued: 0, draft: 0 });
+      setCounts(res.data.counts || { all: 0, issued: 0, draft: 0, pending_approval: 0, returned: 0 });
     } catch {
       showToast('تعذر تحميل السجلات المحفوظة.', 'error');
     } finally {
       setLoadingRecords(false);
     }
-  }, [department, section, onlyCustomRecords, search, statusFilter, formKeyFilter, showToast]);
+  }, [apiBase, filterBySchemaKeys, schemaKeysParam, department, section, onlyCustomRecords, search, statusFilter, formKeyFilter, showToast]);
 
   useEffect(() => {
     if (disableAutoCustomFetch || !department || !section) return;
@@ -103,13 +110,13 @@ export default function FormsWorkspace({
 
   useEffect(() => {
     axios
-      .get(`${API_BASE}/people`, { headers: { Accept: 'application/json' } })
+      .get(`${apiBase}/people`, { headers: { Accept: 'application/json' } })
       .then((res) => {
         setStaffOptions(res.data.staff || []);
         setStudentOptions(res.data.students || []);
       })
       .catch(() => {});
-  }, []);
+  }, [apiBase]);
 
   const handleSelectSchema = (schema) => {
     setSelectedSchema(schema);
@@ -122,7 +129,7 @@ export default function FormsWorkspace({
     setOpeningId(recordSummary.id);
     setFormError('');
     try {
-      const res = await axios.get(`${API_BASE}/records/${recordSummary.id}`, {
+      const res = await axios.get(`${apiBase}/records/${recordSummary.id}`, {
         headers: { Accept: 'application/json' },
       });
       const rec = res.data.record;
@@ -136,7 +143,7 @@ export default function FormsWorkspace({
         return;
       }
       setSelectedSchema(schema);
-      setActiveRecord({ id: rec.id, status: rec.status });
+      setActiveRecord({ id: rec.id, status: rec.status, review_notes: rec.review_notes || null });
       setFormState(hydrateFormStateFromRecord(schema, rec, user, branding));
     } catch {
       showToast('تعذر فتح السجل.', 'error');
@@ -181,11 +188,11 @@ export default function FormsWorkspace({
 
     try {
       const res = activeRecord
-        ? await axios.put(`${API_BASE}/records/${activeRecord.id}`, payload)
-        : await axios.post(`${API_BASE}/records`, payload);
+        ? await axios.put(`${apiBase}/records/${activeRecord.id}`, payload)
+        : await axios.post(`${apiBase}/records`, payload);
 
       const saved = res.data.record;
-      setActiveRecord({ id: saved.id, status: saved.status });
+      setActiveRecord({ id: saved.id, status: saved.status, review_notes: saved.review_notes || null });
       showToast(res.data.message || 'تم حفظ الاستمارة بنجاح.');
       fetchRecords();
     } catch (error) {
@@ -209,7 +216,7 @@ export default function FormsWorkspace({
 
     setDeletingId(recordSummary.id);
     try {
-      const res = await axios.delete(`${API_BASE}/records/${recordSummary.id}`);
+      const res = await axios.delete(`${apiBase}/records/${recordSummary.id}`);
       showToast(res.data.message || 'تم حذف السجل بنجاح.');
       fetchRecords();
     } catch {
@@ -386,8 +393,14 @@ export default function FormsWorkspace({
                   className="px-3 py-1.5 rounded-md border border-[#D4DAE2] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#14171A] text-xs text-[#1A202C] dark:text-[#ECEFF4]"
                 >
                   <option value="">كل الحالات ({counts.all})</option>
-                  <option value="issued">معتمد ({counts.issued})</option>
-                  <option value="draft">مسودة ({counts.draft})</option>
+                  <option value="issued">معتمد ({counts.issued || 0})</option>
+                  {submitForApprovalMode && (
+                    <>
+                      <option value="pending_approval">بانتظار الاعتماد ({counts.pending_approval || 0})</option>
+                      <option value="returned">مُعاد للتعديل ({counts.returned || 0})</option>
+                    </>
+                  )}
+                  <option value="draft">مسودة ({counts.draft || 0})</option>
                 </select>
               </div>
 
@@ -452,7 +465,11 @@ export default function FormsWorkspace({
                                 className={`px-2 py-0.5 rounded text-[10.5px] font-bold ${
                                   rec.status === 'issued'
                                     ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
-                                    : 'bg-[#FEF3C7] dark:bg-[#3B2F13] text-[#B45309] dark:text-[#FCD34D]'
+                                    : rec.status === 'pending_approval'
+                                      ? 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#1D4ED8] dark:text-[#93C5FD]'
+                                      : rec.status === 'returned'
+                                        ? 'bg-[#FEF2F2] dark:bg-[#3B1F22] text-[#B91C1C] dark:text-[#FCA5A5]'
+                                        : 'bg-[#FEF3C7] dark:bg-[#3B2F13] text-[#B45309] dark:text-[#FCD34D]'
                                 }`}
                               >
                                 {rec.status_label}
@@ -470,14 +487,16 @@ export default function FormsWorkspace({
                                   <span>{openingId === rec.id ? 'فتح...' : 'فتح'}</span>
                                 </button>
 
-                                <button
-                                  type="button"
-                                  disabled={deletingId === rec.id}
-                                  onClick={() => handleDeleteRecord(rec)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#FEF2F2] dark:bg-[#3B1F22] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">delete</span>
-                                </button>
+                                {!(submitForApprovalMode && rec.status === 'issued') && (
+                                  <button
+                                    type="button"
+                                    disabled={deletingId === rec.id}
+                                    onClick={() => handleDeleteRecord(rec)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#FEF2F2] dark:bg-[#3B1F22] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">delete</span>
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -547,6 +566,11 @@ export default function FormsWorkspace({
                 branding={branding}
                 onPrintPdf={() => window.print()}
                 onDownloadWord={() => downloadFormAsWord(selectedSchema, formState)}
+                submitStatus={submitForApprovalMode ? 'pending_approval' : 'issued'}
+                submitLabel={submitForApprovalMode ? 'رفع للاعتماد من المدير' : 'اعتماد وحفظ'}
+                submitLoadingLabel={submitForApprovalMode ? 'جاري الرفع...' : 'جاري الاعتماد...'}
+                submitIcon={submitForApprovalMode ? 'send' : 'verified'}
+                isReadOnly={submitForApprovalMode && activeRecord?.status === 'issued'}
               />
             </div>
 

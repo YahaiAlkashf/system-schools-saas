@@ -1,0 +1,2119 @@
+From 6c43780a686a525a4890cbdf6bc5de5c3cea5b16 Mon Sep 17 00:00:00 2001
+From: Yehia Mohamed <yeheimohmed@gmail.com>
+Date: Sun, 6 Dec 2026 18:08:04 +0200
+Subject: [PATCH] feat(vice-principal): phase 0 foundation and phase 1 shell
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Phase 0 (الأساس):
+- add VpTrack enum and cast VicePrincipal::vp_track to it, with a migration
+  normalizing legacy keys and the Arabic labels written by the demo seeders
+- extend SchoolFormStatus with in_progress, pending_approval, returned,
+  closed_or_archived and referred_to_education_department, keeping draft/issued
+- add the governance columns to school_form_records (approver_id, approved_at,
+  review_notes, form_scope, confidentiality_level, priority, due_date,
+  reference, documentation_channel, impact_indicator) and widen status
+- add school_form_record_histories with model and relation
+- extract SchoolAccessService from PrincipalMiddleware and reuse it in the new
+  VicePrincipalMiddleware, registered as the vice_principal alias
+
+Phase 1 (الهيكل والقائمة):
+- add /vice-principal routes, layout, sidebar built from the vp_track,
+  dashboard with live school statistics, calendar summary and daily form
+  shortcuts, plus a working placeholder page for every menu item
+---
+ app/Enums/SchoolFormStatus.php                |  46 +++
+ app/Enums/VpTrack.php                         |  50 +++
+ .../Principal/VicePrincipalController.php     |  26 +-
+ .../VicePrincipal/DashboardController.php     | 176 +++++++++++
+ app/Http/Middleware/HandleInertiaRequests.php |  10 +
+ app/Http/Middleware/PrincipalMiddleware.php   |  30 +-
+ .../Middleware/VicePrincipalMiddleware.php    |  46 +++
+ app/Models/SchoolFormRecord.php               |  23 ++
+ app/Models/SchoolFormRecordHistory.php        |  36 +++
+ app/Models/VicePrincipal.php                  |   8 +
+ app/Services/DemoSchoolDataService.php        |   5 +-
+ app/Services/SchoolAccessService.php          |  53 ++++
+ bootstrap/app.php                             |   1 +
+ ...malize_vice_principals_vp_track_values.php |  50 +++
+ ...ernance_columns_to_school_form_records.php |  48 +++
+ ...ate_school_form_record_histories_table.php |  31 ++
+ ...04_widen_status_on_school_form_records.php |  24 ++
+ database/seeders/DemoSchoolDataSeeder.php     |   5 +-
+ .../VicePrincipals/VicePrincipalModal.jsx     |   2 +-
+ .../VicePrincipalDashboard/Header.jsx         |  55 ++++
+ .../VicePrincipalDashboard/Sidebar.jsx        | 247 +++++++++++++++
+ resources/js/Layouts/VicePrincipalLayout.jsx  |  19 ++
+ .../js/Pages/VicePrincipal/Dashboard.jsx      | 288 ++++++++++++++++++
+ .../js/Pages/VicePrincipal/Placeholder.jsx    |  40 +++
+ routes/web.php                                | 120 ++++++++
+ tests/Feature/VicePrincipalMiddlewareTest.php | 177 +++++++++++
+ tests/Unit/SchoolFormEnumsTest.php            |  43 +++
+ 27 files changed, 1623 insertions(+), 36 deletions(-)
+ create mode 100644 app/Enums/VpTrack.php
+ create mode 100644 app/Http/Controllers/VicePrincipal/DashboardController.php
+ create mode 100644 app/Http/Middleware/VicePrincipalMiddleware.php
+ create mode 100644 app/Models/SchoolFormRecordHistory.php
+ create mode 100644 app/Services/SchoolAccessService.php
+ create mode 100644 database/migrations/2026_12_06_100001_normalize_vice_principals_vp_track_values.php
+ create mode 100644 database/migrations/2026_12_06_100002_add_governance_columns_to_school_form_records.php
+ create mode 100644 database/migrations/2026_12_06_100003_create_school_form_record_histories_table.php
+ create mode 100644 database/migrations/2026_12_06_100004_widen_status_on_school_form_records.php
+ create mode 100644 resources/js/Components/VicePrincipalDashboard/Header.jsx
+ create mode 100644 resources/js/Components/VicePrincipalDashboard/Sidebar.jsx
+ create mode 100644 resources/js/Layouts/VicePrincipalLayout.jsx
+ create mode 100644 resources/js/Pages/VicePrincipal/Dashboard.jsx
+ create mode 100644 resources/js/Pages/VicePrincipal/Placeholder.jsx
+ create mode 100644 tests/Feature/VicePrincipalMiddlewareTest.php
+ create mode 100644 tests/Unit/SchoolFormEnumsTest.php
+
+diff --git a/app/Enums/SchoolFormStatus.php b/app/Enums/SchoolFormStatus.php
+index 8bc9787..534d3ae 100644
+--- a/app/Enums/SchoolFormStatus.php
++++ b/app/Enums/SchoolFormStatus.php
+@@ -5,13 +5,59 @@
+ enum SchoolFormStatus: string
+ {
+     case DRAFT = 'draft';
++    case IN_PROGRESS = 'in_progress';
++    case PENDING_APPROVAL = 'pending_approval';
++    case RETURNED = 'returned';
+     case ISSUED = 'issued';
++    case CLOSED_OR_ARCHIVED = 'closed_or_archived';
++    case REFERRED_TO_EDUCATION_DEPARTMENT = 'referred_to_education_department';
+ 
+     public function label(): string
+     {
+         return match ($this) {
+             self::DRAFT => 'مسودة',
++            self::IN_PROGRESS => 'قيد التنفيذ والمتابعة',
++            self::PENDING_APPROVAL => 'بانتظار اعتماد المدير',
++            self::RETURNED => 'مُعاد للتعديل',
+             self::ISSUED => 'معتمد',
++            self::CLOSED_OR_ARCHIVED => 'مغلق ومحفوظ',
++            self::REFERRED_TO_EDUCATION_DEPARTMENT => 'محال إلى إدارة التعليم',
+         };
+     }
++
++    /**
++     * Whether the record can still be edited by its owner.
++     */
++    public function isEditable(): bool
++    {
++        return in_array($this, [self::DRAFT, self::IN_PROGRESS, self::RETURNED], true);
++    }
++
++    /**
++     * Whether the record reached the end of its lifecycle.
++     */
++    public function isFinal(): bool
++    {
++        return in_array($this, [
++            self::ISSUED,
++            self::CLOSED_OR_ARCHIVED,
++            self::REFERRED_TO_EDUCATION_DEPARTMENT,
++        ], true);
++    }
++
++    /**
++     * Select options in the form [value => label].
++     *
++     * @return array<string, string>
++     */
++    public static function options(): array
++    {
++        $options = [];
++
++        foreach (self::cases() as $status) {
++            $options[$status->value] = $status->label();
++        }
++
++        return $options;
++    }
+ }
+diff --git a/app/Enums/VpTrack.php b/app/Enums/VpTrack.php
+new file mode 100644
+index 0000000..f8181b3
+--- /dev/null
++++ b/app/Enums/VpTrack.php
+@@ -0,0 +1,50 @@
++<?php
++
++namespace App\Enums;
++
++enum VpTrack: string
++{
++    case EDUCATIONAL = 'educational';
++    case SCHOOL_AFFAIRS = 'school_affairs';
++    case STUDENT_AFFAIRS = 'student_affairs';
++    case GENERAL = 'general';
++
++    public function label(): string
++    {
++        return match ($this) {
++            self::EDUCATIONAL => 'الشؤون التعليمية',
++            self::SCHOOL_AFFAIRS => 'الشؤون المدرسية',
++            self::STUDENT_AFFAIRS => 'شؤون الطلاب',
++            self::GENERAL => 'وكيل شامل',
++        };
++    }
++
++    /**
++     * Full role title used in staff lists, headers and exports.
++     */
++    public function title(): string
++    {
++        return match ($this) {
++            self::EDUCATIONAL => 'وكيل الشؤون التعليمية',
++            self::SCHOOL_AFFAIRS => 'وكيل الشؤون المدرسية',
++            self::STUDENT_AFFAIRS => 'وكيل شؤون الطلاب',
++            self::GENERAL => 'وكيل شامل',
++        };
++    }
++
++    /**
++     * Select options in the form [value => label].
++     *
++     * @return array<string, string>
++     */
++    public static function options(): array
++    {
++        $options = [];
++
++        foreach (self::cases() as $track) {
++            $options[$track->value] = $track->title();
++        }
++
++        return $options;
++    }
++}
+diff --git a/app/Http/Controllers/Principal/VicePrincipalController.php b/app/Http/Controllers/Principal/VicePrincipalController.php
+index b3c7246..d80af94 100644
+--- a/app/Http/Controllers/Principal/VicePrincipalController.php
++++ b/app/Http/Controllers/Principal/VicePrincipalController.php
+@@ -3,6 +3,7 @@
+ namespace App\Http\Controllers\Principal;
+ 
+ use App\Enums\UserRole;
++use App\Enums\VpTrack;
+ use App\Http\Controllers\Controller;
+ use App\Models\User;
+ use App\Models\VicePrincipal;
+@@ -17,13 +18,6 @@
+ 
+ class VicePrincipalController extends Controller
+ {
+-    private const TRACK_LABELS = [
+-        'general' => 'وكيل شامل',
+-        'academic' => 'وكيل الشؤون التعليمية',
+-        'school_affairs' => 'وكيل الشؤون المدرسية',
+-        'student_affairs' => 'وكيل شؤون الطلاب',
+-    ];
+-
+     public function index(Request $request): Response|JsonResponse
+     {
+         if (! $request->wantsJson()) {
+@@ -54,14 +48,14 @@ public function index(Request $request): Response|JsonResponse
+             ->count();
+ 
+         $items = $query->latest()->get()->map(function (User $u) {
+-            $track = $u->vicePrincipal?->vp_track ?? 'general';
++            $track = $u->vicePrincipal?->vp_track ?? VpTrack::GENERAL;
+ 
+             return [
+                 'id' => $u->id,
+                 'initial' => mb_substr(preg_replace('/^(أ\.|د\.|م\.)\s*/u', '', $u->name), 0, 1, 'UTF-8') ?: 'و',
+                 'name' => $u->name,
+-                'title' => self::TRACK_LABELS[$track] ?? 'وكيل المدرسة',
+-                'vp_track' => $track,
++                'title' => $track->title(),
++                'vp_track' => $track->value,
+                 'national_id' => $u->vicePrincipal?->national_id ?? '',
+                 'job_number' => $u->vicePrincipal?->job_number ?? '',
+                 'qualification' => $u->vicePrincipal?->qualification ?? '',
+@@ -88,7 +82,7 @@ public function store(Request $request): JsonResponse
+             'phone' => ['nullable', 'string', 'max:25'],
+             'password' => ['required', 'string', 'min:6'],
+             'national_id' => ['nullable', 'string', 'max:20'],
+-            'vp_track' => ['nullable', 'string', Rule::in(array_keys(self::TRACK_LABELS))],
++            'vp_track' => ['nullable', 'string', Rule::enum(VpTrack::class)],
+             'job_number' => ['nullable', 'string', 'max:30'],
+             'qualification' => ['nullable', 'string', 'max:80'],
+             'specialty' => ['nullable', 'string', 'max:100'],
+@@ -115,7 +109,7 @@ public function store(Request $request): JsonResponse
+                 'user_id' => $user->id,
+                 'school_id' => $schoolId,
+                 'national_id' => $validated['national_id'] ?? null,
+-                'vp_track' => $validated['vp_track'] ?? 'general',
++                'vp_track' => $validated['vp_track'] ?? VpTrack::GENERAL->value,
+                 'job_number' => $validated['job_number'] ?? null,
+                 'qualification' => $validated['qualification'] ?? null,
+                 'specialty' => $validated['specialty'] ?? null,
+@@ -143,7 +137,7 @@ public function update(Request $request, User $user): JsonResponse
+             'phone' => ['nullable', 'string', 'max:25'],
+             'password' => ['nullable', 'string', 'min:6'],
+             'national_id' => ['nullable', 'string', 'max:20'],
+-            'vp_track' => ['nullable', 'string', Rule::in(array_keys(self::TRACK_LABELS))],
++            'vp_track' => ['nullable', 'string', Rule::enum(VpTrack::class)],
+             'job_number' => ['nullable', 'string', 'max:30'],
+             'qualification' => ['nullable', 'string', 'max:80'],
+             'specialty' => ['nullable', 'string', 'max:100'],
+@@ -172,7 +166,7 @@ public function update(Request $request, User $user): JsonResponse
+                 [
+                     'school_id' => $user->school_id,
+                     'national_id' => $validated['national_id'] ?? null,
+-                    'vp_track' => $validated['vp_track'] ?? 'general',
++                    'vp_track' => $validated['vp_track'] ?? VpTrack::GENERAL->value,
+                     'job_number' => $validated['job_number'] ?? null,
+                     'qualification' => $validated['qualification'] ?? null,
+                     'specialty' => $validated['specialty'] ?? null,
+@@ -216,10 +210,10 @@ public function export(Request $request): StreamedResponse
+             fwrite($handle, "\xEF\xBB\xBF");
+             fputcsv($handle, ['الاسم', 'مسار الوكالة', 'رقم الهوية', 'الرقم الوظيفي', 'المؤهل', 'التخصص', 'تاريخ التكليف', 'البريد الإلكتروني', 'رقم الجوال']);
+             foreach ($users as $u) {
+-                $track = $u->vicePrincipal?->vp_track ?? 'general';
++                $track = $u->vicePrincipal?->vp_track ?? VpTrack::GENERAL;
+                 fputcsv($handle, [
+                     $u->name,
+-                    self::TRACK_LABELS[$track] ?? $track,
++                    $track->title(),
+                     $u->vicePrincipal?->national_id ?? '',
+                     $u->vicePrincipal?->job_number ?? '',
+                     $u->vicePrincipal?->qualification ?? '',
+diff --git a/app/Http/Controllers/VicePrincipal/DashboardController.php b/app/Http/Controllers/VicePrincipal/DashboardController.php
+new file mode 100644
+index 0000000..54e3464
+--- /dev/null
++++ b/app/Http/Controllers/VicePrincipal/DashboardController.php
+@@ -0,0 +1,176 @@
++<?php
++
++namespace App\Http\Controllers\VicePrincipal;
++
++use App\Enums\SchoolFormKey;
++use App\Enums\SchoolFormStatus;
++use App\Enums\UserRole;
++use App\Enums\VpTrack;
++use App\Http\Controllers\Controller;
++use App\Models\SchoolClassroom;
++use App\Models\SchoolFormRecord;
++use App\Models\Student;
++use App\Models\TimetableEntry;
++use App\Models\User;
++use App\Models\WaitingAssignment;
++use App\Services\FawazCalendarSyncService;
++use Illuminate\Http\Request;
++use Inertia\Inertia;
++use Inertia\Response;
++
++class DashboardController extends Controller
++{
++    public function __construct(private readonly FawazCalendarSyncService $calendarSync)
++    {
++    }
++
++    public function index(Request $request): Response
++    {
++        $user = $request->user();
++        $school = $user->school;
++        $schoolId = $school?->id;
++        $track = $user->vicePrincipal?->vp_track ?? VpTrack::GENERAL;
++
++        $roleCounts = $schoolId
++            ? User::query()
++                ->selectRaw('role, COUNT(*) as cnt')
++                ->where('school_id', $schoolId)
++                ->groupBy('role')
++                ->pluck('cnt', 'role')
++            : collect();
++
++        $statusCounts = $schoolId
++            ? SchoolFormRecord::query()
++                ->where('school_id', $schoolId)
++                ->selectRaw('status, COUNT(*) as cnt')
++                ->groupBy('status')
++                ->pluck('cnt', 'status')
++            : collect();
++
++        $countStatuses = function (array $statuses) use ($statusCounts): int {
++            $total = 0;
++
++            foreach ($statuses as $status) {
++                $total += (int) ($statusCounts[$status->value] ?? 0);
++            }
++
++            return $total;
++        };
++
++        return Inertia::render('VicePrincipal/Dashboard', [
++            'track' => [
++                'key' => $track->value,
++                'label' => $track->label(),
++                'title' => $track->title(),
++            ],
++            'stats' => [
++                'students_count' => $schoolId ? Student::where('school_id', $schoolId)->count() : 0,
++                'classrooms_count' => $schoolId ? SchoolClassroom::where('school_id', $schoolId)->count() : 0,
++                'teachers_count' => (int) ($roleCounts[UserRole::TEACHER->value] ?? 0),
++                'timetable_entries_count' => $schoolId ? TimetableEntry::where('school_id', $schoolId)->count() : 0,
++                'today_waitings_count' => $schoolId
++                    ? WaitingAssignment::where('school_id', $schoolId)->whereDate('waiting_date', now()->toDateString())->count()
++                    : 0,
++                'in_progress_count' => $countStatuses([SchoolFormStatus::DRAFT, SchoolFormStatus::IN_PROGRESS]),
++                'pending_approval_count' => $countStatuses([SchoolFormStatus::PENDING_APPROVAL]),
++                'returned_count' => $countStatuses([SchoolFormStatus::RETURNED]),
++                'approved_count' => $countStatuses([SchoolFormStatus::ISSUED]),
++                'archived_count' => $countStatuses([SchoolFormStatus::CLOSED_OR_ARCHIVED]),
++                'referred_count' => $countStatuses([SchoolFormStatus::REFERRED_TO_EDUCATION_DEPARTMENT]),
++                'my_records_count' => $schoolId
++                    ? SchoolFormRecord::where('school_id', $schoolId)->where('created_by', $user->id)->count()
++                    : 0,
++            ],
++            'calendar' => $school ? $this->calendarSync->buildSummaryForSchool($school) : null,
++            'shortcuts' => $this->shortcuts($schoolId, $track),
++        ]);
++    }
++
++    /**
++     * The forms this vice principal opens most, topped up with the core forms of their track.
++     *
++     * @return array<int, array{form_key: string, title: string, count: int, is_used: bool}>
++     */
++    private function shortcuts(?int $schoolId, VpTrack $track): array
++    {
++        $used = $schoolId
++            ? SchoolFormRecord::query()
++                ->where('school_id', $schoolId)
++                ->whereNotNull('form_key')
++                ->selectRaw('form_key, COUNT(*) as cnt')
++                ->groupBy('form_key')
++                ->orderByDesc('cnt')
++                ->limit(4)
++                ->pluck('cnt', 'form_key')
++            : collect();
++
++        $shortcuts = [];
++
++        foreach ($used as $formKey => $count) {
++            $key = SchoolFormKey::tryFrom((string) $formKey);
++
++            if (! $key) {
++                continue;
++            }
++
++            $shortcuts[] = [
++                'form_key' => $key->value,
++                'title' => $key->label(),
++                'count' => (int) $count,
++                'is_used' => true,
++            ];
++        }
++
++        foreach ($this->defaultFormsFor($track) as $key) {
++            if (count($shortcuts) >= 4) {
++                break;
++            }
++
++            if (in_array($key->value, array_column($shortcuts, 'form_key'), true)) {
++                continue;
++            }
++
++            $shortcuts[] = [
++                'form_key' => $key->value,
++                'title' => $key->label(),
++                'count' => 0,
++                'is_used' => false,
++            ];
++        }
++
++        return $shortcuts;
++    }
++
++    /**
++     * @return array<int, SchoolFormKey>
++     */
++    private function defaultFormsFor(VpTrack $track): array
++    {
++        return match ($track) {
++            VpTrack::EDUCATIONAL => [
++                SchoolFormKey::FORM_02_CLASSROOM_VISIT,
++                SchoolFormKey::FORM_25_TIMETABLE_QUOTAS,
++                SchoolFormKey::FORM_26_EXAMS_CONTROL_COMMITTEE,
++                SchoolFormKey::FORM_38_WEEKLY_WAITING_SCHEDULE,
++            ],
++            VpTrack::SCHOOL_AFFAIRS => [
++                SchoolFormKey::FORM_21_DAILY_DUTY_BOOKS,
++                SchoolFormKey::FORM_33_DAILY_SUPERVISION_LOG,
++                SchoolFormKey::FORM_22_CUSTODY_HANDOVER,
++                SchoolFormKey::FORM_41_OFFICIAL_LETTER_DRAFT,
++            ],
++            VpTrack::STUDENT_AFFAIRS => [
++                SchoolFormKey::FORM_04_BEHAVIOR_ATTENDANCE,
++                SchoolFormKey::FORM_45_DAILY_ABSENCE_TARDINESS,
++                SchoolFormKey::FORM_05_CASE_STUDY_INTERVENTION,
++                SchoolFormKey::FORM_49_AWARDS_EXCELLENCE,
++            ],
++            VpTrack::GENERAL => [
++                SchoolFormKey::FORM_03_OPERATIONAL_READINESS,
++                SchoolFormKey::FORM_24_OPERATIONAL_PLAN_MATRIX,
++                SchoolFormKey::FORM_16_COUNCIL_MEETING_MINUTES,
++                SchoolFormKey::FORM_17_SELF_EVALUATION_INDICATORS,
++            ],
++        };
++    }
++}
+diff --git a/app/Http/Middleware/HandleInertiaRequests.php b/app/Http/Middleware/HandleInertiaRequests.php
+index e24a1e7..c7added 100644
+--- a/app/Http/Middleware/HandleInertiaRequests.php
++++ b/app/Http/Middleware/HandleInertiaRequests.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Middleware;
+ 
++use App\Enums\VpTrack;
+ use Illuminate\Http\Request;
+ use Inertia\Middleware;
+ 
+@@ -30,6 +31,11 @@ public function version(Request $request): ?string
+     public function share(Request $request): array
+     {
+         $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
++
++        if ($user?->isVicePrincipal()) {
++            $user->loadMissing('vicePrincipal');
++        }
++
+         $school = $user?->school;
+         $hasStamp = (bool) ($school?->official_stamp_path);
+ 
+@@ -37,6 +43,10 @@ public function share(Request $request): array
+             ...parent::share($request),
+             'auth' => [
+                 'user' => $user,
++                'vp_track' => $user?->isVicePrincipal() ? $user->vicePrincipal?->vp_track?->value : null,
++                'vp_track_label' => $user?->isVicePrincipal()
++                    ? ($user->vicePrincipal?->vp_track?->title() ?? VpTrack::GENERAL->title())
++                    : null,
+                 'branding' => $user ? [
+                     'has_stamp' => $hasStamp,
+                     'stamp_url' => $hasStamp && $user->isPrincipal()
+diff --git a/app/Http/Middleware/PrincipalMiddleware.php b/app/Http/Middleware/PrincipalMiddleware.php
+index 81dc054..ec356a8 100644
+--- a/app/Http/Middleware/PrincipalMiddleware.php
++++ b/app/Http/Middleware/PrincipalMiddleware.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Middleware;
+ 
++use App\Services\SchoolAccessService;
+ use Closure;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\Auth;
+@@ -9,6 +10,10 @@
+ 
+ class PrincipalMiddleware
+ {
++    public function __construct(private readonly SchoolAccessService $schoolAccess)
++    {
++    }
++
+     /**
+      * Handle an incoming request.
+      *
+@@ -20,25 +25,20 @@ public function handle(Request $request, Closure $next): Response
+             abort(403, 'غير مصرح لك بالدخول إلى لوحة تحكم مدير المدرسة.');
+         }
+ 
+-        $school = $request->user()->school()->first();
+-        if ($school) {
+-            if ($school->isSubscriptionExpired() && $school->is_active) {
+-                $school->update(['is_active' => false]);
+-            }
++        $access = $this->schoolAccess->check($request->user());
+ 
+-            if (! $school->hasActiveAccess()) {
+-                $message = $school->expiredAccessMessage();
++        if (! $access['allowed']) {
++            $message = $access['message'];
+ 
+-                if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+-                    return response()->json(['message' => $message], 403);
+-                }
++            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
++                return response()->json(['message' => $message], 403);
++            }
+ 
+-                Auth::guard('web')->logout();
+-                $request->session()->invalidate();
+-                $request->session()->regenerateToken();
++            Auth::guard('web')->logout();
++            $request->session()->invalidate();
++            $request->session()->regenerateToken();
+ 
+-                return redirect()->route('login')->withErrors(['email' => $message]);
+-            }
++            return redirect()->route('login')->withErrors(['email' => $message]);
+         }
+ 
+         return $next($request);
+diff --git a/app/Http/Middleware/VicePrincipalMiddleware.php b/app/Http/Middleware/VicePrincipalMiddleware.php
+new file mode 100644
+index 0000000..4029107
+--- /dev/null
++++ b/app/Http/Middleware/VicePrincipalMiddleware.php
+@@ -0,0 +1,46 @@
++<?php
++
++namespace App\Http\Middleware;
++
++use App\Services\SchoolAccessService;
++use Closure;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\Auth;
++use Symfony\Component\HttpFoundation\Response;
++
++class VicePrincipalMiddleware
++{
++    public function __construct(private readonly SchoolAccessService $schoolAccess)
++    {
++    }
++
++    /**
++     * Handle an incoming request.
++     *
++     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
++     */
++    public function handle(Request $request, Closure $next): Response
++    {
++        if (! $request->user() || ! $request->user()->isVicePrincipal()) {
++            abort(403, 'غير مصرح لك بالدخول إلى لوحة تحكم وكيل المدرسة.');
++        }
++
++        $access = $this->schoolAccess->check($request->user());
++
++        if (! $access['allowed']) {
++            $message = $access['message'];
++
++            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
++                return response()->json(['message' => $message], 403);
++            }
++
++            Auth::guard('web')->logout();
++            $request->session()->invalidate();
++            $request->session()->regenerateToken();
++
++            return redirect()->route('login')->withErrors(['email' => $message]);
++        }
++
++        return $next($request);
++    }
++}
+diff --git a/app/Models/SchoolFormRecord.php b/app/Models/SchoolFormRecord.php
+index 75f572c..65ab8d2 100644
+--- a/app/Models/SchoolFormRecord.php
++++ b/app/Models/SchoolFormRecord.php
+@@ -8,6 +8,7 @@
+ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
++use Illuminate\Database\Eloquent\Relations\HasMany;
+ use Illuminate\Database\Eloquent\SoftDeletes;
+ 
+ class SchoolFormRecord extends Model
+@@ -30,9 +31,19 @@ class SchoolFormRecord extends Model
+         'record_date',
+         'subject_name',
+         'is_confidential',
++        'confidentiality_level',
++        'priority',
++        'due_date',
++        'reference',
++        'documentation_channel',
++        'impact_indicator',
++        'form_scope',
+         'header_meta',
+         'payload',
+         'issued_at',
++        'approver_id',
++        'approved_at',
++        'review_notes',
+     ];
+ 
+     protected function casts(): array
+@@ -45,6 +56,8 @@ protected function casts(): array
+             'header_meta' => 'array',
+             'payload' => 'array',
+             'issued_at' => 'datetime',
++            'approved_at' => 'datetime',
++            'due_date' => 'date',
+         ];
+     }
+ 
+@@ -62,4 +75,14 @@ public function customTemplate(): BelongsTo
+     {
+         return $this->belongsTo(CustomFormTemplate::class, 'custom_template_id');
+     }
++
++    public function approver(): BelongsTo
++    {
++        return $this->belongsTo(User::class, 'approver_id');
++    }
++
++    public function histories(): HasMany
++    {
++        return $this->hasMany(SchoolFormRecordHistory::class);
++    }
+ }
+diff --git a/app/Models/SchoolFormRecordHistory.php b/app/Models/SchoolFormRecordHistory.php
+new file mode 100644
+index 0000000..014b6ad
+--- /dev/null
++++ b/app/Models/SchoolFormRecordHistory.php
+@@ -0,0 +1,36 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++
++class SchoolFormRecordHistory extends Model
++{
++    protected $fillable = [
++        'school_form_record_id',
++        'user_id',
++        'action',
++        'from_status',
++        'to_status',
++        'notes',
++        'changes',
++    ];
++
++    protected function casts(): array
++    {
++        return [
++            'changes' => 'array',
++        ];
++    }
++
++    public function record(): BelongsTo
++    {
++        return $this->belongsTo(SchoolFormRecord::class, 'school_form_record_id');
++    }
++
++    public function user(): BelongsTo
++    {
++        return $this->belongsTo(User::class);
++    }
++}
+diff --git a/app/Models/VicePrincipal.php b/app/Models/VicePrincipal.php
+index fe64e9c..229ad0f 100644
+--- a/app/Models/VicePrincipal.php
++++ b/app/Models/VicePrincipal.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Enums\VpTrack;
+ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
+@@ -21,6 +22,13 @@ class VicePrincipal extends Model
+         'hire_date',
+     ];
+ 
++    protected function casts(): array
++    {
++        return [
++            'vp_track' => VpTrack::class,
++        ];
++    }
++
+     public function user(): BelongsTo
+     {
+         return $this->belongsTo(User::class);
+diff --git a/app/Services/DemoSchoolDataService.php b/app/Services/DemoSchoolDataService.php
+index 02cff01..09e6b1c 100644
+--- a/app/Services/DemoSchoolDataService.php
++++ b/app/Services/DemoSchoolDataService.php
+@@ -5,6 +5,7 @@
+ use App\Enums\IhsanCampaignStatus;
+ use App\Enums\IhsanPaymentMethod;
+ use App\Enums\UserRole;
++use App\Enums\VpTrack;
+ use App\Models\AdministrativeStaff;
+ use App\Models\Counselor;
+ use App\Models\IhsanCampaign;
+@@ -38,7 +39,7 @@ public function seedForSchool(School $school, ?User $principal = null): void
+                 'email' => "vp1.{$suffix}",
+                 'phone' => '0551100201',
+                 'national_id' => '1045123401',
+-                'vp_track' => 'الشؤون التعليمية',
++                'vp_track' => VpTrack::EDUCATIONAL->value,
+                 'job_number' => 'VP-101',
+                 'qualification' => 'ماجستير إدارة تربوية',
+                 'specialty' => 'الإدارة التربوية',
+@@ -49,7 +50,7 @@ public function seedForSchool(School $school, ?User $principal = null): void
+                 'email' => "vp2.{$suffix}",
+                 'phone' => '0551100202',
+                 'national_id' => '1045123402',
+-                'vp_track' => 'الشؤون المدرسية',
++                'vp_track' => VpTrack::SCHOOL_AFFAIRS->value,
+                 'job_number' => 'VP-102',
+                 'qualification' => 'بكالوريوس تربية',
+                 'specialty' => 'القيادة المدرسية',
+diff --git a/app/Services/SchoolAccessService.php b/app/Services/SchoolAccessService.php
+new file mode 100644
+index 0000000..7913d13
+--- /dev/null
++++ b/app/Services/SchoolAccessService.php
+@@ -0,0 +1,53 @@
++<?php
++
++namespace App\Services;
++
++use App\Models\School;
++use App\Models\User;
++
++class SchoolAccessService
++{
++    /**
++     * Resolve the school the user belongs to and switch it off when its subscription
++     * has already expired while the school is still flagged as active.
++     */
++    public function resolveSchool(User $user): ?School
++    {
++        $school = $user->school()->first();
++
++        if (! $school) {
++            return null;
++        }
++
++        if ($school->isSubscriptionExpired() && $school->is_active) {
++            $school->update(['is_active' => false]);
++        }
++
++        return $school;
++    }
++
++    /**
++     * Whether the user may use their school dashboard, with the Arabic message to show
++     * when access is blocked. A user with no school attached is left to the role check.
++     *
++     * @return array{school: School|null, allowed: bool, message: string|null}
++     */
++    public function check(User $user): array
++    {
++        $school = $this->resolveSchool($user);
++
++        if (! $school || $school->hasActiveAccess()) {
++            return [
++                'school' => $school,
++                'allowed' => true,
++                'message' => null,
++            ];
++        }
++
++        return [
++            'school' => $school,
++            'allowed' => false,
++            'message' => $school->expiredAccessMessage(),
++        ];
++    }
++}
+diff --git a/bootstrap/app.php b/bootstrap/app.php
+index 150de0e..ed90f07 100644
+--- a/bootstrap/app.php
++++ b/bootstrap/app.php
+@@ -20,6 +20,7 @@
+         $middleware->alias([
+             'super_admin' => \App\Http\Middleware\SuperAdminMiddleware::class,
+             'principal' => \App\Http\Middleware\PrincipalMiddleware::class,
++            'vice_principal' => \App\Http\Middleware\VicePrincipalMiddleware::class,
+         ]);
+     })
+     ->withExceptions(function (Exceptions $exceptions): void {
+diff --git a/database/migrations/2026_12_06_100001_normalize_vice_principals_vp_track_values.php b/database/migrations/2026_12_06_100001_normalize_vice_principals_vp_track_values.php
+new file mode 100644
+index 0000000..9e06793
+--- /dev/null
++++ b/database/migrations/2026_12_06_100001_normalize_vice_principals_vp_track_values.php
+@@ -0,0 +1,50 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Support\Facades\DB;
++
++return new class extends Migration
++{
++    /**
++     * Legacy stored values (English keys and Arabic labels written by the demo seeders)
++     * mapped to the VpTrack keys. Anything else becomes "general".
++     */
++    private const LEGACY_MAP = [
++        'general' => 'general',
++        'academic' => 'educational',
++        'educational' => 'educational',
++        'school_affairs' => 'school_affairs',
++        'student_affairs' => 'student_affairs',
++        'الشؤون التعليمية' => 'educational',
++        'وكيل الشؤون التعليمية' => 'educational',
++        'الشؤون المدرسية' => 'school_affairs',
++        'وكيل الشؤون المدرسية' => 'school_affairs',
++        'شؤون الطلاب' => 'student_affairs',
++        'وكيل شؤون الطلاب' => 'student_affairs',
++        'وكيل شامل' => 'general',
++    ];
++
++    public function up(): void
++    {
++        $values = DB::table('vice_principals')->select('vp_track')->distinct()->pluck('vp_track');
++
++        foreach ($values as $value) {
++            if ($value === null) {
++                DB::table('vice_principals')->whereNull('vp_track')->update(['vp_track' => 'general']);
++
++                continue;
++            }
++
++            $normalized = self::LEGACY_MAP[trim((string) $value)] ?? 'general';
++
++            if ($normalized !== $value) {
++                DB::table('vice_principals')->where('vp_track', $value)->update(['vp_track' => $normalized]);
++            }
++        }
++    }
++
++    public function down(): void
++    {
++        // The legacy Arabic labels cannot be reconstructed reliably, so the normalized keys stay.
++    }
++};
+diff --git a/database/migrations/2026_12_06_100002_add_governance_columns_to_school_form_records.php b/database/migrations/2026_12_06_100002_add_governance_columns_to_school_form_records.php
+new file mode 100644
+index 0000000..e0b31e6
+--- /dev/null
++++ b/database/migrations/2026_12_06_100002_add_governance_columns_to_school_form_records.php
+@@ -0,0 +1,48 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('school_form_records', function (Blueprint $table) {
++            $table->foreignId('approver_id')->nullable()->after('created_by')->constrained('users')->nullOnDelete();
++            $table->string('confidentiality_level', 30)->nullable()->after('is_confidential');
++            $table->string('priority', 20)->nullable()->after('confidentiality_level');
++            $table->date('due_date')->nullable()->after('priority');
++            $table->string('reference', 60)->nullable()->after('due_date');
++            $table->string('documentation_channel', 40)->nullable()->after('reference');
++            $table->string('impact_indicator', 40)->nullable()->after('documentation_channel');
++            $table->string('form_scope', 60)->nullable()->after('impact_indicator');
++            $table->timestamp('approved_at')->nullable()->after('issued_at');
++            $table->text('review_notes')->nullable()->after('approved_at');
++
++            $table->index(['school_id', 'due_date'], 'idx_form_records_school_due');
++            $table->index(['school_id', 'reference'], 'idx_form_records_school_reference');
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('school_form_records', function (Blueprint $table) {
++            $table->dropIndex('idx_form_records_school_due');
++            $table->dropIndex('idx_form_records_school_reference');
++            $table->dropForeign(['approver_id']);
++            $table->dropColumn([
++                'approver_id',
++                'confidentiality_level',
++                'priority',
++                'due_date',
++                'reference',
++                'documentation_channel',
++                'impact_indicator',
++                'form_scope',
++                'approved_at',
++                'review_notes',
++            ]);
++        });
++    }
++};
+diff --git a/database/migrations/2026_12_06_100003_create_school_form_record_histories_table.php b/database/migrations/2026_12_06_100003_create_school_form_record_histories_table.php
+new file mode 100644
+index 0000000..bb47bb2
+--- /dev/null
++++ b/database/migrations/2026_12_06_100003_create_school_form_record_histories_table.php
+@@ -0,0 +1,31 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('school_form_record_histories', function (Blueprint $table) {
++            $table->id();
++            $table->foreignId('school_form_record_id')->constrained('school_form_records')->cascadeOnDelete();
++            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
++            $table->string('action', 40);
++            $table->string('from_status', 40)->nullable();
++            $table->string('to_status', 40)->nullable();
++            $table->text('notes')->nullable();
++            $table->json('changes')->nullable();
++            $table->timestamps();
++
++            $table->index(['school_form_record_id', 'created_at'], 'idx_form_history_record_created');
++            $table->index(['school_form_record_id', 'action'], 'idx_form_history_record_action');
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::dropIfExists('school_form_record_histories');
++    }
++};
+diff --git a/database/migrations/2026_12_06_100004_widen_status_on_school_form_records.php b/database/migrations/2026_12_06_100004_widen_status_on_school_form_records.php
+new file mode 100644
+index 0000000..0f04d6f
+--- /dev/null
++++ b/database/migrations/2026_12_06_100004_widen_status_on_school_form_records.php
+@@ -0,0 +1,24 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        // The new approval lifecycle keys (for example referred_to_education_department) are
++        // longer than the original 20 characters.
++        Schema::table('school_form_records', function (Blueprint $table) {
++            $table->string('status', 40)->default('draft')->change();
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('school_form_records', function (Blueprint $table) {
++            $table->string('status', 20)->default('draft')->change();
++        });
++    }
++};
+diff --git a/database/seeders/DemoSchoolDataSeeder.php b/database/seeders/DemoSchoolDataSeeder.php
+index 7f7969d..bc24a6b 100644
+--- a/database/seeders/DemoSchoolDataSeeder.php
++++ b/database/seeders/DemoSchoolDataSeeder.php
+@@ -5,6 +5,7 @@
+ use App\Enums\IhsanCampaignStatus;
+ use App\Enums\IhsanPaymentMethod;
+ use App\Enums\UserRole;
++use App\Enums\VpTrack;
+ use App\Models\AdministrativeStaff;
+ use App\Models\Counselor;
+ use App\Models\IhsanCampaign;
+@@ -44,7 +45,7 @@ public function run(): void
+                 'email' => 'vp1@saad-school.test',
+                 'phone' => '0551100201',
+                 'national_id' => '1045123401',
+-                'vp_track' => 'الشؤون التعليمية',
++                'vp_track' => VpTrack::EDUCATIONAL->value,
+                 'job_number' => 'VP-101',
+                 'qualification' => 'ماجستير إدارة تربوية',
+                 'specialty' => 'الإدارة التربوية',
+@@ -55,7 +56,7 @@ public function run(): void
+                 'email' => 'vp2@saad-school.test',
+                 'phone' => '0551100202',
+                 'national_id' => '1045123402',
+-                'vp_track' => 'الشؤون المدرسية',
++                'vp_track' => VpTrack::SCHOOL_AFFAIRS->value,
+                 'job_number' => 'VP-102',
+                 'qualification' => 'بكالوريوس تربية',
+                 'specialty' => 'القيادة المدرسية',
+diff --git a/resources/js/Components/PrincipalDashboard/SchoolStaff/VicePrincipals/VicePrincipalModal.jsx b/resources/js/Components/PrincipalDashboard/SchoolStaff/VicePrincipals/VicePrincipalModal.jsx
+index 19048a1..59e29da 100644
+--- a/resources/js/Components/PrincipalDashboard/SchoolStaff/VicePrincipals/VicePrincipalModal.jsx
++++ b/resources/js/Components/PrincipalDashboard/SchoolStaff/VicePrincipals/VicePrincipalModal.jsx
+@@ -119,7 +119,7 @@ export default function VicePrincipalModal({ isOpen, onClose, initialData, onSuc
+               <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">مسار / تخصص الوكالة</label>
+               <select value={form.vp_track} onChange={(e) => setField('vp_track', e.target.value)} className={inputCls}>
+                 <option value="general">وكيل شامل</option>
+-                <option value="academic">وكيل الشؤون التعليمية</option>
++                <option value="educational">وكيل الشؤون التعليمية</option>
+                 <option value="school_affairs">وكيل الشؤون المدرسية</option>
+                 <option value="student_affairs">وكيل شؤون الطلاب</option>
+               </select>
+diff --git a/resources/js/Components/VicePrincipalDashboard/Header.jsx b/resources/js/Components/VicePrincipalDashboard/Header.jsx
+new file mode 100644
+index 0000000..9c98697
+--- /dev/null
++++ b/resources/js/Components/VicePrincipalDashboard/Header.jsx
+@@ -0,0 +1,55 @@
++import { usePage } from '@inertiajs/react';
++import { useTheme } from '../../Context/ThemeContext';
++
++export default function Header() {
++  const { theme, toggleTheme } = useTheme();
++  const { props } = usePage();
++  const user = props.auth?.user;
++  const roleLabel = props.auth?.vp_track_label || 'وكيل المدرسة';
++  const isDark = theme === 'dark';
++
++  const todayFormatted = new Intl.DateTimeFormat('ar-SA', {
++    weekday: 'long',
++    day: 'numeric',
++    month: 'long',
++    year: 'numeric',
++  }).format(new Date());
++
++  return (
++    <header className="sticky top-0 z-30 h-14 bg-white dark:bg-[#1C2024] border-b border-[#E2E6EC] dark:border-[#2B3036] px-6 flex items-center justify-between gap-4 transition-colors duration-200">
++      {/* Right side (RTL start): Academic Date */}
++      <div className="flex items-center gap-2 text-xs text-[#5A6577] dark:text-[#9AA3AF]">
++        <span className="material-symbols-outlined text-[17px] text-[#1B5E4B] dark:text-[#7AC7AE]">calendar_today</span>
++        <span className="font-medium">{todayFormatted}</span>
++      </div>
++
++      {/* Left side (RTL end): Theme Switch + Vice Principal Name */}
++      <div className="flex items-center gap-3">
++        <button
++          type="button"
++          onClick={toggleTheme}
++          title={isDark ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
++          aria-label={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
++          className="h-8 px-2.5 rounded-md border border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#22272C] hover:bg-[#ECEFF3] dark:hover:bg-[#2B3138] text-[#4A5568] dark:text-[#D1D5DB] flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer"
++        >
++          <span className="material-symbols-outlined text-[17px]">{isDark ? 'light_mode' : 'dark_mode'}</span>
++          <span className="hidden sm:inline">{isDark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
++        </button>
++
++        <div className="h-5 w-px bg-[#E2E6EC] dark:bg-[#2B3036]" />
++
++        <div className="flex items-center gap-2.5">
++          <div className="flex flex-col text-left">
++            <span className="text-xs font-bold text-[#1A202C] dark:text-[#ECEFF4] leading-tight">
++              {user?.name || 'وكيل المدرسة'}
++            </span>
++            <span className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] leading-tight">{roleLabel}</span>
++          </div>
++          <div className="w-8 h-8 rounded-full bg-[#EEF5F2] dark:bg-[#1F332C] border border-[#C6DED4] dark:border-[#2C4B40] text-[#1B5E4B] dark:text-[#7AC7AE] flex items-center justify-center font-bold text-xs">
++            {user?.name?.charAt(0) || 'و'}
++          </div>
++        </div>
++      </div>
++    </header>
++  );
++}
+diff --git a/resources/js/Components/VicePrincipalDashboard/Sidebar.jsx b/resources/js/Components/VicePrincipalDashboard/Sidebar.jsx
+new file mode 100644
+index 0000000..e6168a4
+--- /dev/null
++++ b/resources/js/Components/VicePrincipalDashboard/Sidebar.jsx
+@@ -0,0 +1,247 @@
++import { useState } from 'react';
++import { Link, usePage } from '@inertiajs/react';
++
++// الصفحات المباشرة للأدوات اليومية (نفس أسلوب لوحة المدير)
++const DIRECT_LINKS = [
++  { href: '/vice-principal/dashboard', label: 'الرئيسية', icon: 'dashboard' },
++  { href: '/vice-principal/timetable', label: 'الجدول وحصص الانتظار', icon: 'table_chart' },
++  { href: '/vice-principal/calendar', label: 'التقويم الدراسي', icon: 'calendar_month' },
++  { href: '/vice-principal/approvals', label: 'معاملات الاعتماد', icon: 'fact_check' },
++  { href: '/vice-principal/staff', label: 'المعلمون والطلاب', icon: 'groups' },
++];
++
++// التصنيفات الأربعة القابلة للطي كما في ملف العميل (منظومة وكلاء المدرسة)
++const ALL_TRACKS = ['educational', 'school_affairs', 'student_affairs', 'general'];
++
++const CATEGORIES = [
++  {
++    key: 'educational',
++    label: 'الشؤون التعليمية والاختبارات',
++    icon: 'menu_book',
++    tracks: ['educational'],
++    items: [
++      { href: '/vice-principal/educational/classroom-follow-up', label: 'المتابعة الصفية والمناوبة', icon: 'co_present' },
++      { href: '/vice-principal/educational/exams-control', label: 'الاختبارات والكنترول', icon: 'analytics' },
++    ],
++  },
++  {
++    key: 'school-affairs',
++    label: 'الشؤون المدرسية والعُهد',
++    icon: 'badge',
++    tracks: ['school_affairs'],
++    items: [
++      { href: '/vice-principal/school-affairs/attendance-discipline', label: 'الدوام والمساءلات الإدارية', icon: 'badge' },
++      { href: '/vice-principal/school-affairs/custody-facilities', label: 'العُهد والمبنى والمرافق', icon: 'inventory_2' },
++    ],
++  },
++  {
++    key: 'student-affairs',
++    label: 'شؤون الطلاب والنشاط',
++    icon: 'event_note',
++    tracks: ['student_affairs'],
++    items: [
++      { href: '/vice-principal/student-affairs/behavior-attendance', label: 'السلوك والمواظبة والاستئذان', icon: 'gavel' },
++      { href: '/vice-principal/student-affairs/excellence-clubs', label: 'التميز والأندية والمسابقات', icon: 'celebration' },
++    ],
++  },
++  {
++    key: 'plans',
++    label: 'الخطط والتعاميم والبرامج',
++    icon: 'policy',
++    tracks: ALL_TRACKS,
++    items: [
++      { href: '/vice-principal/plans/school-improvement', label: 'الخطط المدرسية والتحسين', icon: 'policy' },
++      { href: '/vice-principal/plans/circulars-programs', label: 'التعاميم والبرامج النوعية', icon: 'campaign' },
++    ],
++  },
++];
++
++const STORAGE_KEY = 'vice-principal.sidebar.sections';
++
++function readStoredSections() {
++  if (typeof window === 'undefined') {
++    return {};
++  }
++
++  try {
++    return JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}') || {};
++  } catch {
++    return {};
++  }
++}
++
++export default function Sidebar() {
++  const { url, props } = usePage();
++  const user = props.auth?.user;
++  const track = props.auth?.vp_track || 'general';
++  const trackLabel = props.auth?.vp_track_label || 'وكيل المدرسة';
++  const schoolName = user?.school?.name || 'إدارة المدرسة';
++  const schoolMeta =
++    [user?.school?.stage, user?.school?.city].filter(Boolean).join(' - ') || 'وكالة الشؤون المدرسية';
++
++  // الوكيل الشامل يرى كل التصنيفات، ووكيل كل مسار يرى تصنيف مساره والتصنيفات المشتركة.
++  const categories = CATEGORIES.filter(
++    (category) => track === 'general' || category.tracks.includes(track),
++  );
++
++  const [openSections, setOpenSections] = useState(() => {
++    const stored = readStoredSections();
++    const initial = {};
++
++    categories.forEach((category) => {
++      const isCurrentSection = url.startsWith(`/vice-principal/${category.key}/`);
++      const autoOpen = category.tracks.length === 1 && category.tracks.includes(track);
++      initial[category.key] = isCurrentSection || (stored[category.key] ?? autoOpen);
++    });
++
++    return initial;
++  });
++
++  const toggleSection = (key) => {
++    setOpenSections((previous) => {
++      const next = { ...previous, [key]: !previous[key] };
++
++      try {
++        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
++      } catch {
++        // التخزين المحلي غير متاح في هذا المتصفح، فتبقى الحالة داخل الصفحة الحالية.
++      }
++
++      return next;
++    });
++  };
++
++  return (
++    <aside className="fixed right-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-l border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200">
++      <div className="flex flex-col">
++        {/* School Identity */}
++        <div className="px-5 py-4 border-b border-[#E2E6EC] dark:border-[#2B3036]">
++          <div className="flex items-center gap-3">
++            <div className="w-9 h-9 rounded-lg bg-[#1B5E4B] dark:bg-[#2D8A6E] flex items-center justify-center shrink-0">
++              <span className="material-symbols-outlined text-white text-[20px]">account_balance</span>
++            </div>
++            <div className="flex flex-col min-w-0">
++              <span className="font-bold text-sm text-[#1A202C] dark:text-[#ECEFF4] truncate" title={schoolName}>
++                {schoolName}
++              </span>
++              <span className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] truncate">{schoolMeta}</span>
++            </div>
++          </div>
++          <div className="mt-2.5 inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE] text-[11px] font-semibold">
++            <span className="material-symbols-outlined text-[14px]">verified_user</span>
++            <span>{trackLabel}</span>
++          </div>
++        </div>
++
++        {/* Navigation */}
++        <nav className="flex flex-col p-3 space-y-1">
++          {DIRECT_LINKS.map((item) => {
++            const isActive =
++              item.href === '/vice-principal/dashboard' ? url === item.href : url.startsWith(item.href);
++
++            return (
++              <Link
++                key={item.href}
++                href={item.href}
++                aria-current={isActive ? 'page' : undefined}
++                className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
++                  isActive
++                    ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
++                    : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
++                }`}
++              >
++                <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
++                <span>{item.label}</span>
++              </Link>
++            );
++          })}
++
++          <div className="my-2 border-t border-[#E2E6EC] dark:border-[#2B3036]" />
++
++          {categories.map((category) => {
++            const isSectionActive = url.startsWith(`/vice-principal/${category.key}/`);
++            const isOpen = Boolean(openSections[category.key]);
++
++            return (
++              <div key={category.key} className="pt-1">
++                <button
++                  type="button"
++                  onClick={() => toggleSection(category.key)}
++                  aria-expanded={isOpen}
++                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
++                    isSectionActive
++                      ? 'text-[#1A202C] dark:text-[#ECEFF4] bg-[#F3F5F7] dark:bg-[#252A30]'
++                      : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
++                  }`}
++                >
++                  <div className="flex items-center gap-2.5">
++                    <span className="material-symbols-outlined text-[18px] text-[#1B5E4B] dark:text-[#7AC7AE]">
++                      {category.icon}
++                    </span>
++                    <span>{category.label}</span>
++                  </div>
++                  <span
++                    className={`material-symbols-outlined text-[16px] text-[#8A94A6] transition-transform duration-150 ${
++                      isOpen ? 'rotate-180' : ''
++                    }`}
++                  >
++                    expand_more
++                  </span>
++                </button>
++
++                {isOpen && (
++                  <div className="mt-1 mr-4 pr-3 border-r border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
++                    {category.items.map((item) => {
++                      const isActive = url.startsWith(item.href);
++
++                      return (
++                        <Link
++                          key={item.href}
++                          href={item.href}
++                          aria-current={isActive ? 'page' : undefined}
++                          className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs transition-colors ${
++                            isActive
++                              ? 'bg-[#1B5E4B] dark:bg-[#2D8A6E] text-white font-semibold'
++                              : 'text-[#5A6577] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4] font-medium'
++                          }`}
++                        >
++                          <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
++                          <span>{item.label}</span>
++                        </Link>
++                      );
++                    })}
++                  </div>
++                )}
++              </div>
++            );
++          })}
++        </nav>
++      </div>
++
++      {/* Footer Settings & Logout */}
++      <div className="p-3 border-t border-[#E2E6EC] dark:border-[#2B3036] space-y-1">
++        <Link
++          href="/vice-principal/settings"
++          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
++            url.startsWith('/vice-principal/settings')
++              ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
++              : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
++          }`}
++        >
++          <span className="material-symbols-outlined text-[18px]">settings</span>
++          <span>الإعدادات والتوقيع</span>
++        </Link>
++
++        <Link
++          href="/logout"
++          method="post"
++          as="button"
++          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium text-[#B91C1C] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
++        >
++          <span className="material-symbols-outlined text-[18px]">logout</span>
++          <span>تسجيل الخروج</span>
++        </Link>
++      </div>
++    </aside>
++  );
++}
+diff --git a/resources/js/Layouts/VicePrincipalLayout.jsx b/resources/js/Layouts/VicePrincipalLayout.jsx
+new file mode 100644
+index 0000000..bad0a9b
+--- /dev/null
++++ b/resources/js/Layouts/VicePrincipalLayout.jsx
+@@ -0,0 +1,19 @@
++import Sidebar from '../Components/VicePrincipalDashboard/Sidebar';
++import Header from '../Components/VicePrincipalDashboard/Header';
++
++export default function VicePrincipalLayout({ children }) {
++  return (
++    <div
++      dir="rtl"
++      className="bg-[#F7F8FA] dark:bg-[#14171A] text-[#1A202C] dark:text-[#ECEFF4] antialiased min-h-screen flex flex-row transition-colors duration-200"
++    >
++      <Sidebar />
++      <div className="pr-64 flex-1 flex flex-col min-h-screen min-w-0">
++        <Header />
++        <main className="flex-1 p-6 sm:p-8">
++          <div className="space-y-5 max-w-6xl mx-auto w-full">{children}</div>
++        </main>
++      </div>
++    </div>
++  );
++}
+diff --git a/resources/js/Pages/VicePrincipal/Dashboard.jsx b/resources/js/Pages/VicePrincipal/Dashboard.jsx
+new file mode 100644
+index 0000000..6213c60
+--- /dev/null
++++ b/resources/js/Pages/VicePrincipal/Dashboard.jsx
+@@ -0,0 +1,288 @@
++import { Head, Link, usePage } from '@inertiajs/react';
++import {
++  AcademicCapIcon,
++  ArchiveBoxIcon,
++  ArrowUturnLeftIcon,
++  BuildingOffice2Icon,
++  CalendarDaysIcon,
++  CheckBadgeIcon,
++  ClockIcon,
++  DocumentTextIcon,
++  PaperAirplaneIcon,
++  PencilSquareIcon,
++  SunIcon,
++  UsersIcon,
++} from '@heroicons/react/24/outline';
++import VicePrincipalLayout from '@/Layouts/VicePrincipalLayout';
++
++export default function Dashboard({ track, stats, calendar, shortcuts }) {
++  const { props } = usePage();
++  const user = props.auth?.user;
++
++  const statCards = [
++    {
++      href: '/vice-principal/staff',
++      label: 'الطلاب',
++      value: stats?.students_count ?? 0,
++      sub: `${stats?.classrooms_count ?? 0} فصلاً دراسياً`,
++      Icon: UsersIcon,
++      accent: 'text-[#1B5E4B] dark:text-[#7AC7AE] bg-[#EEF5F2] dark:bg-[#1F332C]',
++    },
++    {
++      href: '/vice-principal/staff',
++      label: 'المعلمون',
++      value: stats?.teachers_count ?? 0,
++      sub: `${stats?.timetable_entries_count ?? 0} حصة موزّعة في الجدول`,
++      Icon: AcademicCapIcon,
++      accent: 'text-[#1F3A5F] dark:text-[#93C5FD] bg-[#EEF2F7] dark:bg-[#1E293B]',
++    },
++    {
++      href: '/vice-principal/timetable',
++      label: 'الفصول الدراسية',
++      value: stats?.classrooms_count ?? 0,
++      sub: 'فصول مسجلة في الجدول المدرسي',
++      Icon: BuildingOffice2Icon,
++      accent: 'text-[#6D28D9] dark:text-[#C4B5FD] bg-[#F5F3FF] dark:bg-[#2E1065]/40',
++    },
++    {
++      href: '/vice-principal/timetable',
++      label: 'حصص الانتظار اليوم',
++      value: stats?.today_waitings_count ?? 0,
++      sub: 'حصص مسندة لهذا اليوم',
++      Icon: ClockIcon,
++      accent: 'text-[#B45309] dark:text-[#FCD34D] bg-[#FFFBEB] dark:bg-[#451A03]/40',
++    },
++    {
++      href: '/vice-principal/approvals',
++      label: 'قيد الإعداد والمتابعة',
++      value: stats?.in_progress_count ?? 0,
++      sub: 'مسودات وسجلات تحت التنفيذ',
++      Icon: PencilSquareIcon,
++      accent: 'text-[#0F766E] dark:text-[#5EEAD4] bg-[#ECFDF5] dark:bg-[#042F2E]/50',
++    },
++    {
++      href: '/vice-principal/approvals',
++      label: 'بانتظار اعتماد المدير',
++      value: stats?.pending_approval_count ?? 0,
++      sub: 'نماذج مرفوعة ولم تُعتمد بعد',
++      Icon: PaperAirplaneIcon,
++      accent: 'text-[#1D4ED8] dark:text-[#93C5FD] bg-[#EFF6FF] dark:bg-[#172554]/50',
++    },
++    {
++      href: '/vice-principal/approvals',
++      label: 'مُعاد للتعديل',
++      value: stats?.returned_count ?? 0,
++      sub: 'بانتظار ملاحظاتك وتعديلك',
++      Icon: ArrowUturnLeftIcon,
++      accent: 'text-[#B91C1C] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#450A0A]/40',
++    },
++    {
++      href: '/vice-principal/approvals',
++      label: 'معتمد',
++      value: stats?.approved_count ?? 0,
++      sub: 'نماذج موقّعة ومعتمدة',
++      Icon: CheckBadgeIcon,
++      accent: 'text-[#15803D] dark:text-[#86EFAC] bg-[#F0FDF4] dark:bg-[#052E16]/50',
++    },
++  ];
++
++  const extraCounters = [
++    { label: 'مغلق ومحفوظ', value: stats?.archived_count ?? 0, Icon: ArchiveBoxIcon },
++    { label: 'محال إلى إدارة التعليم', value: stats?.referred_count ?? 0, Icon: PaperAirplaneIcon },
++    { label: 'سجلاتي في المدرسة', value: stats?.my_records_count ?? 0, Icon: DocumentTextIcon },
++  ];
++
++  return (
++    <VicePrincipalLayout>
++      <Head title="لوحة تحكم وكيل المدرسة" />
++
++      {/* Welcome Banner */}
++      <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
++        <div>
++          <h1 className="text-lg font-bold text-[#1A202C] dark:text-[#ECEFF4]">مرحباً بك، {user?.name}</h1>
++          <p className="text-xs text-[#5A6577] dark:text-[#9AA3AF] mt-0.5">
++            {track?.title || 'وكيل المدرسة'} — {user?.school?.name || 'إدارة المدرسة'}
++          </p>
++        </div>
++        <Link
++          href="/vice-principal/timetable"
++          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE] text-xs font-semibold hover:bg-[#DCECE5] transition-colors self-start sm:self-auto"
++        >
++          <CalendarDaysIcon className="w-4 h-4" />
++          <span>الجدول وحصص الانتظار</span>
++        </Link>
++      </div>
++
++      {/* Live school statistics */}
++      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
++        {statCards.map(({ href, label, value, sub, Icon, accent }) => (
++          <Link
++            key={label}
++            href={href}
++            className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] hover:border-[#1B5E4B] dark:hover:border-[#2D8A6E] rounded-lg p-4 transition-colors flex items-start justify-between gap-3"
++          >
++            <div className="min-w-0">
++              <div className="text-[11.5px] font-semibold text-[#5A6577] dark:text-[#9AA3AF]">{label}</div>
++              <div className="text-2xl font-extrabold text-[#1A202C] dark:text-[#ECEFF4] mt-1 font-mono">{value}</div>
++              <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] mt-1 truncate">{sub}</div>
++            </div>
++            <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${accent}`}>
++              <Icon className="w-5 h-5" />
++            </div>
++          </Link>
++        ))}
++      </div>
++
++      {/* Extra counters */}
++      <div className="flex flex-wrap items-center gap-2">
++        {extraCounters.map(({ label, value, Icon }) => (
++          <span
++            key={label}
++            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] text-[11.5px] font-semibold text-[#4A5568] dark:text-[#CBD5E1]"
++          >
++            <Icon className="w-3.5 h-3.5 text-[#1B5E4B] dark:text-[#7AC7AE]" />
++            <span>{label}</span>
++            <span className="font-mono text-[#1A202C] dark:text-[#ECEFF4]">{value}</span>
++          </span>
++        ))}
++      </div>
++
++      {/* Smart Academic Calendar Widget */}
++      <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg p-5 space-y-4">
++        <div className="flex items-center justify-between gap-2 border-b border-[#E2E6EC] dark:border-[#2B3036] pb-3">
++          <div className="flex items-center gap-2">
++            <CalendarDaysIcon className="w-5 h-5 text-[#1B5E4B] dark:text-[#7AC7AE]" />
++            <h2 className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4]">
++              ملخص التقويم الدراسي {calendar?.academic_year ? `(${calendar.academic_year})` : ''}
++            </h2>
++          </div>
++          {calendar?.region_label && (
++            <span className="text-[11px] font-semibold text-[#5A6577] dark:text-[#9AA3AF]">{calendar.region_label}</span>
++          )}
++        </div>
++
++        {!calendar?.is_synced ? (
++          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-md bg-[#F7F8FA] dark:bg-[#14171A] border border-dashed border-[#CBD5E1] dark:border-[#3A414A]">
++            <div className="text-xs text-[#4A5568] dark:text-[#CBD5E1]">
++              لم تتم مزامنة التقويم الدراسي بعد، فالأسبوع الدراسي والعد التنازلي للإجازات والاختبارات تظهر بعد المزامنة.
++            </div>
++            <Link
++              href="/vice-principal/calendar"
++              className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#1B5E4B] dark:bg-[#2D8A6E] text-white text-xs font-semibold"
++            >
++              <span>عرض التقويم</span>
++            </Link>
++          </div>
++        ) : (
++          <div className="space-y-4">
++            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
++              <div className="p-3.5 rounded-md bg-[#F7F8FA] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036]">
++                <div className="flex items-center gap-1.5 text-[11px] text-[#5A6577] dark:text-[#9AA3AF] font-semibold">
++                  <CalendarDaysIcon className="w-4 h-4 text-[#1B5E4B] dark:text-[#7AC7AE]" />
++                  <span>الوضع الدراسي الحالي</span>
++                </div>
++                <div className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4] mt-1">{calendar.current_term}</div>
++                {calendar.current_week && (
++                  <div className="text-xs font-semibold text-[#1B5E4B] dark:text-[#7AC7AE] mt-0.5">
++                    الأسبوع الدراسي ({calendar.current_week})
++                  </div>
++                )}
++              </div>
++
++              <div className="p-3.5 rounded-md bg-[#F7F8FA] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036]">
++                <div className="flex items-center gap-1.5 text-[11px] text-[#5A6577] dark:text-[#9AA3AF] font-semibold">
++                  <SunIcon className="w-4 h-4 text-[#1B5E4B] dark:text-[#7AC7AE]" />
++                  <span>أقرب إجازة قادمة</span>
++                </div>
++                {calendar.next_holiday ? (
++                  <>
++                    <div className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4] mt-1 truncate">
++                      {calendar.next_holiday.title}
++                    </div>
++                    <div className="text-xs font-semibold text-[#1B5E4B] dark:text-[#7AC7AE] mt-0.5">
++                      بعد {calendar.next_holiday.days_remaining} يوم ({calendar.next_holiday.start_date})
++                    </div>
++                  </>
++                ) : (
++                  <div className="text-xs text-[#7A869A] mt-1">لا توجد إجازات قادمة</div>
++                )}
++              </div>
++
++              <div className="p-3.5 rounded-md bg-[#F7F8FA] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036]">
++                <div className="flex items-center gap-1.5 text-[11px] text-[#5A6577] dark:text-[#9AA3AF] font-semibold">
++                  <AcademicCapIcon className="w-4 h-4 text-[#1F3A5F] dark:text-[#93C5FD]" />
++                  <span>أقرب موعد اختبارات</span>
++                </div>
++                {calendar.next_exam ? (
++                  <>
++                    <div className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4] mt-1 truncate">
++                      {calendar.next_exam.title}
++                    </div>
++                    <div className="text-xs font-semibold text-[#1F3A5F] dark:text-[#93C5FD] mt-0.5">
++                      بعد {calendar.next_exam.days_remaining} يوم ({calendar.next_exam.date})
++                    </div>
++                  </>
++                ) : (
++                  <div className="text-xs text-[#7A869A] mt-1">لا توجد اختبارات قادمة</div>
++                )}
++              </div>
++            </div>
++
++            {calendar.upcoming_events?.length > 0 && (
++              <div className="space-y-2">
++                <div className="text-xs font-bold text-[#4A5568] dark:text-[#CBD5E1]">أقرب الأحداث والمناسبات القادمة</div>
++                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
++                  {calendar.upcoming_events.slice(0, 4).map((event) => (
++                    <div
++                      key={event.id}
++                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-[#E2E6EC] dark:border-[#2B3036] text-xs"
++                    >
++                      <span className="flex items-center gap-2 font-semibold text-[#1A202C] dark:text-[#ECEFF4] truncate">
++                        <span className="truncate">{event.title}</span>
++                      </span>
++                      <span className="shrink-0 text-[11px] font-semibold text-[#1B5E4B] dark:text-[#7AC7AE]">
++                        {event.days_remaining === 0 ? 'اليوم' : `بعد ${event.days_remaining} يوم`}
++                      </span>
++                    </div>
++                  ))}
++                </div>
++              </div>
++            )}
++          </div>
++        )}
++      </div>
++
++      {/* Daily shortcuts: the forms this vice principal uses most */}
++      <div className="space-y-3">
++        <div className="flex items-center justify-between gap-2">
++          <h2 className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4]">اختصارات العمل اليومي</h2>
++          <Link href="/vice-principal/approvals" className="text-[11.5px] font-semibold text-[#1B5E4B] dark:text-[#7AC7AE]">
++            كل المعاملات
++          </Link>
++        </div>
++
++        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
++          {shortcuts?.map((shortcut) => (
++            <Link
++              key={shortcut.form_key}
++              href={`/vice-principal/forms/${shortcut.form_key}`}
++              className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] hover:border-[#1B5E4B] dark:hover:border-[#2D8A6E] rounded-lg p-4 transition-all group flex items-start gap-3"
++            >
++              <div className="w-9 h-9 rounded-md bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE] flex items-center justify-center shrink-0">
++                <DocumentTextIcon className="w-5 h-5" />
++              </div>
++              <div className="min-w-0">
++                <div className="text-xs font-bold text-[#1A202C] dark:text-[#ECEFF4] group-hover:text-[#1B5E4B] dark:group-hover:text-[#7AC7AE] line-clamp-2">
++                  {shortcut.title}
++                </div>
++                <p className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] mt-1">
++                  {shortcut.is_used ? `${shortcut.count} سجل في مدرستك` : 'لم يُستخدم بعد'}
++                </p>
++              </div>
++            </Link>
++          ))}
++        </div>
++      </div>
++    </VicePrincipalLayout>
++  );
++}
+diff --git a/resources/js/Pages/VicePrincipal/Placeholder.jsx b/resources/js/Pages/VicePrincipal/Placeholder.jsx
+new file mode 100644
+index 0000000..c45a827
+--- /dev/null
++++ b/resources/js/Pages/VicePrincipal/Placeholder.jsx
+@@ -0,0 +1,40 @@
++import { Head, Link } from '@inertiajs/react';
++import { ArrowRightIcon } from '@heroicons/react/24/outline';
++import VicePrincipalLayout from '@/Layouts/VicePrincipalLayout';
++
++export default function Placeholder({ title, description, icon }) {
++  return (
++    <VicePrincipalLayout>
++      <Head title={title} />
++
++      <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg p-5 space-y-4">
++        <div className="flex items-start gap-4">
++          <div className="w-11 h-11 rounded-lg bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE] flex items-center justify-center shrink-0">
++            <span className="material-symbols-outlined text-[22px]">{icon || 'description'}</span>
++          </div>
++          <div className="min-w-0">
++            <h1 className="text-base font-bold text-[#1A202C] dark:text-[#ECEFF4]">{title}</h1>
++            <p className="text-xs text-[#5A6577] dark:text-[#9AA3AF] mt-1 leading-6">{description}</p>
++          </div>
++        </div>
++
++        <div className="p-4 rounded-md bg-[#F7F8FA] dark:bg-[#14171A] border border-dashed border-[#CBD5E1] dark:border-[#3A414A]">
++          <p className="text-xs text-[#4A5568] dark:text-[#CBD5E1] leading-6">
++            الصفحة جاهزة ومسارها يعمل، ويُبنى محتواها في مرحلة لاحقة من خطة لوحة الوكيل. تعرض الآن وصف العمل الذي
++            ستقوم به على بيانات مدرستك.
++          </p>
++        </div>
++
++        <div>
++          <Link
++            href="/vice-principal/dashboard"
++            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE] text-xs font-semibold hover:bg-[#DCECE5] transition-colors"
++          >
++            <ArrowRightIcon className="w-4 h-4" />
++            <span>العودة إلى الرئيسية</span>
++          </Link>
++        </div>
++      </div>
++    </VicePrincipalLayout>
++  );
++}
+diff --git a/routes/web.php b/routes/web.php
+index 3d12b21..02afbca 100644
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -1,5 +1,6 @@
+ <?php
+ 
++use App\Enums\SchoolFormKey;
+ use App\Http\Controllers\Principal\AcademicCalendarController;
+ use App\Http\Controllers\Principal\AdminStaffController;
+ use App\Http\Controllers\Principal\AssignmentRecordController;
+@@ -25,6 +26,7 @@
+ use App\Http\Controllers\SuperAdmin\SchoolUserController;
+ use App\Http\Controllers\SuperAdmin\SubscriptionController;
+ use App\Http\Controllers\SuperAdmin\TrialSchoolController;
++use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashboardController;
+ use Illuminate\Foundation\Application;
+ use Illuminate\Support\Facades\Route;
+ use Inertia\Inertia;
+@@ -50,6 +52,10 @@
+         return redirect()->route('principal.dashboard');
+     }
+ 
++    if (auth()->user()?->isVicePrincipal()) {
++        return redirect()->route('vice-principal.dashboard');
++    }
++
+     return Inertia::render('Dashboard');
+ })->middleware(['auth', 'verified'])->name('dashboard');
+ 
+@@ -287,4 +293,118 @@
+     });
+ });
+ 
++// Vice Principal Dashboard (لوحة تحكم وكيل المدرسة)
++Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('vice-principal.')->group(function () {
++    // Pages whose module lands in a later phase open a working placeholder page for now,
++    // so every menu item leads somewhere real instead of a 404.
++    $placeholder = fn (string $title, string $description, string $icon) => Inertia::render('VicePrincipal/Placeholder', [
++        'title' => $title,
++        'description' => $description,
++        'icon' => $icon,
++    ]);
++
++    // الرئيسية
++    Route::get('/dashboard', [VicePrincipalDashboardController::class, 'index'])->name('dashboard');
++
++    // الجدول المدرسي وحصص الانتظار
++    Route::get('/timetable', fn () => $placeholder(
++        'الجدول المدرسي وحصص الانتظار',
++        'عرض جداول الفصول والمعلمين، تسجيل غياب أو تأخر المعلم، إسناد حصص الانتظار للمعلمين الفارغين، وطباعة كشف الانتظار اليومي.',
++        'table_chart',
++    ))->name('timetable');
++
++    // التقويم الدراسي
++    Route::get('/calendar', fn () => $placeholder(
++        'التقويم الدراسي',
++        'متابعة الأسابيع الدراسية والإجازات والاختبارات وفعاليات المدرسة المرتبطة بتقويم المدرسة.',
++        'calendar_month',
++    ))->name('calendar');
++
++    // معاملات الاعتماد
++    Route::get('/approvals', fn () => $placeholder(
++        'معاملات الاعتماد',
++        'متابعة حالة النماذج المرفوعة لاعتماد مدير المدرسة، وما أُعيد إليك بملاحظات للتعديل، وما تم اعتماده وأُرشف.',
++        'fact_check',
++    ))->name('approvals');
++
++    // المعلمون والطلاب
++    Route::get('/staff', fn () => $placeholder(
++        'المعلمون والطلاب',
++        'استعراض بيانات المعلمين والطلاب للبحث السريع ومتابعة أرقام أولياء الأمور وطباعة الكشوف وتصديرها، بدون صلاحيات الحذف أو الصلاحيات المالية.',
++        'groups',
++    ))->name('staff');
++
++    // الإعدادات والتوقيع
++    Route::get('/settings', fn () => $placeholder(
++        'الإعدادات والتوقيع اليدوي',
++        'حفظ توقيعك اليدوي ليُدرج تلقائياً في خانة توقيع الوكيل المختص بكل نموذج ترفعه أو تصدره.',
++        'settings',
++    ))->name('settings');
++
++    // المحور ١: الشؤون التعليمية والاختبارات
++    Route::get('/educational/classroom-follow-up', fn () => $placeholder(
++        'المتابعة الصفية والمناوبة',
++        'سجل توزيع حصص الانتظار، المناوبة والإشراف اليومي، الزيارات الصفية وتبادل الزيارات، متابعة السجلات في منصة مدرستي، الاحتياج التدريبي، وترشيح اللجان.',
++        'co_present',
++    ))->name('educational.classroom-follow-up');
++
++    Route::get('/educational/exams-control', fn () => $placeholder(
++        'الاختبارات والكنترول',
++        'مهام لجان الاختبارات الفرعية، محضر فتح مظاريف الأسئلة، الغياب في الاختبارات، تسليم أوراق الإجابة، بيان الكنترول، تعديل درجة طالب، وتحديد المستوى.',
++        'analytics',
++    ))->name('educational.exams-control');
++
++    // المحور ٢: الشؤون المدرسية والعُهد
++    Route::get('/school-affairs/attendance-discipline', fn () => $placeholder(
++        'الدوام والمساءلات الإدارية',
++        'سجل الدوام الرسمي للمنسوبين، التنبيه الخطي، المساءلة وطلب الإفادة، محضر الامتناع عن التوقيع، إشعار الاستدعاء، ومحضر تسليم المهام بين الوكلاء.',
++        'badge',
++    ))->name('school-affairs.attendance-discipline');
++
++    Route::get('/school-affairs/custody-facilities', fn () => $placeholder(
++        'العُهد والمبنى والمرافق',
++        'إقرار استلام وجرد العُهد والأجهزة والمفاتيح والكتب المدرسية، طلب الصيانة وفحص الجاهزية التشغيلية، والرفع لإدارة التعليم بعد استيفاء الإجراءات.',
++        'inventory_2',
++    ))->name('school-affairs.custody-facilities');
++
++    // المحور ٣: شؤون الطلاب والنشاط
++    Route::get('/student-affairs/behavior-attendance', fn () => $placeholder(
++        'السلوك والمواظبة والاستئذان',
++        'تنبيه وإشعار ولي الأمر، تحويل الطالب للموجه الطلابي أو لجنة التوجيه، إذن الانصراف أثناء الدوام، وحصر معلومات الطالب للتوجيه الطلابي.',
++        'gavel',
++    ))->name('student-affairs.behavior-attendance');
++
++    Route::get('/student-affairs/excellence-clubs', fn () => $placeholder(
++        'التميز والأندية والمسابقات',
++        'رصد الحالات الإيجابية والتميز الفوري، موافقات الرحلات والأنشطة، الأندية الطلابية وسجل الساعات التطوعية، وترشيح الموهوبين للمسابقات والأولمبياد.',
++        'celebration',
++    ))->name('student-affairs.excellence-clubs');
++
++    // المحور ٤: الخطط والتعاميم والبرامج
++    Route::get('/plans/school-improvement', fn () => $placeholder(
++        'الخطط المدرسية والتحسين',
++        'متابعة الخطة التشغيلية وتوزيع المقررات، خطة تحسين الأداء والانضباط ونواتج التعلم والتقويم الذاتي، وخطة الأمن والسلامة والإخلاء والشراكة.',
++        'policy',
++    ))->name('plans.school-improvement');
++
++    Route::get('/plans/circulars-programs', fn () => $placeholder(
++        'التعاميم والبرامج النوعية',
++        'إدارة التعاميم الداخلية والمنصات الوزارية (نور، مدرستي، فارس)، وتوثيق البرامج التشغيلية والنوعية وتقييم أثرها بعد ثلاثين يوماً.',
++        'campaign',
++    ))->name('plans.circulars-programs');
++
++    // نموذج واحد بعينه (تفتحه اختصارات الصفحة الرئيسية)
++    Route::get('/forms/{formKey}', function (string $formKey) use ($placeholder) {
++        $key = SchoolFormKey::tryFrom($formKey);
++
++        abort_unless($key, 404);
++
++        return $placeholder(
++            $key->label(),
++            'هذه الاستمارة تعمل داخل محرك النماذج الموحّد في المرحلة الثالثة من خطة لوحة الوكيل.',
++            'description',
++        );
++    })->where('formKey', '[a-z0-9_]+')->name('forms.show');
++});
++
+ require __DIR__.'/auth.php';
+diff --git a/tests/Feature/VicePrincipalMiddlewareTest.php b/tests/Feature/VicePrincipalMiddlewareTest.php
+new file mode 100644
+index 0000000..7467aeb
+--- /dev/null
++++ b/tests/Feature/VicePrincipalMiddlewareTest.php
+@@ -0,0 +1,177 @@
++<?php
++
++namespace Tests\Feature;
++
++use App\Enums\SchoolFormDepartment;
++use App\Enums\SchoolFormKey;
++use App\Enums\SchoolFormStatus;
++use App\Enums\UserRole;
++use App\Enums\VpTrack;
++use App\Models\School;
++use App\Models\SchoolFormRecord;
++use App\Models\Student;
++use App\Models\User;
++use App\Models\VicePrincipal;
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Inertia\Testing\AssertableInertia as Assert;
++use Tests\TestCase;
++
++class VicePrincipalMiddlewareTest extends TestCase
++{
++    use RefreshDatabase;
++
++    private function makeSchool(array $attributes = []): School
++    {
++        return School::create(array_merge([
++            'name' => 'مدرسة الاختبار',
++            'stage' => 'الثانوية',
++            'city' => 'جازان',
++            'is_active' => true,
++        ], $attributes));
++    }
++
++    private function makeVicePrincipal(School $school, VpTrack $track = VpTrack::GENERAL): User
++    {
++        $user = User::factory()->create([
++            'school_id' => $school->id,
++            'role' => UserRole::VICE_PRINCIPAL,
++        ]);
++
++        VicePrincipal::create([
++            'user_id' => $user->id,
++            'school_id' => $school->id,
++            'vp_track' => $track,
++            'job_number' => 'VP-TEST-1',
++        ]);
++
++        return $user;
++    }
++
++    public function test_guest_is_redirected_to_login_when_accessing_vice_principal_dashboard(): void
++    {
++        $this->get(route('vice-principal.dashboard'))->assertRedirect(route('login'));
++    }
++
++    public function test_users_of_other_roles_get_403_forbidden(): void
++    {
++        $school = $this->makeSchool();
++
++        $principal = User::factory()->create(['school_id' => $school->id, 'role' => UserRole::PRINCIPAL]);
++        $teacher = User::factory()->create(['school_id' => $school->id, 'role' => UserRole::TEACHER]);
++        $superAdmin = User::factory()->superAdmin()->create();
++
++        $this->actingAs($principal)->get(route('vice-principal.dashboard'))->assertForbidden();
++        $this->actingAs($teacher)->get(route('vice-principal.dashboard'))->assertForbidden();
++        $this->actingAs($superAdmin)->get(route('vice-principal.dashboard'))->assertForbidden();
++    }
++
++    public function test_vice_principal_can_open_every_menu_page(): void
++    {
++        $school = $this->makeSchool();
++        $vicePrincipal = $this->makeVicePrincipal($school, VpTrack::EDUCATIONAL);
++
++        $routes = [
++            'vice-principal.dashboard',
++            'vice-principal.timetable',
++            'vice-principal.calendar',
++            'vice-principal.approvals',
++            'vice-principal.staff',
++            'vice-principal.settings',
++            'vice-principal.educational.classroom-follow-up',
++            'vice-principal.educational.exams-control',
++            'vice-principal.school-affairs.attendance-discipline',
++            'vice-principal.school-affairs.custody-facilities',
++            'vice-principal.student-affairs.behavior-attendance',
++            'vice-principal.student-affairs.excellence-clubs',
++            'vice-principal.plans.school-improvement',
++            'vice-principal.plans.circulars-programs',
++        ];
++
++        foreach ($routes as $name) {
++            $this->actingAs($vicePrincipal)->get(route($name))->assertOk();
++        }
++
++        $this->actingAs($vicePrincipal)
++            ->get(route('vice-principal.forms.show', ['formKey' => SchoolFormKey::FORM_02_CLASSROOM_VISIT->value]))
++            ->assertOk();
++    }
++
++    public function test_dashboard_statistics_come_from_the_database(): void
++    {
++        $school = $this->makeSchool();
++        $vicePrincipal = $this->makeVicePrincipal($school, VpTrack::EDUCATIONAL);
++
++        Student::create([
++            'school_id' => $school->id,
++            'name' => 'طالب أول',
++            'academic_year' => '1448هـ',
++            'classroom' => 'أول ثانوي أ',
++            'parent_phone' => '0500000000',
++        ]);
++        Student::create([
++            'school_id' => $school->id,
++            'name' => 'طالب ثانٍ',
++            'academic_year' => '1448هـ',
++            'classroom' => 'أول ثانوي ب',
++            'parent_phone' => '0500000001',
++        ]);
++
++        SchoolFormRecord::create([
++            'school_id' => $school->id,
++            'created_by' => $vicePrincipal->id,
++            'department' => SchoolFormDepartment::TEACHING_LEARNING,
++            'section' => 'timetable-waiting',
++            'form_key' => SchoolFormKey::FORM_25_TIMETABLE_QUOTAS,
++            'form_code' => '25',
++            'title' => 'نصاب الجدول المدرسي',
++            'status' => SchoolFormStatus::PENDING_APPROVAL,
++        ]);
++
++        SchoolFormRecord::create([
++            'school_id' => $school->id,
++            'created_by' => $vicePrincipal->id,
++            'department' => SchoolFormDepartment::TEACHING_LEARNING,
++            'section' => 'timetable-waiting',
++            'form_key' => SchoolFormKey::FORM_38_WEEKLY_WAITING_SCHEDULE,
++            'form_code' => '38',
++            'title' => 'سجل الانتظار الأسبوعي',
++            'status' => SchoolFormStatus::DRAFT,
++        ]);
++
++        $this->actingAs($vicePrincipal)
++            ->get(route('vice-principal.dashboard'))
++            ->assertOk()
++            ->assertInertia(fn (Assert $page) => $page
++                ->component('VicePrincipal/Dashboard')
++                ->where('track.key', VpTrack::EDUCATIONAL->value)
++                ->where('stats.students_count', 2)
++                ->where('stats.in_progress_count', 1)
++                ->where('stats.pending_approval_count', 1)
++                ->where('stats.returned_count', 0)
++                ->where('stats.my_records_count', 2)
++                ->has('shortcuts', 4)
++            );
++    }
++
++    public function test_expired_school_locks_the_vice_principal_out_and_is_deactivated(): void
++    {
++        $school = $this->makeSchool(['subscription_ends_at' => now()->subDay()->toDateString()]);
++        $vicePrincipal = $this->makeVicePrincipal($school);
++
++        $this->actingAs($vicePrincipal)
++            ->get(route('vice-principal.dashboard'))
++            ->assertRedirect(route('login'));
++
++        $this->assertGuest();
++        $this->assertFalse($school->fresh()->is_active);
++    }
++
++    public function test_active_school_keeps_access_open(): void
++    {
++        $school = $this->makeSchool(['subscription_ends_at' => now()->addMonth()->toDateString()]);
++        $vicePrincipal = $this->makeVicePrincipal($school);
++
++        $this->actingAs($vicePrincipal)->get(route('vice-principal.dashboard'))->assertOk();
++        $this->assertTrue($school->fresh()->is_active);
++    }
++}
+diff --git a/tests/Unit/SchoolFormEnumsTest.php b/tests/Unit/SchoolFormEnumsTest.php
+new file mode 100644
+index 0000000..984d6a4
+--- /dev/null
++++ b/tests/Unit/SchoolFormEnumsTest.php
+@@ -0,0 +1,43 @@
++<?php
++
++namespace Tests\Unit;
++
++use App\Enums\SchoolFormStatus;
++use App\Enums\VpTrack;
++use PHPUnit\Framework\TestCase;
++
++class SchoolFormEnumsTest extends TestCase
++{
++    public function test_school_form_status_keeps_the_existing_states_and_labels(): void
++    {
++        $this->assertSame('draft', SchoolFormStatus::DRAFT->value);
++        $this->assertSame('مسودة', SchoolFormStatus::DRAFT->label());
++        $this->assertSame('issued', SchoolFormStatus::ISSUED->value);
++        $this->assertSame('معتمد', SchoolFormStatus::ISSUED->label());
++    }
++
++    public function test_school_form_status_covers_the_full_approval_lifecycle(): void
++    {
++        $this->assertSame('قيد التنفيذ والمتابعة', SchoolFormStatus::IN_PROGRESS->label());
++        $this->assertSame('بانتظار اعتماد المدير', SchoolFormStatus::PENDING_APPROVAL->label());
++        $this->assertSame('مُعاد للتعديل', SchoolFormStatus::RETURNED->label());
++        $this->assertSame('مغلق ومحفوظ', SchoolFormStatus::CLOSED_OR_ARCHIVED->label());
++        $this->assertSame('محال إلى إدارة التعليم', SchoolFormStatus::REFERRED_TO_EDUCATION_DEPARTMENT->label());
++
++        $this->assertTrue(SchoolFormStatus::RETURNED->isEditable());
++        $this->assertFalse(SchoolFormStatus::ISSUED->isEditable());
++        $this->assertTrue(SchoolFormStatus::CLOSED_OR_ARCHIVED->isFinal());
++    }
++
++    public function test_vice_principal_tracks_use_stable_keys_with_arabic_labels(): void
++    {
++        $this->assertSame('educational', VpTrack::EDUCATIONAL->value);
++        $this->assertSame('الشؤون التعليمية', VpTrack::EDUCATIONAL->label());
++        $this->assertSame('school_affairs', VpTrack::SCHOOL_AFFAIRS->value);
++        $this->assertSame('student_affairs', VpTrack::STUDENT_AFFAIRS->value);
++        $this->assertSame('general', VpTrack::GENERAL->value);
++        $this->assertSame('وكيل شامل', VpTrack::GENERAL->label());
++        $this->assertSame('وكيل الشؤون التعليمية', VpTrack::EDUCATIONAL->title());
++        $this->assertCount(4, VpTrack::options());
++    }
++}
+-- 
+2.34.1
+

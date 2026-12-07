@@ -33,6 +33,13 @@ class SchoolFormRecord extends Model
         'header_meta',
         'payload',
         'issued_at',
+        'submitted_by',
+        'submitted_at',
+        'approved_by',
+        'approved_at',
+        'review_notes',
+        'submitter_signature',
+        'approver_signature',
     ];
 
     protected function casts(): array
@@ -45,6 +52,8 @@ class SchoolFormRecord extends Model
             'header_meta' => 'array',
             'payload' => 'array',
             'issued_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'approved_at' => 'datetime',
         ];
     }
 
@@ -56,6 +65,16 @@ class SchoolFormRecord extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     public function customTemplate(): BelongsTo

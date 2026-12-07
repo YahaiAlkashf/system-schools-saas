@@ -9,7 +9,8 @@ class StoreWaitingAssignmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isPrincipal() && $this->user()?->school_id !== null;
+        return ($this->user()?->isPrincipal() || $this->user()?->isVicePrincipal())
+            && $this->user()?->school_id !== null;
     }
 
     /**

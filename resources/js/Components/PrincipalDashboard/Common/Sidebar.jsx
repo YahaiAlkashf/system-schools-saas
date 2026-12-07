@@ -45,6 +45,7 @@ const STUDENT_AFFAIRS_LINKS = [
 export default function Sidebar() {
   const { url, props } = usePage();
   const user = props.auth?.user;
+  const pendingApprovalsCount = props.notifications?.pending_approvals_count || 0;
   const schoolName = user?.school?.name || 'إدارة المدرسة';
   const schoolMeta = [user?.school?.stage, user?.school?.city].filter(Boolean).join(' - ') || 'الإدارة المدرسية';
 
@@ -117,6 +118,25 @@ export default function Sidebar() {
           >
             <span className="material-symbols-outlined text-[18px]">table_chart</span>
             <span>الجدول المدرسي والانتظار</span>
+          </Link>
+
+          <Link
+            href="/principal/approvals"
+            className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
+              url.startsWith('/principal/approvals')
+                ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
+                : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+            }`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <span className="material-symbols-outlined text-[18px]">approval</span>
+              <span className="truncate">طلبات بانتظار الاعتماد</span>
+            </span>
+            {pendingApprovalsCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[#B45309] dark:bg-[#D97706] text-white text-[10px] font-bold leading-none shrink-0">
+                {pendingApprovalsCount}
+              </span>
+            )}
           </Link>
 
           <Link
