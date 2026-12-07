@@ -26,6 +26,7 @@ class School extends Model
         'subscription_notes',
         'stage',
         'city',
+        'education_department_name',
         'official_stamp_path',
         'calendar_region',
     ];

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 
-export default function QrImage({ value, size = 120, alt = 'QR Code', className = '' }) {
+export default function QrImage({ value, size = 120, margin = 1, alt = 'QR Code', className = '' }) {
   const [dataUrl, setDataUrl] = useState('');
 
   useEffect(() => {
@@ -13,7 +13,7 @@ export default function QrImage({ value, size = 120, alt = 'QR Code', className 
 
     QRCode.toDataURL(String(value), {
       width: size,
-      margin: 1,
+      margin,
       color: {
         dark: '#1F3A5F',
         light: '#FFFFFF',
@@ -27,7 +27,7 @@ export default function QrImage({ value, size = 120, alt = 'QR Code', className 
     return () => {
       active = false;
     };
-  }, [value, size]);
+  }, [value, size, margin]);
 
   if (!dataUrl) {
     return (

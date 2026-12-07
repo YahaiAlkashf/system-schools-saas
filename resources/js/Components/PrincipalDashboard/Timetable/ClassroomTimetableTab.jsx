@@ -9,6 +9,7 @@ export default function ClassroomTimetableTab({
   entries,
   schoolName,
   onClickSlot,
+  readOnly = false,
 }) {
   const activeClassroom = useMemo(
     () => classrooms.find((c) => c.id === selectedClassroomId) || classrooms[0] || null,
@@ -74,7 +75,9 @@ export default function ClassroomTimetableTab({
             <div className="text-sm font-extrabold">جدول الحصص الأسبوعي — {activeClassroom.name}</div>
             <div className="text-[11px] text-white/80">{schoolName}</div>
           </div>
-          <span className="no-print text-[11px] text-white/85">اضغط على أي خلية لتعيين أو تعديل الحصة</span>
+          <span className="no-print text-[11px] text-white/85">
+            {readOnly ? 'عرض فقط — لا يمكن تعديل الجدول من لوحة الوكيل' : 'اضغط على أي خلية لتعيين أو تعديل الحصة'}
+          </span>
         </div>
 
         <div className="overflow-x-auto">
@@ -100,8 +103,16 @@ export default function ClassroomTimetableTab({
                     return (
                       <td
                         key={p}
-                        onClick={() => onClickSlot({ classroom: activeClassroom, day: day.key, period: p, entry })}
-                        className="p-2 border border-[#CBD5E1] dark:border-[#2B3036] align-middle cursor-pointer hover:bg-[#EEF5F2]/70 dark:hover:bg-[#1F332C]/50 transition-colors min-w-[115px] h-[68px]"
+                        onClick={
+                          readOnly
+                            ? undefined
+                            : () => onClickSlot({ classroom: activeClassroom, day: day.key, period: p, entry })
+                        }
+                        className={`p-2 border border-[#CBD5E1] dark:border-[#2B3036] align-middle transition-colors min-w-[115px] h-[68px] ${
+                          readOnly
+                            ? ''
+                            : 'cursor-pointer hover:bg-[#EEF5F2]/70 dark:hover:bg-[#1F332C]/50'
+                        }`}
                       >
                         {entry ? (
                           <div className="space-y-0.5">
@@ -119,7 +130,7 @@ export default function ClassroomTimetableTab({
                           </div>
                         ) : (
                           <div className="no-print text-[#CBD5E1] dark:text-[#334155] flex items-center justify-center">
-                            <PlusIcon className="w-4 h-4" />
+                            {readOnly ? <span className="text-[13px]">—</span> : <PlusIcon className="w-4 h-4" />}
                           </div>
                         )}
                       </td>

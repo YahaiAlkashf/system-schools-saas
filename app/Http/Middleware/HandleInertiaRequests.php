@@ -30,7 +30,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
+        $user = $request->user()?->loadMissing('school:id,name,stage,city,education_department_name,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
 
         if ($user?->isVicePrincipal()) {
             $user->loadMissing('vicePrincipal');

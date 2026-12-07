@@ -8,6 +8,7 @@ const DIRECT_LINKS = [
   { href: '/vice-principal/calendar', label: 'التقويم الدراسي', icon: 'calendar_month' },
   { href: '/vice-principal/approvals', label: 'معاملات الاعتماد', icon: 'fact_check' },
   { href: '/vice-principal/staff', label: 'المعلمون والطلاب', icon: 'groups' },
+  { href: '/vice-principal/archive', label: 'الأرشيف والطباعة', icon: 'inventory_2' },
 ];
 
 // التصنيفات الأربعة القابلة للطي كما في ملف العميل (منظومة وكلاء المدرسة)

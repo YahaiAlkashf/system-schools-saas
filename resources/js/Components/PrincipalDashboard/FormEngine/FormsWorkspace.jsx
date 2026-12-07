@@ -10,7 +10,15 @@ import {
   extractSubjectName,
 } from './formHelpers';
 
-const API_BASE = '/principal/forms';
+const DEFAULT_API_BASE = '/principal/forms';
+
+const EMPTY_GOVERNANCE = {
+  confidentiality_level: 'not_confidential',
+  documentation_channel: '',
+  priority: '',
+  due_date: '',
+  reference: '',
+};
 
 export default function FormsWorkspace({
   pageTitle,
@@ -20,7 +28,13 @@ export default function FormsWorkspace({
   schemas = [],
   disableAutoCustomFetch = false,
   onlyCustomRecords = false,
+  apiBase = DEFAULT_API_BASE,
+  headerDefaults = null,
+  initialSchemaKey = null,
+  governanceSlot = null,
+  hideIssueButton = false,
 }) {
+  const API_BASE = apiBase;
   const { props } = usePage();
   const user = props.auth?.user;
   const branding = props.auth?.branding;
@@ -35,6 +49,7 @@ export default function FormsWorkspace({
   const [selectedSchema, setSelectedSchema] = useState(null);
   const [activeRecord, setActiveRecord] = useState(null);
   const [formState, setFormState] = useState(null);
+  const [governance, setGovernance] = useState(EMPTY_GOVERNANCE);
 
   const [records, setRecords] = useState([]);
   const [counts, setCounts] = useState({ all: 0, issued: 0, draft: 0 });
@@ -115,8 +130,23 @@ export default function FormsWorkspace({
     setSelectedSchema(schema);
     setActiveRecord(null);
     setFormError('');
-    setFormState(buildInitialFormState(schema, user, branding));
+    setGovernance({
+      ...EMPTY_GOVERNANCE,
+      confidentiality_level: schema.isConfidential ? 'confidential' : 'not_confidential',
+    });
+    setFormState(withHeaderDefaults(buildInitialFormState(schema, user, branding)));
   };
+
+  // ترويسة المدرسة الافتراضية تأتي من إعدادات المدرسة، وتبقى قابلة للتعديل لكل سجل.
+  const withHeaderDefaults = (state) =>
+    headerDefaults ? { ...state, headerMeta: { ...state.headerMeta, ...headerDefaults } } : state;
+
+  useEffect(() => {
+    if (!initialSchemaKey) return;
+    const schema = allSchemas.find((s) => s.key === initialSchemaKey);
+    if (schema) handleSelectSchema(schema);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSchemaKey]);
 
   const handleOpenRecord = async (recordSummary) => {
     setOpeningId(recordSummary.id);
@@ -137,6 +167,14 @@ export default function FormsWorkspace({
       }
       setSelectedSchema(schema);
       setActiveRecord({ id: rec.id, status: rec.status });
+      setGovernance({
+        confidentiality_level:
+          rec.confidentiality_level || (rec.is_confidential ? 'confidential' : 'not_confidential'),
+        documentation_channel: rec.documentation_channel || '',
+        priority: rec.priority || '',
+        due_date: rec.due_date || '',
+        reference: rec.reference || '',
+      });
       setFormState(hydrateFormStateFromRecord(schema, rec, user, branding));
     } catch {
       showToast('تعذر فتح السجل.', 'error');
@@ -162,6 +200,15 @@ export default function FormsWorkspace({
       semester: formState.headerMeta.semester || null,
       record_date: formState.headerMeta.recordDate || null,
       subject_name: extractSubjectName(selectedSchema, formState) || null,
+      ...(governanceSlot
+        ? {
+            confidentiality_level: governance.confidentiality_level || null,
+            documentation_channel: governance.documentation_channel || null,
+            priority: governance.priority || null,
+            due_date: governance.due_date || null,
+            reference: governance.reference || null,
+          }
+        : {}),
       header_meta: formState.headerMeta,
       payload: {
         fields: formState.fields,
@@ -536,7 +583,7 @@ export default function FormsWorkspace({
                 schema={selectedSchema}
                 formState={formState}
                 onChange={setFormState}
-                onResetDefaults={() => setFormState(buildInitialFormState(selectedSchema, user, branding))}
+                onResetDefaults={() => setFormState(withHeaderDefaults(buildInitialFormState(selectedSchema, user, branding)))}
                 onSave={handleSave}
                 saving={saving}
                 savingMode={savingMode}
@@ -547,6 +594,17 @@ export default function FormsWorkspace({
                 branding={branding}
                 onPrintPdf={() => window.print()}
                 onDownloadWord={() => downloadFormAsWord(selectedSchema, formState)}
+                hideIssueButton={hideIssueButton}
+                topSlot={
+                  governanceSlot
+                    ? governanceSlot({
+                        governance,
+                        onGovernanceChange: setGovernance,
+                        headerMeta: formState.headerMeta,
+                        onHeaderChange: (headerMeta) => setFormState((prev) => ({ ...prev, headerMeta })),
+                      })
+                    : null
+                }
               />
             </div>
 

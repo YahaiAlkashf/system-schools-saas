@@ -25,6 +25,7 @@ class SettingsController extends Controller
                 'name' => $school->name,
                 'stage' => $school->stage,
                 'city' => $school->city,
+                'education_department_name' => $school->education_department_name,
                 'has_stamp' => (bool) $school->official_stamp_path,
                 'stamp_url' => $school->official_stamp_path
                     ? route('principal.settings.stamp', ['v' => $school->updated_at?->timestamp ?? time()])
@@ -32,6 +33,25 @@ class SettingsController extends Controller
                 'stamp_data_uri' => $school->getOfficialStampDataUri(),
             ],
             'userSignature' => $user->signature_data,
+        ]);
+    }
+
+    public function updateHeader(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'education_department_name' => ['nullable', 'string', 'max:150'],
+        ], [
+            'education_department_name.max' => 'اسم إدارة التعليم يجب ألا يتجاوز 150 حرفاً.',
+        ]);
+
+        $school = $request->user()->school;
+        $school->forceFill([
+            'education_department_name' => trim((string) ($validated['education_department_name'] ?? '')) ?: null,
+        ])->save();
+
+        return response()->json([
+            'message' => 'تم حفظ اسم إدارة التعليم في إعدادات المدرسة.',
+            'education_department_name' => $school->education_department_name,
         ]);
     }
 

@@ -104,7 +104,9 @@ export function buildInitialFormState(schema, user, branding = null) {
 
   const headerMeta = {
     schoolName: user?.school?.name || '',
-    regionName: city ? `إدارة التعليم بمنطقة ${city}` : 'إدارة التعليم بالمنطقة',
+    regionName:
+      user?.school?.education_department_name ||
+      (city ? `إدارة التعليم بمنطقة ${city}` : 'إدارة التعليم بالمنطقة'),
     academicYear: getHijriYear(),
     semester: 'الفصل الدراسي الأول',
     recordDate: getTodayHijriDate(),

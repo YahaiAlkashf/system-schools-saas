@@ -44,6 +44,13 @@ class SchoolFormRecord extends Model
         'approver_id',
         'approved_at',
         'review_notes',
+        'submitted_by',
+        'submitted_at',
+        'vp_signature_data',
+        'vp_signed_at',
+        'approver_signature_data',
+        'archived_at',
+        'archived_by',
     ];
 
     protected function casts(): array
@@ -57,6 +64,9 @@ class SchoolFormRecord extends Model
             'payload' => 'array',
             'issued_at' => 'datetime',
             'approved_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'vp_signed_at' => 'datetime',
+            'archived_at' => 'datetime',
             'due_date' => 'date',
         ];
     }
@@ -79,6 +89,16 @@ class SchoolFormRecord extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approver_id');
+    }
+
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function signatureLinks(): HasMany
+    {
+        return $this->hasMany(FormSignatureLink::class);
     }
 
     public function histories(): HasMany

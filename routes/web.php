@@ -1,8 +1,9 @@
 <?php
 
-use App\Enums\SchoolFormKey;
 use App\Http\Controllers\Principal\AcademicCalendarController;
 use App\Http\Controllers\Principal\AdminStaffController;
+use App\Http\Controllers\Principal\ApprovalController as PrincipalApprovalController;
+use App\Http\Controllers\Principal\ArchiveController as PrincipalArchiveController;
 use App\Http\Controllers\Principal\AssignmentRecordController;
 use App\Http\Controllers\Principal\CircularController;
 use App\Http\Controllers\Principal\ClassroomController;
@@ -20,13 +21,19 @@ use App\Http\Controllers\Principal\TimetableController;
 use App\Http\Controllers\Principal\VicePrincipalController;
 use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\DocumentVerificationController;
+use App\Http\Controllers\Public\SignatureLinkController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolStudentController;
 use App\Http\Controllers\SuperAdmin\SchoolUserController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\SuperAdmin\TrialSchoolController;
+use App\Http\Controllers\VicePrincipal\ApprovalController as VicePrincipalApprovalController;
+use App\Http\Controllers\VicePrincipal\ArchiveController as VicePrincipalArchiveController;
 use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashboardController;
+use App\Http\Controllers\VicePrincipal\FormRecordController as VicePrincipalFormRecordController;
+use App\Http\Controllers\VicePrincipal\TimetableController as VicePrincipalTimetableController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -42,6 +49,13 @@ Route::get('/', function () {
 
 // Public Read-Only Ihsan Transparency Board (لوحة الشفافية العامة لمنصة إحسان - للاطلاع فقط)
 Route::get('/ihsan/{publicToken}', [IhsanController::class, 'publicBoard'])->name('ihsan.public-board');
+
+// External signature link (رابط التوقيع الخارجي - بدون تسجيل دخول، ويشاركه الوكيل بنفسه)
+Route::get('/sign/{token}', [SignatureLinkController::class, 'show'])->name('signature-links.show');
+Route::post('/sign/{token}', [SignatureLinkController::class, 'sign'])->middleware('throttle:20,1')->name('signature-links.sign');
+
+// Verification page behind the printed QR code (صفحة التحقق من صحة المستند)
+Route::get('/verify/{token}', [DocumentVerificationController::class, 'show'])->name('documents.verify');
 
 Route::get('/dashboard', function () {
     if (auth()->user()?->isSuperAdmin()) {
@@ -124,6 +138,7 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
     // Principal Settings (إعدادات الختم المدرسي والتوقيع اليدوي)
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('/', [SettingsController::class, 'index'])->name('index');
+        Route::put('/header', [SettingsController::class, 'updateHeader'])->name('header.update');
         Route::get('/stamp', [SettingsController::class, 'showStamp'])->name('stamp');
         Route::post('/stamp', [SettingsController::class, 'uploadStamp'])->name('stamp.upload');
         Route::delete('/stamp', [SettingsController::class, 'deleteStamp'])->name('stamp.delete');
@@ -155,6 +170,20 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::post('/waiting', [WaitingAssignmentController::class, 'store'])->name('waiting.store');
         Route::delete('/waiting/{waiting}', [WaitingAssignmentController::class, 'destroy'])->name('waiting.destroy');
     });
+
+    // Approval Cycle (معاملات الاعتماد: اعتماد أو إعادة أو إغلاق أو إحالة لإدارة التعليم)
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::get('/', [PrincipalApprovalController::class, 'index'])->name('index');
+        Route::post('/{schoolFormRecord}/approve', [PrincipalApprovalController::class, 'approve'])->name('approve');
+        Route::post('/{schoolFormRecord}/return', [PrincipalApprovalController::class, 'return'])->name('return');
+        Route::post('/{schoolFormRecord}/close', [PrincipalApprovalController::class, 'close'])->name('close');
+        Route::post('/{schoolFormRecord}/refer', [PrincipalApprovalController::class, 'refer'])->name('refer');
+        Route::post('/{schoolFormRecord}/archive', [PrincipalApprovalController::class, 'archive'])->name('records.archive');
+    });
+
+    // Archive and printing (الأرشيف والطباعة الرسمية)
+    Route::get('/archive', [PrincipalArchiveController::class, 'index'])->name('archive');
+    Route::get('/documents/{schoolFormRecord}/print', [PrincipalArchiveController::class, 'printDocument'])->name('documents.print');
 
     // School Ihsan Solidarity Platform (منصة إحسان المدرسية)
     Route::prefix('ihsan')->name('ihsan.')->group(function () {
@@ -307,11 +336,18 @@ Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('v
     Route::get('/dashboard', [VicePrincipalDashboardController::class, 'index'])->name('dashboard');
 
     // الجدول المدرسي وحصص الانتظار
-    Route::get('/timetable', fn () => $placeholder(
-        'الجدول المدرسي وحصص الانتظار',
-        'عرض جداول الفصول والمعلمين، تسجيل غياب أو تأخر المعلم، إسناد حصص الانتظار للمعلمين الفارغين، وطباعة كشف الانتظار اليومي.',
-        'table_chart',
-    ))->name('timetable');
+    Route::get('/timetable', [VicePrincipalTimetableController::class, 'index'])->name('timetable');
+
+    Route::prefix('timetable')->name('timetable.')->group(function () {
+        // غياب وتأخر المعلمين
+        Route::post('/absences', [VicePrincipalTimetableController::class, 'storeAbsence'])->name('absences.store');
+        Route::delete('/absences/{absence}', [VicePrincipalTimetableController::class, 'destroyAbsence'])->name('absences.destroy');
+
+        // حصص الانتظار: الاقتراحات والإسناد والإلغاء
+        Route::get('/waiting/suggestions', [VicePrincipalTimetableController::class, 'suggestions'])->name('waiting.suggestions');
+        Route::post('/waiting', [VicePrincipalTimetableController::class, 'storeWaiting'])->name('waiting.store');
+        Route::delete('/waiting/{waiting}', [VicePrincipalTimetableController::class, 'destroyWaiting'])->name('waiting.destroy');
+    });
 
     // التقويم الدراسي
     Route::get('/calendar', fn () => $placeholder(
@@ -321,11 +357,13 @@ Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('v
     ))->name('calendar');
 
     // معاملات الاعتماد
-    Route::get('/approvals', fn () => $placeholder(
-        'معاملات الاعتماد',
-        'متابعة حالة النماذج المرفوعة لاعتماد مدير المدرسة، وما أُعيد إليك بملاحظات للتعديل، وما تم اعتماده وأُرشف.',
-        'fact_check',
-    ))->name('approvals');
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::post('/{schoolFormRecord}/submit', [VicePrincipalApprovalController::class, 'submit'])->name('submit');
+        Route::post('/{schoolFormRecord}/archive', [VicePrincipalApprovalController::class, 'archive'])->name('records.archive');
+        Route::post('/{schoolFormRecord}/signature-links', [VicePrincipalApprovalController::class, 'storeLink'])->name('links.store');
+        Route::delete('/signature-links/{link}', [VicePrincipalApprovalController::class, 'revokeLink'])->name('links.destroy');
+    });
+    Route::get('/approvals', [VicePrincipalApprovalController::class, 'index'])->name('approvals');
 
     // المعلمون والطلاب
     Route::get('/staff', fn () => $placeholder(
@@ -342,69 +380,42 @@ Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('v
     ))->name('settings');
 
     // المحور ١: الشؤون التعليمية والاختبارات
-    Route::get('/educational/classroom-follow-up', fn () => $placeholder(
-        'المتابعة الصفية والمناوبة',
-        'سجل توزيع حصص الانتظار، المناوبة والإشراف اليومي، الزيارات الصفية وتبادل الزيارات، متابعة السجلات في منصة مدرستي، الاحتياج التدريبي، وترشيح اللجان.',
-        'co_present',
-    ))->name('educational.classroom-follow-up');
+    Route::get('/educational/classroom-follow-up', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'educational.classroom-follow-up')->name('educational.classroom-follow-up');
 
-    Route::get('/educational/exams-control', fn () => $placeholder(
-        'الاختبارات والكنترول',
-        'مهام لجان الاختبارات الفرعية، محضر فتح مظاريف الأسئلة، الغياب في الاختبارات، تسليم أوراق الإجابة، بيان الكنترول، تعديل درجة طالب، وتحديد المستوى.',
-        'analytics',
-    ))->name('educational.exams-control');
+    Route::get('/educational/exams-control', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'educational.exams-control')->name('educational.exams-control');
 
     // المحور ٢: الشؤون المدرسية والعُهد
-    Route::get('/school-affairs/attendance-discipline', fn () => $placeholder(
-        'الدوام والمساءلات الإدارية',
-        'سجل الدوام الرسمي للمنسوبين، التنبيه الخطي، المساءلة وطلب الإفادة، محضر الامتناع عن التوقيع، إشعار الاستدعاء، ومحضر تسليم المهام بين الوكلاء.',
-        'badge',
-    ))->name('school-affairs.attendance-discipline');
+    Route::get('/school-affairs/attendance-discipline', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'school-affairs.attendance-discipline')->name('school-affairs.attendance-discipline');
 
-    Route::get('/school-affairs/custody-facilities', fn () => $placeholder(
-        'العُهد والمبنى والمرافق',
-        'إقرار استلام وجرد العُهد والأجهزة والمفاتيح والكتب المدرسية، طلب الصيانة وفحص الجاهزية التشغيلية، والرفع لإدارة التعليم بعد استيفاء الإجراءات.',
-        'inventory_2',
-    ))->name('school-affairs.custody-facilities');
+    Route::get('/school-affairs/custody-facilities', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'school-affairs.custody-facilities')->name('school-affairs.custody-facilities');
 
     // المحور ٣: شؤون الطلاب والنشاط
-    Route::get('/student-affairs/behavior-attendance', fn () => $placeholder(
-        'السلوك والمواظبة والاستئذان',
-        'تنبيه وإشعار ولي الأمر، تحويل الطالب للموجه الطلابي أو لجنة التوجيه، إذن الانصراف أثناء الدوام، وحصر معلومات الطالب للتوجيه الطلابي.',
-        'gavel',
-    ))->name('student-affairs.behavior-attendance');
+    Route::get('/student-affairs/behavior-attendance', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'student-affairs.behavior-attendance')->name('student-affairs.behavior-attendance');
 
-    Route::get('/student-affairs/excellence-clubs', fn () => $placeholder(
-        'التميز والأندية والمسابقات',
-        'رصد الحالات الإيجابية والتميز الفوري، موافقات الرحلات والأنشطة، الأندية الطلابية وسجل الساعات التطوعية، وترشيح الموهوبين للمسابقات والأولمبياد.',
-        'celebration',
-    ))->name('student-affairs.excellence-clubs');
+    Route::get('/student-affairs/excellence-clubs', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'student-affairs.excellence-clubs')->name('student-affairs.excellence-clubs');
 
     // المحور ٤: الخطط والتعاميم والبرامج
-    Route::get('/plans/school-improvement', fn () => $placeholder(
-        'الخطط المدرسية والتحسين',
-        'متابعة الخطة التشغيلية وتوزيع المقررات، خطة تحسين الأداء والانضباط ونواتج التعلم والتقويم الذاتي، وخطة الأمن والسلامة والإخلاء والشراكة.',
-        'policy',
-    ))->name('plans.school-improvement');
+    Route::get('/plans/school-improvement', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'plans.school-improvement')->name('plans.school-improvement');
 
-    Route::get('/plans/circulars-programs', fn () => $placeholder(
-        'التعاميم والبرامج النوعية',
-        'إدارة التعاميم الداخلية والمنصات الوزارية (نور، مدرستي، فارس)، وتوثيق البرامج التشغيلية والنوعية وتقييم أثرها بعد ثلاثين يوماً.',
-        'campaign',
-    ))->name('plans.circulars-programs');
+    Route::get('/plans/circulars-programs', [VicePrincipalFormRecordController::class, 'page'])->defaults('pageKey', 'plans.circulars-programs')->name('plans.circulars-programs');
+
+    // الأرشيف والطباعة الرسمية
+    Route::get('/archive', [VicePrincipalArchiveController::class, 'index'])->name('archive');
+    Route::get('/documents/{schoolFormRecord}/print', [VicePrincipalArchiveController::class, 'printDocument'])->name('documents.print');
 
     // نموذج واحد بعينه (تفتحه اختصارات الصفحة الرئيسية)
-    Route::get('/forms/{formKey}', function (string $formKey) use ($placeholder) {
-        $key = SchoolFormKey::tryFrom($formKey);
+    Route::get('/forms/{formKey}', [VicePrincipalFormRecordController::class, 'form'])
+        ->where('formKey', '[a-z0-9_]+')->name('forms.show');
 
-        abort_unless($key, 404);
-
-        return $placeholder(
-            $key->label(),
-            'هذه الاستمارة تعمل داخل محرك النماذج الموحّد في المرحلة الثالثة من خطة لوحة الوكيل.',
-            'description',
-        );
-    })->where('formKey', '[a-z0-9_]+')->name('forms.show');
+    // واجهة سجلات النماذج (Axios JSON) المرتبطة بمدرسة الوكيل
+    Route::prefix('forms-api')->name('forms-api.')->group(function () {
+        Route::get('/people', [VicePrincipalFormRecordController::class, 'peopleOptions'])->name('people');
+        Route::get('/records', [VicePrincipalFormRecordController::class, 'index'])->name('records.index');
+        Route::post('/records', [VicePrincipalFormRecordController::class, 'store'])->name('records.store');
+        Route::get('/records/{schoolFormRecord}', [VicePrincipalFormRecordController::class, 'show'])->name('records.show');
+        Route::put('/records/{schoolFormRecord}', [VicePrincipalFormRecordController::class, 'update'])->name('records.update');
+        Route::delete('/records/{schoolFormRecord}', [VicePrincipalFormRecordController::class, 'destroy'])->name('records.destroy');
+    });
 });
 
 require __DIR__.'/auth.php';

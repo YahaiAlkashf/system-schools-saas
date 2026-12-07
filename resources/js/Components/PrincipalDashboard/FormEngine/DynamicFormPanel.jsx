@@ -25,6 +25,8 @@ export default function DynamicFormPanel({
   branding = null,
   onPrintPdf,
   onDownloadWord,
+  hideIssueButton = false,
+  topSlot = null,
 }) {
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const [editingSignature, setEditingSignature] = useState(false);
@@ -138,6 +140,8 @@ export default function DynamicFormPanel({
   };
 
   return (
+    <div className="space-y-3">
+      {topSlot}
     <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg flex flex-col max-h-[calc(100vh-11rem)] overflow-hidden">
       {/* Shared Autocomplete Datalists */}
       <datalist id="form-engine-staff-list">
@@ -677,6 +681,7 @@ export default function DynamicFormPanel({
             <span>{saving && savingMode === 'draft' ? 'جاري الحفظ...' : 'حفظ كمسودة'}</span>
           </button>
 
+          {!hideIssueButton && (
           <button
             type="button"
             disabled={saving}
@@ -686,6 +691,7 @@ export default function DynamicFormPanel({
             <span className="material-symbols-outlined text-[16px]">verified</span>
             <span>{saving && savingMode === 'issued' ? 'جاري الاعتماد...' : 'اعتماد وحفظ'}</span>
           </button>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -708,6 +714,7 @@ export default function DynamicFormPanel({
           </button>
         </div>
       </div>
+    </div>
     </div>
   );
 }
