@@ -2,13 +2,21 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\CurriculumStagePlan;
+use App\Enums\DutySlotType;
+use App\Enums\TimetableSeason;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Principal\AutoGenerateTimetableRequest;
+use App\Http\Requests\Principal\SaveBellScheduleRequest;
 use App\Http\Requests\Principal\SaveTimetableEntryRequest;
+use App\Models\DailyDutySchedule;
+use App\Models\SchoolBellSchedule;
 use App\Models\SchoolClassroom;
 use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Models\WaitingAssignment;
+use App\Services\TimetableAutoGeneratorService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -86,6 +94,63 @@ class TimetableController extends Controller
         return response()->json([
             'message' => 'تم تفريغ الحصة بنجاح.',
             'data' => self::buildPayload($request->user()->school_id),
+        ]);
+    }
+
+    public function saveBellSchedule(SaveBellScheduleRequest $request): JsonResponse
+    {
+        $schoolId = $request->user()->school_id;
+        $v = $request->validated();
+
+        $periods = SchoolBellSchedule::computePeriods(
+            $v['first_period_time'],
+            (int) $v['period_minutes'],
+            (int) $v['break_after_period'],
+            (int) $v['break_minutes'],
+            (int) $v['periods_per_day']
+        );
+
+        SchoolBellSchedule::updateOrCreate(
+            ['school_id' => $schoolId],
+            [
+                'season' => $v['season'],
+                'assembly_time' => $v['assembly_time'],
+                'first_period_time' => $v['first_period_time'],
+                'period_minutes' => (int) $v['period_minutes'],
+                'break_after_period' => (int) $v['break_after_period'],
+                'break_minutes' => (int) $v['break_minutes'],
+                'periods_per_day' => (int) $v['periods_per_day'],
+                'periods_json' => $periods,
+            ]
+        );
+
+        return response()->json([
+            'message' => 'تم حفظ أوقات الدوام الرسمي بنجاح.',
+            'data' => self::buildPayload($schoolId),
+        ]);
+    }
+
+    public function autoGenerate(
+        AutoGenerateTimetableRequest $request,
+        TimetableAutoGeneratorService $generator
+    ): JsonResponse {
+        $schoolId = $request->user()->school_id;
+        $v = $request->validated();
+        $plan = CurriculumStagePlan::from($v['stage_plan']);
+        $replaceExisting = (bool) ($v['replace_existing'] ?? false);
+
+        $summary = $generator->generate($schoolId, $plan, $replaceExisting);
+
+        if ($summary['classrooms_count'] === 0) {
+            return response()->json([
+                'message' => 'يرجى إضافة فصول دراسية (أو استيرادها من سجل الطلاب) قبل التوليد التلقائي للجدول.',
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => "تم توليد الجدول التلقائي بنجاح ({$summary['placed']} حصة موزعة على {$summary['classrooms_count']} فصل بدون تعارضات).",
+            'summary' => $summary,
+            'data' => self::buildPayload($schoolId),
         ]);
     }
 
@@ -177,12 +242,49 @@ class TimetableController extends Controller
             ])
             ->values();
 
+        $dailyDuties = DailyDutySchedule::query()
+            ->with('teacher:id,name')
+            ->where('school_id', $schoolId)
+            ->orderBy('day_of_week')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DailyDutySchedule $d) => [
+                'id' => $d->id,
+                'day_of_week' => $d->day_of_week,
+                'slot_type' => $d->slot_type->value,
+                'slot_label' => $d->slot_type->label(),
+                'teacher_user_id' => $d->teacher_user_id,
+                'teacher_name' => $d->teacher?->name ?? '',
+                'location' => $d->location ?? '',
+                'notes' => $d->notes ?? '',
+            ])
+            ->values();
+
         return [
             'classrooms' => $classrooms,
             'teachers' => $teachers,
             'entries' => $entries,
             'waitings' => $waitings,
             'waiting_date' => $targetDate,
+            'daily_duties' => $dailyDuties,
+            'duty_slots' => collect(DutySlotType::cases())->map(fn (DutySlotType $s) => [
+                'value' => $s->value,
+                'label' => $s->label(),
+                'default_location' => $s->defaultLocation(),
+            ])->values(),
+            'bell_schedule' => SchoolBellSchedule::forSchoolOrDefault($schoolId),
+            'season_presets' => collect(TimetableSeason::cases())->mapWithKeys(fn (TimetableSeason $s) => [
+                $s->value => [
+                    'label' => $s->label(),
+                    ...$s->preset(),
+                ],
+            ])->all(),
+            'stage_plans' => collect(CurriculumStagePlan::cases())->map(fn (CurriculumStagePlan $p) => [
+                'value' => $p->value,
+                'label' => $p->label(),
+                'periods_per_day' => $p->periodsPerDay(),
+                'subjects_count' => count($p->subjects()),
+            ])->values(),
         ];
     }
 }

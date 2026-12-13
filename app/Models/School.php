@@ -20,11 +20,17 @@ class School extends Model
         'name',
         'is_active',
         'is_trial',
+        'subscription_plan_id',
+        'ai_monthly_limit_override',
         'subscription_price',
         'subscription_starts_at',
         'subscription_ends_at',
         'subscription_notes',
         'stage',
+        'education_track',
+        'sector',
+        'brand_color',
+        'ministry_code',
         'city',
         'official_stamp_path',
         'calendar_region',
@@ -56,6 +62,11 @@ class School extends Model
         }
 
         return $this->subscription_ends_at->copy()->endOfDay()->isPast();
+    }
+
+    public function subscriptionPlan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
     }
 
     /**

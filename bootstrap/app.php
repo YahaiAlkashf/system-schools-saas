@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'principal' => \App\Http\Middleware\PrincipalMiddleware::class,
             'vice_principal' => \App\Http\Middleware\VicePrincipalMiddleware::class,
             'counselor' => \App\Http\Middleware\CounselorMiddleware::class,
+            'admin_staff' => \App\Http\Middleware\AdminStaffMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

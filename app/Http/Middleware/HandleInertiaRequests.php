@@ -38,6 +38,9 @@ class HandleInertiaRequests extends Middleware
         if ($user?->isCounselor()) {
             $user->loadMissing('counselor:id,user_id,specialty,assigned_grades');
         }
+        if ($user?->isAdminStaff()) {
+            $user->loadMissing('administrativeStaff:id,user_id,job_title,department');
+        }
         $school = $user?->school;
         $hasStamp = (bool) ($school?->official_stamp_path);
 
@@ -50,7 +53,7 @@ class HandleInertiaRequests extends Middleware
                     ->where('school_id', $user->school_id)
                     ->where('status', SchoolFormStatus::PENDING_APPROVAL->value)
                     ->count();
-            } elseif ($user->isVicePrincipal() || $user->isCounselor()) {
+            } elseif ($user->isVicePrincipal() || $user->isCounselor() || $user->isAdminStaff()) {
                 $returnedApprovalsCount = SchoolFormRecord::query()
                     ->where('school_id', $user->school_id)
                     ->where(function ($q) use ($user) {

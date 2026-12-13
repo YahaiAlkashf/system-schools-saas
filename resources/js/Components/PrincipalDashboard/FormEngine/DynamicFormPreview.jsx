@@ -44,11 +44,13 @@ export default function DynamicFormPreview({ schema, formState, approvalMeta = n
   const isVpSlot = (sig) =>
     sig.key === 'vp_sig' ||
     sig.key === 'counselor_sig' ||
+    sig.key === 'admin_sig' ||
     String(sig.role || '').includes('وكيل') ||
     String(sig.role || '').includes('الوكيل') ||
     String(sig.role || '').includes('الموجّه') ||
     String(sig.role || '').includes('الموجه') ||
-    String(sig.role || '').includes('المرشد');
+    String(sig.role || '').includes('المرشد') ||
+    String(sig.role || '').includes('المساعد الإداري');
 
   const isPrincipalSlot = (sig) =>
     Boolean(sig.defaultToPrincipal) ||

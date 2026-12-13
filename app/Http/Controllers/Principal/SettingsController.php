@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\EducationTrackType;
+use App\Enums\SchoolSector;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Principal\UpdateSchoolIdentityRequest;
 use App\Http\Requests\Principal\UpdateSignatureRequest;
 use App\Http\Requests\Principal\UpdateStampRequest;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +27,10 @@ class SettingsController extends Controller
                 'id' => $school->id,
                 'name' => $school->name,
                 'stage' => $school->stage,
+                'education_track' => $school->education_track ?? EducationTrackType::PUBLIC->value,
+                'sector' => $school->sector ?? SchoolSector::BOYS->value,
+                'brand_color' => $school->brand_color ?? '#1B5E4B',
+                'ministry_code' => $school->ministry_code ?? '',
                 'city' => $school->city,
                 'has_stamp' => (bool) $school->official_stamp_path,
                 'stamp_url' => $school->official_stamp_path
@@ -31,6 +38,15 @@ class SettingsController extends Controller
                     : null,
                 'stamp_data_uri' => $school->getOfficialStampDataUri(),
             ],
+            'educationTracks' => collect(EducationTrackType::cases())->map(fn (EducationTrackType $t) => [
+                'value' => $t->value,
+                'label' => $t->label(),
+            ])->values(),
+            'schoolSectors' => collect(SchoolSector::cases())->map(fn (SchoolSector $s) => [
+                'value' => $s->value,
+                'label' => $s->label(),
+                'default_color' => $s->defaultColor(),
+            ])->values(),
             'userSignature' => $user->signature_data,
         ]);
     }
@@ -111,6 +127,29 @@ class SettingsController extends Controller
         return response()->json([
             'message' => 'تم حذف التوقيع اليدوي.',
             'signature_data' => null,
+        ]);
+    }
+
+    public function updateIdentity(UpdateSchoolIdentityRequest $request): JsonResponse
+    {
+        $school = $request->user()->school;
+        $v = $request->validated();
+
+        $school->update([
+            'education_track' => $v['education_track'],
+            'sector' => $v['sector'],
+            'brand_color' => $v['brand_color'] ?? SchoolSector::from($v['sector'])->defaultColor(),
+            'ministry_code' => $v['ministry_code'] ?? null,
+        ]);
+
+        return response()->json([
+            'message' => 'تم تحديث هوية المدرسة ونوع التعليم والقطاع بنجاح.',
+            'school' => [
+                'education_track' => $school->education_track,
+                'sector' => $school->sector,
+                'brand_color' => $school->brand_color,
+                'ministry_code' => $school->ministry_code,
+            ],
         ]);
     }
 }

@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'evolution' => [
+        'url' => rtrim((string) env('EVOLUTION_API_URL', ''), '/'),
+        'api_key' => (string) env('EVOLUTION_API_KEY', ''),
+    ],
+
+    'gemini' => [
+        'api_key' => (string) env('GEMINI_API_KEY', ''),
+        'model' => (string) env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    ],
+
 ];

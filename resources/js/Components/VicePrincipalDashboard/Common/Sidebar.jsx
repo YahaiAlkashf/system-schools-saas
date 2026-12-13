@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
   AcademicCapIcon,
   ArrowRightOnRectangleIcon,
+  BeakerIcon,
   BuildingOffice2Icon,
   CalendarDaysIcon,
   ChevronDownIcon,
@@ -157,6 +158,11 @@ export default function Sidebar() {
           <Link href="/vice-principal/timetable" className={directLinkClass(url.startsWith('/vice-principal/timetable'))}>
             <TableCellsIcon className="w-4 h-4 shrink-0" />
             <span>الجدول وحصص الانتظار</span>
+          </Link>
+
+          <Link href="/vice-principal/labs-resources" className={directLinkClass(url.startsWith('/vice-principal/labs-resources'))}>
+            <BeakerIcon className="w-4 h-4 shrink-0" />
+            <span>المعامل ومصادر التعلم</span>
           </Link>
 
           <Link href="/vice-principal/calendar" className={directLinkClass(url.startsWith('/vice-principal/calendar'))}>

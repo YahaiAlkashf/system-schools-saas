@@ -10,7 +10,8 @@ class SaveCalendarEventRequest extends FormRequest
     {
         return ($this->user()?->isPrincipal()
             || $this->user()?->isVicePrincipal()
-            || $this->user()?->isCounselor())
+            || $this->user()?->isCounselor()
+            || $this->user()?->isAdminStaff())
             && $this->user()?->school_id !== null;
     }
 

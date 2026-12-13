@@ -17,8 +17,13 @@ import { hydrateFormStateFromRecord } from '../FormEngine/formHelpers';
 import { downloadFormAsWord } from '../FormEngine/exportFormWord';
 import { ALL_VP_SCHEMAS } from '../../VicePrincipalDashboard/Forms/vpOperationalSchemas';
 import { ALL_COUNSELOR_SCHEMAS } from '../../CounselorDashboard/Forms/counselorSchemas';
+import { ALL_ADMIN_STAFF_SCHEMAS } from '../../AdminStaffDashboard/Forms/adminStaffSchemas';
 
-const ALL_APPROVABLE_SCHEMAS = [...ALL_VP_SCHEMAS, ...ALL_COUNSELOR_SCHEMAS];
+const ALL_APPROVABLE_SCHEMAS = [
+  ...ALL_VP_SCHEMAS,
+  ...ALL_COUNSELOR_SCHEMAS,
+  ...ALL_ADMIN_STAFF_SCHEMAS,
+];
 
 const STATUS_BADGE = {
   pending_approval: 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#1D4ED8] dark:text-[#93C5FD]',

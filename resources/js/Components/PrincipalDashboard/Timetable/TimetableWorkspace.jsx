@@ -5,6 +5,8 @@ import {
   CalendarDaysIcon,
   ClockIcon,
   PlusIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
   Squares2X2Icon,
   TrashIcon,
   UserGroupIcon,
@@ -14,6 +16,8 @@ import ClassroomTimetableTab from './ClassroomTimetableTab';
 import TeacherTimetableTab from './TeacherTimetableTab';
 import MasterTimetableTab from './MasterTimetableTab';
 import WaitingSubstitutionTab from './WaitingSubstitutionTab';
+import BellAndGeneratorTab from './BellAndGeneratorTab';
+import DailyDutyTab from './DailyDutyTab';
 import EditSlotModal from './EditSlotModal';
 
 const TABS = [
@@ -21,6 +25,8 @@ const TABS = [
   { id: 'teacher', label: 'جدول المعلم والنصاب', icon: UserGroupIcon },
   { id: 'master', label: 'الجدول المدرسي العام', icon: Squares2X2Icon },
   { id: 'waiting', label: 'توزيع حصص الانتظار', icon: ClockIcon },
+  { id: 'duty', label: 'المناوبة والإشراف اليومي', icon: ShieldCheckIcon },
+  { id: 'bell_generator', label: 'أوقات الدوام والتوليد التلقائي', icon: SparklesIcon },
 ];
 
 export default function TimetableWorkspace({ initialData, schoolName }) {
@@ -309,6 +315,29 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
           schoolName={schoolName}
           onDateChange={handleWaitingDateChange}
           onDataUpdated={applyPayload}
+        />
+      )}
+
+      {activeTab === 'duty' && (
+        <DailyDutyTab
+          teachers={data.teachers}
+          dailyDuties={data.daily_duties}
+          dutySlots={data.duty_slots}
+          schoolName={schoolName}
+          apiBase="/principal/timetable"
+          onDataUpdated={applyPayload}
+          onNotify={showToast}
+        />
+      )}
+
+      {activeTab === 'bell_generator' && (
+        <BellAndGeneratorTab
+          bellSchedule={data.bell_schedule}
+          seasonPresets={data.season_presets}
+          stagePlans={data.stage_plans}
+          classroomsCount={data.classrooms?.length || 0}
+          onDataUpdated={applyPayload}
+          onNotify={showToast}
         />
       )}
 

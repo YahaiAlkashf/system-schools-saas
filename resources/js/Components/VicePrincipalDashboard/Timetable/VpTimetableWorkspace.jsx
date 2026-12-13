@@ -3,6 +3,7 @@ import axios from 'axios';
 import {
   CalendarDaysIcon,
   ClockIcon,
+  ShieldCheckIcon,
   Squares2X2Icon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline';
@@ -10,9 +11,11 @@ import ClassroomTimetableTab from '../../PrincipalDashboard/Timetable/ClassroomT
 import TeacherTimetableTab from '../../PrincipalDashboard/Timetable/TeacherTimetableTab';
 import MasterTimetableTab from '../../PrincipalDashboard/Timetable/MasterTimetableTab';
 import WaitingSubstitutionTab from '../../PrincipalDashboard/Timetable/WaitingSubstitutionTab';
+import DailyDutyTab from '../../PrincipalDashboard/Timetable/DailyDutyTab';
 
 const TABS = [
   { id: 'waiting', label: 'توزيع حصص الانتظار الذكي', icon: ClockIcon },
+  { id: 'duty', label: 'المناوبة والإشراف اليومي', icon: ShieldCheckIcon },
   { id: 'classroom', label: 'جدول الفصل', icon: CalendarDaysIcon },
   { id: 'teacher', label: 'جدول المعلم والنصاب', icon: UserGroupIcon },
   { id: 'master', label: 'الجدول المدرسي العام', icon: Squares2X2Icon },
@@ -83,6 +86,17 @@ export default function VpTimetableWorkspace({ initialData, schoolName }) {
           onDateChange={handleWaitingDateChange}
           onDataUpdated={setData}
           apiBase="/vice-principal/timetable"
+        />
+      )}
+
+      {activeTab === 'duty' && (
+        <DailyDutyTab
+          teachers={data.teachers}
+          dailyDuties={data.daily_duties}
+          dutySlots={data.duty_slots}
+          schoolName={schoolName}
+          apiBase="/vice-principal/timetable"
+          onDataUpdated={setData}
         />
       )}
 

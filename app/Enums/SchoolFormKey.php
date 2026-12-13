@@ -115,6 +115,19 @@ enum SchoolFormKey: string
     case CN_04_GUIDANCE_PROGRAMS_PLAN = 'cn_04_guidance_programs_plan';
     case CN_05_GUIDANCE_TERM_REPORT = 'cn_05_guidance_term_report';
 
+    // نماذج المساعد الإداري / السكرتير (حقيبة المساعد الإداري)
+    case AS_01_STAFF_PERMISSION = 'as_01_staff_permission';
+    case AS_02_LEAVE_REQUEST = 'as_02_leave_request';
+    case AS_03_MONTHLY_ABSENCE_REPORT = 'as_03_monthly_absence_report';
+    case AS_04_EXTRA_TASKS_ASSIGNMENT = 'as_04_extra_tasks_assignment';
+    case AS_05_STUDENT_ADMISSION = 'as_05_student_admission';
+    case AS_06_DROPOUT_STUDENTS_LOG = 'as_06_dropout_students_log';
+    case AS_07_STUDENT_FILE_HANDOVER = 'as_07_student_file_handover';
+    case AS_08_ELECTRONIC_CORRESPONDENCE = 'as_08_electronic_correspondence';
+    case AS_09_CIRCULARS_DISTRIBUTION_LOG = 'as_09_circulars_distribution_log';
+    case AS_10_CIRCULAR_ACKNOWLEDGEMENT = 'as_10_circular_acknowledgement';
+    case AS_11_INTERNAL_DECISIONS_ARCHIVE = 'as_11_internal_decisions_archive';
+
     public function code(): string
     {
         return match ($this) {
@@ -195,6 +208,17 @@ enum SchoolFormKey: string
             self::CN_03_PARENT_MEETING_SUMMONS => 'CN-03',
             self::CN_04_GUIDANCE_PROGRAMS_PLAN => 'CN-04',
             self::CN_05_GUIDANCE_TERM_REPORT => 'CN-05',
+            self::AS_01_STAFF_PERMISSION => 'AS-01',
+            self::AS_02_LEAVE_REQUEST => 'AS-02',
+            self::AS_03_MONTHLY_ABSENCE_REPORT => 'AS-03',
+            self::AS_04_EXTRA_TASKS_ASSIGNMENT => 'AS-04',
+            self::AS_05_STUDENT_ADMISSION => 'AS-05',
+            self::AS_06_DROPOUT_STUDENTS_LOG => 'AS-06',
+            self::AS_07_STUDENT_FILE_HANDOVER => 'AS-07',
+            self::AS_08_ELECTRONIC_CORRESPONDENCE => 'AS-08',
+            self::AS_09_CIRCULARS_DISTRIBUTION_LOG => 'AS-09',
+            self::AS_10_CIRCULAR_ACKNOWLEDGEMENT => 'AS-10',
+            self::AS_11_INTERNAL_DECISIONS_ARCHIVE => 'AS-11',
         };
     }
 
@@ -235,7 +259,15 @@ enum SchoolFormKey: string
             self::VP_17_REFUSAL_TO_SIGN,
             self::VP_18_ADMIN_SUMMONS,
             self::VP_19_VP_HANDOVER,
-            self::VP_22_EDUCATION_DEPT_REFERRAL => SchoolFormDepartment::HUMAN_RESOURCES,
+            self::VP_22_EDUCATION_DEPT_REFERRAL,
+            self::AS_01_STAFF_PERMISSION,
+            self::AS_02_LEAVE_REQUEST,
+            self::AS_03_MONTHLY_ABSENCE_REPORT,
+            self::AS_04_EXTRA_TASKS_ASSIGNMENT,
+            self::AS_08_ELECTRONIC_CORRESPONDENCE,
+            self::AS_09_CIRCULARS_DISTRIBUTION_LOG,
+            self::AS_10_CIRCULAR_ACKNOWLEDGEMENT,
+            self::AS_11_INTERNAL_DECISIONS_ARCHIVE => SchoolFormDepartment::HUMAN_RESOURCES,
 
             self::FORM_18_SCHOOL_FUND_BUDGET,
             self::FORM_22_CUSTODY_HANDOVER,
@@ -275,7 +307,10 @@ enum SchoolFormKey: string
             self::CN_02_BEHAVIOR_MODIFICATION_PLAN,
             self::CN_03_PARENT_MEETING_SUMMONS,
             self::CN_04_GUIDANCE_PROGRAMS_PLAN,
-            self::CN_05_GUIDANCE_TERM_REPORT => SchoolFormDepartment::STUDENT_AFFAIRS,
+            self::CN_05_GUIDANCE_TERM_REPORT,
+            self::AS_05_STUDENT_ADMISSION,
+            self::AS_06_DROPOUT_STUDENTS_LOG,
+            self::AS_07_STUDENT_FILE_HANDOVER => SchoolFormDepartment::STUDENT_AFFAIRS,
 
             self::FORM_16_COUNCIL_MEETING_MINUTES,
             self::FORM_17_SELF_EVALUATION_INDICATORS,
@@ -326,7 +361,15 @@ enum SchoolFormKey: string
             self::VP_17_REFUSAL_TO_SIGN,
             self::VP_18_ADMIN_SUMMONS,
             self::VP_19_VP_HANDOVER,
-            self::VP_22_EDUCATION_DEPT_REFERRAL => 'staff-affairs',
+            self::VP_22_EDUCATION_DEPT_REFERRAL,
+            self::AS_01_STAFF_PERMISSION,
+            self::AS_02_LEAVE_REQUEST,
+            self::AS_03_MONTHLY_ABSENCE_REPORT,
+            self::AS_04_EXTRA_TASKS_ASSIGNMENT,
+            self::AS_08_ELECTRONIC_CORRESPONDENCE,
+            self::AS_09_CIRCULARS_DISTRIBUTION_LOG,
+            self::AS_10_CIRCULAR_ACKNOWLEDGEMENT,
+            self::AS_11_INTERNAL_DECISIONS_ARCHIVE => 'staff-affairs',
 
             self::FORM_18_SCHOOL_FUND_BUDGET,
             self::FORM_22_CUSTODY_HANDOVER,
@@ -362,7 +405,10 @@ enum SchoolFormKey: string
             self::CN_02_BEHAVIOR_MODIFICATION_PLAN,
             self::CN_03_PARENT_MEETING_SUMMONS,
             self::CN_04_GUIDANCE_PROGRAMS_PLAN,
-            self::CN_05_GUIDANCE_TERM_REPORT => 'guidance-care',
+            self::CN_05_GUIDANCE_TERM_REPORT,
+            self::AS_05_STUDENT_ADMISSION,
+            self::AS_06_DROPOUT_STUDENTS_LOG,
+            self::AS_07_STUDENT_FILE_HANDOVER => 'guidance-care',
 
             self::FORM_06_ACTIVITY_PLAN_EVAL,
             self::FORM_29_EXTRACURRICULAR_TRIPS,
@@ -476,6 +522,17 @@ enum SchoolFormKey: string
             self::CN_03_PARENT_MEETING_SUMMONS => 'إشعار واستدعاء ولي أمر لمقابلة الموجّه الطلابي',
             self::CN_04_GUIDANCE_PROGRAMS_PLAN => 'خطة برامج التوجيه الطلابي والأسابيع التوعوية',
             self::CN_05_GUIDANCE_TERM_REPORT => 'التقرير الفصلي والختامي لإنجازات التوجيه الطلابي',
+            self::AS_01_STAFF_PERMISSION => 'استمارة استئذان موظف / معلم أثناء الدوام الرسمي',
+            self::AS_02_LEAVE_REQUEST => 'نموذج طلب إجازة اضطرارية / مرضية لمنسوب',
+            self::AS_03_MONTHLY_ABSENCE_REPORT => 'استمارة حصر الغياب والتأخر الشهري للمنسوبين',
+            self::AS_04_EXTRA_TASKS_ASSIGNMENT => 'استمارة تكليف بمهام إضافية داخل المدرسة',
+            self::AS_05_STUDENT_ADMISSION => 'استمارة تسجيل وقبول طالب جديد / منقول',
+            self::AS_06_DROPOUT_STUDENTS_LOG => 'استمارة حصر ومتابعة الطلاب المنقطعين',
+            self::AS_07_STUDENT_FILE_HANDOVER => 'نموذج تسليم واستلام ملف طالب رسمي',
+            self::AS_08_ELECTRONIC_CORRESPONDENCE => 'سجل حصر المراسلات الإلكترونية والمنصات الوزارية',
+            self::AS_09_CIRCULARS_DISTRIBUTION_LOG => 'سجل قيد وتوزيع التعاميم الوزارية والداخلية',
+            self::AS_10_CIRCULAR_ACKNOWLEDGEMENT => 'نموذج توقيع المنسوبين بالعلم والاطلاع على التعميم',
+            self::AS_11_INTERNAL_DECISIONS_ARCHIVE => 'أرشيف القرارات الإدارية الداخلية وتوزيع اللجان',
         };
     }
 }

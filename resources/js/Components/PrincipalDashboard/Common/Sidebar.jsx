@@ -10,6 +10,9 @@ const STAFF_LINKS = [
 ];
 
 const PLANNING_GOVERNANCE_LINKS = [
+  { href: '/principal/excellence', label: 'التميز المؤسسي والتقويم الذاتي', icon: 'workspace_premium' },
+  { href: '/principal/platforms-hub', label: 'المنصات الرسمية ومختبر 2030', icon: 'public' },
+  { href: '/principal/meetings-room', label: 'غرفة الاجتماعات الافتراضية', icon: 'video_call' },
   { href: '/principal/planning-governance/operational-plan', label: 'الخطة التشغيلية', icon: 'event_available' },
   { href: '/principal/planning-governance/councils-committees', label: 'المجالس واللجان', icon: 'diversity_3' },
   { href: '/principal/planning-governance/circulars-regulations', label: 'التعاميم واللوائح', icon: 'gavel' },
@@ -17,25 +20,33 @@ const PLANNING_GOVERNANCE_LINKS = [
 ];
 
 const TEACHING_LEARNING_LINKS = [
+  { href: '/principal/smart-exams', label: 'الاختبارات والتصحيح الذكي', icon: 'quiz' },
+  { href: '/principal/curriculum-portal', label: 'بوابة المناهج والخطط الفصلية', icon: 'menu_book' },
   { href: '/principal/teaching-learning/timetable-waiting', label: 'الجدول وحصص الانتظار', icon: 'calendar_month' },
   { href: '/principal/teaching-learning/curriculum-resources', label: 'الخطط والمناهج والمصادر', icon: 'science' },
   { href: '/principal/teaching-learning/achievement-exams', label: 'الاختبارات والتحصيل والعلاجية', icon: 'analytics' },
 ];
 
 const HUMAN_RESOURCES_LINKS = [
+  { href: '/principal/hr-payroll', label: 'الموارد البشرية والمسيرات المالية', icon: 'request_quote' },
+  { href: '/principal/training-hall', label: 'قاعة التدريب الإلكتروني', icon: 'cast_for_education' },
   { href: '/principal/human-resources/performance-visits', label: 'الأداء والزيارات الصفية', icon: 'co_present' },
   { href: '/principal/human-resources/training-plc', label: 'التدريب ومجتمعات التعلم', icon: 'groups_2' },
   { href: '/principal/human-resources/staff-affairs', label: 'التشكيلات وشؤون الموظفين', icon: 'badge' },
 ];
 
 const FINANCE_FACILITIES_LINKS = [
-  { href: '/principal/finance-facilities/budget-custody', label: 'الميزانية والعهد', icon: 'account_balance_wallet' },
+  { href: '/principal/finance/operations', label: 'الميزانية والعمليات المالية', icon: 'payments' },
+  { href: '/principal/finance/assets', label: 'جرد الأصول والعُهد (QR)', icon: 'qr_code_2' },
+  { href: '/principal/finance-facilities/budget-custody', label: 'نماذج الميزانية والعهد', icon: 'account_balance_wallet' },
   { href: '/principal/finance-facilities/building-maintenance', label: 'الصيانة وجاهزية المبنى', icon: 'build' },
   { href: '/principal/finance-facilities/safety-emergency', label: 'الأمن والسلامة والطوارئ', icon: 'fire_extinguisher' },
   { href: '/principal/finance-facilities/canteen', label: 'المقصف المدرسي', icon: 'storefront' },
 ];
 
 const STUDENT_AFFAIRS_LINKS = [
+  { href: '/principal/student-care', label: 'التطوع 40س والعيادة والدمج IEP', icon: 'volunteer_activism' },
+  { href: '/principal/radio', label: 'الإذاعة المدرسية الذكية', icon: 'campaign' },
   { href: '/principal/student-affairs/behavior-attendance', label: 'السلوك والمواظبة والانضباط', icon: 'gavel' },
   { href: '/principal/student-affairs/guidance-care', label: 'التوجيه والرعاية الصحية', icon: 'medical_services' },
   { href: '/principal/student-affairs/activities', label: 'الأنشطة غير الصفية', icon: 'celebration' },
@@ -50,11 +61,11 @@ export default function Sidebar() {
   const schoolMeta = [user?.school?.stage, user?.school?.city].filter(Boolean).join(' - ') || 'الإدارة المدرسية';
 
   const isStaffSection = url.startsWith('/principal/staff');
-  const isPlanningSection = url.startsWith('/principal/planning-governance');
-  const isTeachingSection = url.startsWith('/principal/teaching-learning');
-  const isHrSection = url.startsWith('/principal/human-resources');
-  const isFinanceSection = url.startsWith('/principal/finance-facilities');
-  const isStudentAffairsSection = url.startsWith('/principal/student-affairs');
+  const isPlanningSection = url.startsWith('/principal/planning-governance') || url.startsWith('/principal/excellence') || url.startsWith('/principal/meetings-room') || url.startsWith('/principal/platforms-hub');
+  const isTeachingSection = url.startsWith('/principal/teaching-learning') || url.startsWith('/principal/curriculum-portal') || url.startsWith('/principal/smart-exams');
+  const isHrSection = url.startsWith('/principal/human-resources') || url.startsWith('/principal/training-hall') || url.startsWith('/principal/hr-payroll');
+  const isFinanceSection = url.startsWith('/principal/finance-facilities') || url.startsWith('/principal/finance/');
+  const isStudentAffairsSection = url.startsWith('/principal/student-affairs') || url.startsWith('/principal/radio') || url.startsWith('/principal/student-care');
   const [staffOpen, setStaffOpen] = useState(isStaffSection);
   const [planningOpen, setPlanningOpen] = useState(isPlanningSection);
   const [teachingOpen, setTeachingOpen] = useState(isTeachingSection);
@@ -121,6 +132,18 @@ export default function Sidebar() {
           </Link>
 
           <Link
+            href="/principal/labs-resources"
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
+              url.startsWith('/principal/labs-resources')
+                ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
+                : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">science</span>
+            <span>المعامل ومصادر التعلم</span>
+          </Link>
+
+          <Link
             href="/principal/approvals"
             className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
               url.startsWith('/principal/approvals')
@@ -149,6 +172,30 @@ export default function Sidebar() {
           >
             <span className="material-symbols-outlined text-[18px]">volunteer_activism</span>
             <span>منصة إحسان المدرسية</span>
+          </Link>
+
+          <Link
+            href="/principal/whatsapp"
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
+              url.startsWith('/principal/whatsapp')
+                ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
+                : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+            <span>واتساب المدرسة (QR)</span>
+          </Link>
+
+          <Link
+            href="/principal/ai-assistant"
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
+              url.startsWith('/principal/ai-assistant')
+                ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
+                : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+            <span>مساعد الذكاء الاصطناعي</span>
           </Link>
 
           {/* School Staff Group */}
