@@ -8,8 +8,9 @@ import AddSchoolModal from '../../Components/SuperAdminDashboard/Schools/AddScho
 import EditSchoolModal from '../../Components/SuperAdminDashboard/Schools/EditSchoolModal';
 import DeleteSchoolModal from '../../Components/SuperAdminDashboard/Schools/DeleteSchoolModal';
 import SchoolDetailsModal from '../../Components/SuperAdminDashboard/Schools/SchoolDetailsModal';
+import SchoolWizardModal from '../../Components/SuperAdminDashboard/Schools/SchoolWizardModal';
 
-export default function Schools({ initialSchools }) {
+export default function Schools({ initialSchools, educationTypes = [], activePlans = [] }) {
   const [schools, setSchools] = useState(initialSchools?.data || []);
   const [pagination, setPagination] = useState({
     current_page: initialSchools?.current_page || 1,
@@ -21,21 +22,24 @@ export default function Schools({ initialSchools }) {
   });
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [educationTypeFilter, setEducationTypeFilter] = useState('all');
   const [notification, setNotification] = useState(null);
 
   // Modals state
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [editingSchool, setEditingSchool] = useState(null);
   const [deletingSchool, setDeletingSchool] = useState(null);
   const [detailsSchool, setDetailsSchool] = useState(null);
 
-  const fetchSchools = useCallback(async (page = 1, searchQuery = search) => {
+  const fetchSchools = useCallback(async (page = 1, searchQuery = search, eduType = educationTypeFilter) => {
     try {
       setLoading(true);
       const res = await axios.get('/super-admin/schools', {
         params: {
           page,
           search: searchQuery,
+          education_type: eduType,
           per_page: 6,
         },
       });
@@ -55,16 +59,16 @@ export default function Schools({ initialSchools }) {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, educationTypeFilter]);
 
   // Debounced search
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchSchools(1, search);
+      fetchSchools(1, search, educationTypeFilter);
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [search, fetchSchools]);
+  }, [search, educationTypeFilter, fetchSchools]);
 
   const showNotification = (msg, type = 'success') => {
     setNotification({ msg, type });
@@ -102,11 +106,25 @@ export default function Schools({ initialSchools }) {
           </div>
         )}
 
-        {/* 1. Page Header (Breadcrumb, Title, Excel Export, Add Button) */}
-        <SchoolsHeader onOpenAddModal={() => setIsAddOpen(true)} />
+        {/* 1. Page Header (Breadcrumb, Title, Excel Export, Add Button -> 4-Step Wizard) */}
+        <SchoolsHeader onOpenAddModal={() => setIsWizardOpen(true)} />
 
-        {/* 2. Search Bar */}
-        <SchoolsSearchBar value={search} onChange={setSearch} />
+        {/* 2. Search Bar + Education Type Filter */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-[240px]">
+            <SchoolsSearchBar value={search} onChange={setSearch} />
+          </div>
+          <select
+            value={educationTypeFilter}
+            onChange={(e) => setEducationTypeFilter(e.target.value)}
+            className="rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] bg-white dark:bg-[#1C2024] px-4 py-2.5 text-xs font-bold"
+          >
+            <option value="all">جميع أنواع التعليم</option>
+            <option value="government">حكومي</option>
+            <option value="private">أهلي</option>
+            <option value="international">عالمي</option>
+          </select>
+        </div>
 
         {/* 3. Schools Ledger Table */}
         <SchoolsTable
@@ -147,6 +165,17 @@ export default function Schools({ initialSchools }) {
           onSuccess={(msg) => {
             showNotification(msg);
             fetchSchools(pagination.current_page);
+          }}
+        />
+
+        <SchoolWizardModal
+          isOpen={isWizardOpen}
+          onClose={() => setIsWizardOpen(false)}
+          educationTypes={educationTypes}
+          activePlans={activePlans}
+          onSuccess={(msg) => {
+            showNotification(msg);
+            fetchSchools(1);
           }}
         />
 

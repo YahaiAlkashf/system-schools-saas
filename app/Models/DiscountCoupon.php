@@ -11,6 +11,7 @@ class DiscountCoupon extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'subscription_plan_id',
         'code',
         'discount_type',
         'discount_value',
@@ -29,12 +30,20 @@ class DiscountCoupon extends Model
         'is_active' => 'boolean',
     ];
 
-    public function calculateDiscount(float $subtotal): float
+    public function plan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    public function calculateDiscount(float $subtotal, ?int $planId = null): float
     {
         if (! $this->is_active || $this->used_count >= $this->max_uses) {
             return 0.0;
         }
         if ($this->expires_at && $this->expires_at->endOfDay()->isPast()) {
+            return 0.0;
+        }
+        if ($this->subscription_plan_id !== null && $planId !== null && (int) $this->subscription_plan_id !== $planId) {
             return 0.0;
         }
 

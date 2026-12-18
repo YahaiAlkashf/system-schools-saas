@@ -27,19 +27,22 @@ class WhatsAppHubTest extends TestCase
         return [$school, $principal];
     }
 
-    public function test_principal_can_connect_evolution_api_qr_and_send_messages(): void
+    public function test_principal_can_connect_gowa_qr_and_send_messages(): void
     {
         config([
-            'services.evolution.url' => 'http://localhost:8080',
-            'services.evolution.api_key' => 'test-key',
+            'services.gowa.url' => 'http://localhost:3000',
+            'services.gowa.username' => 'admin',
+            'services.gowa.password' => 'saad-gowa-secret',
         ]);
 
         Http::fake([
-            'http://localhost:8080/instance/create' => Http::response(['instance' => ['instanceName' => 'school_1']], 201),
-            'http://localhost:8080/instance/connect/*' => Http::response(['base64' => 'data:image/png;base64,FAKEQR'], 200),
-            'http://localhost:8080/instance/connectionState/*' => Http::response(['instance' => ['state' => 'open']], 200),
-            'http://localhost:8080/message/sendText/*' => Http::response(['key' => ['id' => 'WA-MSG-123']], 201),
-            'http://localhost:8080/instance/logout/*' => Http::response(['status' => 'SUCCESS'], 200),
+            'http://localhost:3000/devices' => Http::sequence()
+                ->push(['results' => [['id' => 'school_1', 'state' => 'logged_in', 'jid' => '966550000001@s.whatsapp.net']]], 200),
+            'http://localhost:3000/devices/*' => Http::response(['code' => 'SUCCESS'], 200),
+            'http://localhost:3000/app/login' => Http::response(['results' => ['base64' => 'data:image/png;base64,FAKEGOWAQR']], 200),
+            'http://localhost:3000/app/devices' => Http::response(['results' => [['device' => 'school_1', 'jid' => '966550000001@s.whatsapp.net']]], 200),
+            'http://localhost:3000/send/message' => Http::response(['results' => ['message_id' => 'GOWA-MSG-123']], 200),
+            'http://localhost:3000/app/logout' => Http::response(['code' => 'SUCCESS'], 200),
         ]);
 
         [, $principal] = $this->createPrincipalWithSchool();
@@ -50,13 +53,14 @@ class WhatsAppHubTest extends TestCase
         $this->actingAs($principal)
             ->postJson('/principal/whatsapp/connect')
             ->assertOk()
-            ->assertJsonPath('qr_image', 'data:image/png;base64,FAKEQR');
+            ->assertJsonPath('qr_image', 'data:image/png;base64,FAKEGOWAQR');
 
         // 2. Refresh status -> connected
         $this->actingAs($principal)
             ->getJson('/principal/whatsapp/status')
             ->assertOk()
-            ->assertJsonPath('status', WhatsAppConnectionStatus::CONNECTED->value);
+            ->assertJsonPath('status', WhatsAppConnectionStatus::CONNECTED->value)
+            ->assertJsonPath('phone_number', '966550000001');
 
         // 3. Send WhatsApp message -> normalizes 0551234567 to 966551234567
         $this->actingAs($principal)
@@ -76,7 +80,7 @@ class WhatsAppHubTest extends TestCase
 
     public function test_external_form_sign_and_self_update_portals_work_end_to_end(): void
     {
-        config(['services.evolution.url' => '', 'services.evolution.api_key' => '']);
+        config(['services.gowa.url' => '', 'services.gowa.username' => '', 'services.gowa.password' => '']);
 
         [$school, $principal] = $this->createPrincipalWithSchool();
 

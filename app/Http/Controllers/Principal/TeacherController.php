@@ -110,6 +110,7 @@ class TeacherController extends Controller
                 'school_id' => $schoolId,
                 'name' => $validated['name'],
                 'email' => $validated['email'],
+                'national_id' => isset($validated['national_id']) && trim((string) $validated['national_id']) !== '' ? trim((string) $validated['national_id']) : null,
                 'phone' => $validated['phone'] ?? null,
                 'password' => Hash::make($validated['password']),
                 'role' => UserRole::TEACHER,

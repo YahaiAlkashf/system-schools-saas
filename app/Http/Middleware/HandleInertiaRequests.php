@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Enums\SchoolFormStatus;
 use App\Models\SchoolFormRecord;
+use App\Services\ToolkitPermissionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -65,10 +67,22 @@ class HandleInertiaRequests extends Middleware
             }
         }
 
+        $accessibleToolkits = [];
+        if ($user && Schema::hasTable('school_toolkit_settings')) {
+            $accessibleToolkits = app(ToolkitPermissionService::class)->accessibleKeysForUser($user);
+        }
+
+        $unreadSuperAdminNotifications = 0;
+        if ($user && $user->isSuperAdmin() && Schema::hasTable('notifications')) {
+            $unreadSuperAdminNotifications = $user->unreadNotifications()->count();
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
                 'user' => $user,
+                'accessibleToolkits' => $accessibleToolkits,
+                'unreadNotificationsCount' => $unreadSuperAdminNotifications,
                 'branding' => $user ? [
                     'has_stamp' => $hasStamp,
                     'stamp_url' => $hasStamp && $user->isPrincipal()

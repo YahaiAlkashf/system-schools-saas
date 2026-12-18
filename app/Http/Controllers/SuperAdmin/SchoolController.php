@@ -2,17 +2,25 @@
 
 namespace App\Http\Controllers\SuperAdmin;
 
+use App\Enums\EducationType;
+use App\Enums\SchoolToolkitKey;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SuperAdmin\PreviewSchoolContractRequest;
 use App\Http\Requests\SuperAdmin\StoreSchoolRequest;
+use App\Http\Requests\SuperAdmin\StoreSchoolWizardRequest;
 use App\Http\Requests\SuperAdmin\UpdateSchoolRequest;
 use App\Models\School;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\ContractTemplateService;
+use App\Services\PlanPricingCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -54,6 +62,13 @@ class SchoolController extends Controller
             $query->where('is_active', $isActive);
         }
 
+        // Filter by education_type (government/private/international)
+        if ($eduType = $request->input('education_type')) {
+            if ($eduType !== 'all' && EducationType::tryFrom($eduType)) {
+                $query->where('education_type', $eduType);
+            }
+        }
+
         $perPage = $request->input('per_page', 6);
         $paginator = $query->latest()->paginate($perPage)->withQueryString();
 
@@ -66,6 +81,9 @@ class SchoolController extends Controller
                 'name' => $school->name,
                 'initial' => mb_substr($school->name, 0, 1, 'UTF-8'),
                 'stage' => $school->stage ?? 'مجمع كامل',
+                'education_type' => $school->education_type?->value ?? (string) $school->education_type,
+                'education_type_label' => $school->educationTypeLabel(),
+                'pending_payment_activation' => (bool) $school->pending_payment_activation,
                 'city' => $school->city ?? 'الرياض',
                 'is_active' => (bool) $school->is_active,
                 'is_trial' => (bool) $school->is_trial,
@@ -111,8 +129,30 @@ class SchoolController extends Controller
 
         return Inertia::render('SuperAdmin/Schools', [
             'initialSchools' => $schoolsData,
-            'filters' => $request->only(['search', 'status']),
+            'filters' => $request->only(['search', 'status', 'education_type']),
             'stats' => $stats,
+            'educationTypes' => EducationType::options(),
+            'activePlans' => SubscriptionPlan::where('is_active', true)->orderBy('id')->get()->map(function (SubscriptionPlan $p) {
+                $snap = PlanPricingCalculator::buildPlanSnapshot($p);
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'billing_cycle' => $snap['billing_cycle'],
+                    'billing_cycle_label' => $snap['billing_cycle_label'],
+                    'max_students' => $snap['max_students'],
+                    'ai_monthly_limit' => $snap['ai_monthly_limit'],
+                    'toolkits_count' => $snap['toolkits_count'],
+                    'price_before_discount' => $snap['price_before_discount'],
+                    'discount_percent' => $snap['discount_percent'],
+                    'discount_amount' => $snap['discount_amount'],
+                    'net_amount' => $snap['net_amount'],
+                    'vat_enabled' => $snap['vat_enabled'],
+                    'vat_rate' => $snap['vat_rate'],
+                    'vat_amount' => $snap['vat_amount'],
+                    'gross_amount' => $snap['gross_amount'],
+                    'custom_features' => $snap['custom_features'],
+                ];
+            })->values(),
         ]);
     }
 
@@ -126,6 +166,7 @@ class SchoolController extends Controller
         $school = DB::transaction(function () use ($validated, $request) {
             $school = School::create([
                 'name' => $validated['name'],
+                'education_type' => $validated['education_type'],
                 'stage' => $validated['stage'] ?? 'مجمع كامل',
                 'city' => $validated['city'] ?? 'الرياض',
                 'is_active' => $request->boolean('is_active', true),
@@ -175,6 +216,10 @@ class SchoolController extends Controller
             'name' => $school->name,
             'initial' => mb_substr($school->name, 0, 1, 'UTF-8'),
             'stage' => $school->stage ?? 'مجمع كامل',
+            'education_type' => $school->education_type?->value ?? (string) $school->education_type,
+            'education_type_label' => $school->educationTypeLabel(),
+            'plan_snapshot' => $school->subscription_plan_snapshot,
+            'pending_payment_activation' => (bool) $school->pending_payment_activation,
             'city' => $school->city ?? 'الرياض',
             'is_active' => (bool) $school->is_active,
             'statusLabel' => $school->is_active ? 'نشطة' : 'معلقة',
@@ -209,6 +254,7 @@ class SchoolController extends Controller
 
         $school->update([
             'name' => $validated['name'],
+            'education_type' => $validated['education_type'] ?? ($school->education_type?->value ?? 'government'),
             'stage' => $validated['stage'] ?? $school->stage,
             'city' => $validated['city'] ?? $school->city,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $school->is_active,
@@ -281,12 +327,13 @@ class SchoolController extends Controller
             // Write UTF-8 BOM so Excel opens Arabic properly
             fwrite($handle, "\xEF\xBB\xBF");
 
-            fputcsv($handle, ['كود المدرسة', 'اسم المدرسة', 'المرحلة', 'المدينة', 'الحالة', 'عدد المستخدمين', 'عدد المعلمين', 'عدد الطلاب', 'تاريخ الإضافة']);
+            fputcsv($handle, ['كود المدرسة', 'اسم المدرسة', 'نوع التعليم', 'المرحلة', 'المدينة', 'الحالة', 'عدد المستخدمين', 'عدد المعلمين', 'عدد الطلاب', 'تاريخ الإضافة']);
 
             foreach ($schools as $school) {
                 fputcsv($handle, [
                     '#SCH-' . str_pad($school->id, 4, '0', STR_PAD_LEFT),
                     $school->name,
+                    $school->educationTypeLabel(),
                     $school->stage ?? 'مجمع كامل',
                     $school->city ?? 'الرياض',
                     $school->is_active ? 'نشطة' : 'معلقة',
@@ -299,5 +346,136 @@ class SchoolController extends Controller
 
             fclose($handle);
         }, 200, $headers);
+    }
+
+    /**
+     * Step 3 of School Wizard: Preview frozen contract text with current template & variables.
+     */
+    public function previewContract(PreviewSchoolContractRequest $request, ContractTemplateService $contractService): JsonResponse
+    {
+        $v = $request->validated();
+
+        $plan = SubscriptionPlan::findOrFail($v['subscription_plan_id']);
+        $snapshot = PlanPricingCalculator::buildPlanSnapshot($plan);
+        $eduLabel = EducationType::from($v['education_type'])->label();
+        $template = $contractService->getDefaultTemplate();
+
+        $rendered = $contractService->renderBody($template->body, [
+            'name' => trim($v['name']),
+            'education_type_label' => $eduLabel,
+            'stage' => $v['stage'] ?: 'مجمع كامل',
+            'city' => $v['city'] ?: 'الرياض',
+            'principal_name' => $v['principal_name'] ?: 'مدير ' . trim($v['name']),
+            'principal_email' => $v['principal_email'] ?: '',
+        ], $snapshot);
+
+        return response()->json([
+            'rendered_body' => $rendered,
+            'plan_snapshot' => $snapshot,
+            'education_type_label' => $eduLabel,
+        ]);
+    }
+
+    /**
+     * Step 4 of School Wizard: Create school, principal, frozen plan snapshot & frozen contract with signing token.
+     */
+    public function storeWizard(StoreSchoolWizardRequest $request, ContractTemplateService $contractService): JsonResponse
+    {
+        $v = $request->validated();
+
+        // Support either Email OR National ID (with Arabic-Indic digit normalization)
+        $rawIdentifier = trim((string) $v['principal_email']);
+        $normalizedIdentifier = strtr($rawIdentifier, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        ]);
+        $isEmail = (bool) filter_var($normalizedIdentifier, FILTER_VALIDATE_EMAIL);
+        $principalEmail = $isEmail ? $normalizedIdentifier : "principal.{$normalizedIdentifier}@midrak.local";
+        $principalNationalId = $isEmail ? null : $normalizedIdentifier;
+
+        if (User::where('email', $principalEmail)->exists()) {
+            return response()->json([
+                'message' => 'بريد مدير المدرسة مسجل مسبقاً.',
+                'errors' => ['principal_email' => ['بريد مدير المدرسة مسجل مسبقاً.']],
+            ], 422);
+        }
+        if ($principalNationalId && User::where('national_id', $principalNationalId)->exists()) {
+            return response()->json([
+                'message' => 'رقم هوية مدير المدرسة مسجل مسبقاً.',
+                'errors' => ['principal_email' => ['رقم هوية مدير المدرسة مسجل مسبقاً.']],
+            ], 422);
+        }
+
+        $plan = SubscriptionPlan::findOrFail($v['subscription_plan_id']);
+        $autoActivate = $request->boolean('auto_activate_on_sign', true);
+
+        [$school, $contract] = DB::transaction(function () use ($v, $plan, $autoActivate, $request, $contractService, $principalEmail, $principalNationalId) {
+            $school = School::create([
+                'name' => trim($v['name']),
+                'education_type' => $v['education_type'],
+                'stage' => ! empty($v['stage']) ? trim($v['stage']) : 'مجمع كامل',
+                'city' => ! empty($v['city']) ? trim($v['city']) : 'الرياض',
+                'is_active' => false,
+                'pending_payment_activation' => false,
+                'subscription_plan_id' => $plan->id,
+            ]);
+
+            $snapshot = PlanPricingCalculator::buildPlanSnapshot($plan, $school);
+            $school->update([
+                'subscription_plan_snapshot' => $snapshot,
+                'subscription_price' => $snapshot['gross_amount'],
+            ]);
+
+            $principalName = ! empty($v['principal_name']) ? trim($v['principal_name']) : 'مدير ' . $school->name;
+            $principalPhone = ! empty($v['principal_phone']) ? trim($v['principal_phone']) : null;
+
+            User::create([
+                'school_id' => $school->id,
+                'name' => $principalName,
+                'email' => $principalEmail,
+                'national_id' => $principalNationalId,
+                'phone' => $principalPhone,
+                'password' => Hash::make($v['principal_password'] ?? ($principalNationalId ?: '12345678')),
+                'role' => UserRole::PRINCIPAL->value,
+            ]);
+
+            $contract = $contractService->createFrozenContract(
+                $school,
+                $plan,
+                $principalName,
+                $principalNationalId ?: $principalEmail,
+                $principalPhone,
+                $autoActivate,
+                $request->user()->id
+            );
+
+            return [$school, $contract];
+        });
+
+        $signUrl = url("/contracts/sign/{$contract->token}");
+        $waText = "السلام عليكم،\nمرفق رابط توقيع عقد الاشتراك الإلكتروني لمدرسة ({$school->name}) في منصة مِدراك:\n{$signUrl}";
+        $waPhone = preg_replace('/[^0-9]/', '', (string) ($contract->principal_phone ?? ''));
+        if (str_starts_with($waPhone, '05')) {
+            $waPhone = '966' . substr($waPhone, 1);
+        }
+        $waUrl = 'https://wa.me/' . $waPhone . '?text=' . rawurlencode($waText);
+
+        return response()->json([
+            'message' => 'تم إنشاء المدرسة وإصدار العقد الإلكتروني المجمد بنجاح.',
+            'school' => [
+                'id' => $school->id,
+                'name' => $school->name,
+                'education_type_label' => $school->educationTypeLabel(),
+            ],
+            'contract' => [
+                'id' => $contract->id,
+                'contract_number' => $contract->contract_number,
+                'token' => $contract->token,
+                'status' => $contract->status,
+                'sign_url' => $signUrl,
+                'whatsapp_url' => $waUrl,
+                'principal_phone' => $contract->principal_phone ?? '',
+            ],
+        ], 201);
     }
 }

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\ImportStudentsRequest;
 use App\Models\Student;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -57,6 +60,7 @@ class StudentController extends Controller
             'chronic_diseases' => $s->chronic_diseases ?? '',
             'transport_type' => $s->transport_type ?? '',
             'address' => $s->address ?? '',
+            'has_account' => $s->user_id !== null,
         ]);
 
         return response()->json([
@@ -107,6 +111,84 @@ class StudentController extends Controller
         return response()->json([
             'message' => 'تم حذف بيانات الطالب بنجاح.',
         ]);
+    }
+
+    /**
+     * Create or update a portal login account (UserRole::STUDENT) for a student using their National ID.
+     */
+    public function provisionAccount(Request $request, Student $student): JsonResponse
+    {
+        if ($student->school_id !== $request->user()->school_id) {
+            abort(403, 'غير مصرح لك بتفعيل حساب هذا الطالب.');
+        }
+
+        $validated = $request->validate([
+            'national_id' => ['nullable', 'string', 'max:20'],
+            'password' => ['nullable', 'string', 'min:6', 'max:64'],
+        ]);
+
+        $nationalId = trim((string) ($validated['national_id'] ?? $student->national_id ?? ''));
+        if ($nationalId === '') {
+            return response()->json([
+                'message' => 'يرجى إدخال رقم هوية الطالب أولاً لتفعيل حساب الدخول.',
+            ], 422);
+        }
+
+        $conflict = User::where('national_id', $nationalId)
+            ->when($student->user_id, fn ($q) => $q->where('id', '!=', $student->user_id))
+            ->exists();
+        if ($conflict) {
+            return response()->json([
+                'message' => 'رقم الهوية مسجل مسبقاً لحساب مستخدم آخر.',
+            ], 422);
+        }
+
+        $plainPassword = $validated['password'] ?? $nationalId;
+
+        $user = DB::transaction(function () use ($student, $nationalId, $plainPassword) {
+            if ($student->user_id && ($existing = User::find($student->user_id))) {
+                $existing->update([
+                    'name' => $student->name,
+                    'national_id' => $nationalId,
+                    'password' => Hash::make($plainPassword),
+                    'role' => UserRole::STUDENT,
+                ]);
+                $student->update(['national_id' => $nationalId]);
+
+                return $existing;
+            }
+
+            $email = "student.{$nationalId}.s{$student->school_id}@midrak.local";
+            if (User::where('email', $email)->exists()) {
+                $email = "student.{$student->id}.s{$student->school_id}@midrak.local";
+            }
+
+            $user = User::create([
+                'school_id' => $student->school_id,
+                'name' => $student->name,
+                'email' => $email,
+                'national_id' => $nationalId,
+                'phone' => $student->parent_phone,
+                'password' => Hash::make($plainPassword),
+                'role' => UserRole::STUDENT,
+            ]);
+
+            $student->update([
+                'user_id' => $user->id,
+                'national_id' => $nationalId,
+            ]);
+
+            return $user;
+        });
+
+        return response()->json([
+            'message' => 'تم تفعيل حساب دخول الطالب بنجاح باستخدام رقم الهوية.',
+            'credentials' => [
+                'national_id' => $user->national_id,
+                'email' => $user->email,
+                'default_password' => $plainPassword,
+            ],
+        ], 201);
     }
 
     public function import(ImportStudentsRequest $request): JsonResponse

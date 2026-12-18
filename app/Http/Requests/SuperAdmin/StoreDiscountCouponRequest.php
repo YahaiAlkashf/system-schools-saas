@@ -16,6 +16,7 @@ class StoreDiscountCouponRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'subscription_plan_id' => ['nullable', 'integer', 'exists:subscription_plans,id'],
             'code' => ['required', 'string', 'max:40', 'unique:discount_coupons,code'],
             'discount_type' => ['required', Rule::enum(CouponDiscountType::class)],
             'discount_value' => ['required', 'numeric', 'min:0.01'],

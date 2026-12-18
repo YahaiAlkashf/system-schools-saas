@@ -45,6 +45,7 @@ class SchoolUserController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('national_id', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
                     ->orWhereHas('teacher', function ($tq) use ($search) {
                         $tq->where('subject', 'like', "%{$search}%");
@@ -64,6 +65,7 @@ class SchoolUserController extends Controller
                 'name' => $user->name,
                 'initial' => mb_substr(preg_replace('/^(أ\.|د\.|م\.)\s*/u', '', $user->name), 0, 1, 'UTF-8') ?: 'م',
                 'email' => $user->email,
+                'national_id' => $user->national_id,
                 'phone' => $user->phone,
                 'role' => $roleValue,
                 'role_label' => $this->getRoleArabicLabel($roleValue),
@@ -125,6 +127,7 @@ class SchoolUserController extends Controller
                 'school_id' => $schoolId,
                 'name' => $validated['name'],
                 'email' => $validated['email'],
+                'national_id' => isset($validated['national_id']) && trim((string) $validated['national_id']) !== '' ? trim((string) $validated['national_id']) : null,
                 'phone' => $validated['phone'] ?? null,
                 'password' => Hash::make($validated['password']),
                 'role' => $validated['role'],
@@ -160,6 +163,9 @@ class SchoolUserController extends Controller
             $updateData = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
+                'national_id' => array_key_exists('national_id', $validated)
+                    ? (trim((string) ($validated['national_id'] ?? '')) !== '' ? trim((string) $validated['national_id']) : null)
+                    : $user->national_id,
                 'phone' => $validated['phone'] ?? null,
                 'role' => $validated['role'],
             ];

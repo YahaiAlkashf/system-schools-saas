@@ -62,6 +62,7 @@ export default function CommerceWorkspace({
 
   const [showCouponModal, setShowCouponModal] = useState(false);
   const [couponForm, setCouponForm] = useState({
+    subscription_plan_id: '',
     code: '',
     discount_type: 'percentage',
     discount_value: 15,
@@ -148,7 +149,7 @@ export default function CommerceWorkspace({
       const { data } = await axios.post('/super-admin/commerce/coupons', couponForm);
       showToast(data.message);
       setShowCouponModal(false);
-      setCouponForm({ code: '', discount_type: 'percentage', discount_value: 15, max_uses: 100, expires_at: '' });
+      setCouponForm({ subscription_plan_id: '', code: '', discount_type: 'percentage', discount_value: 15, max_uses: 100, expires_at: '' });
       fetchData();
     } catch (err) {
       showToast(err.response?.data?.message || 'تحقق من كود الخصم.', 'error');
@@ -218,10 +219,6 @@ export default function CommerceWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={handleSeedPlans} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#1B5E4B] text-[#1B5E4B] text-xs font-semibold">
-            <SparklesIcon className="w-4 h-4" />
-            <span>تهيئة 3 باقات قياسية</span>
-          </button>
           <a href="/super-admin/commerce/invoices/export" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold">
             <ArrowDownTrayIcon className="w-4 h-4 text-[#1B5E4B]" />
             <span>تصدير الفواتير CSV</span>
@@ -401,6 +398,7 @@ export default function CommerceWorkspace({
               <thead>
                 <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
                   <th className="py-2 px-3">الكود</th>
+                  <th className="py-2 px-3">الباقة المرتبطة</th>
                   <th className="py-2 px-3">النوع</th>
                   <th className="py-2 px-3">القيمة</th>
                   <th className="py-2 px-3">الاستخدام</th>
@@ -412,6 +410,7 @@ export default function CommerceWorkspace({
                 {coupons.map((c) => (
                   <tr key={c.id}>
                     <td className="py-2 px-3 font-mono font-extrabold text-[#1B5E4B]">{c.code}</td>
+                    <td className="py-2 px-3 text-xs">{c.plan_name || 'جميع الباقات'}</td>
                     <td className="py-2 px-3">{c.discount_type_label}</td>
                     <td className="py-2 px-3 font-mono font-bold">{c.discount_value}</td>
                     <td className="py-2 px-3 tabular-nums">{c.used_count} / {c.max_uses}</td>
@@ -533,6 +532,10 @@ export default function CommerceWorkspace({
             <h3 className="text-sm font-bold">إنشاء كود خصم</h3>
             <form onSubmit={handleSaveCoupon} className="space-y-3">
               <input type="text" required placeholder="الكود (مثال: SCHOOL20)" value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value })} className="w-full rounded-lg border px-3 py-2 text-xs font-mono uppercase" />
+              <select value={couponForm.subscription_plan_id} onChange={(e) => setCouponForm({ ...couponForm, subscription_plan_id: e.target.value })} className="w-full rounded-lg border px-3 py-2 text-xs">
+                <option value="">جميع الباقات</option>
+                {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
               <div className="grid grid-cols-2 gap-2">
                 <select value={couponForm.discount_type} onChange={(e) => setCouponForm({ ...couponForm, discount_type: e.target.value })} className="rounded-lg border px-3 py-2 text-xs">
                   {discountTypes.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}

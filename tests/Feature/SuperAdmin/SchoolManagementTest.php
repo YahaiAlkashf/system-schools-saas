@@ -31,6 +31,7 @@ class SchoolManagementTest extends TestCase
     {
         $response = $this->actingAs($this->superAdmin)->post(route('super-admin.schools.store'), [
             'name' => 'مدرسة الأمل الثانوية',
+            'education_type' => 'government',
             'is_active' => true,
         ]);
 
@@ -287,6 +288,7 @@ class SchoolManagementTest extends TestCase
         $response = $this->actingAs($this->superAdmin)
             ->postJson(route('super-admin.schools.store'), [
                 'name' => 'مدرسة عبر أكسيوس',
+                'education_type' => 'government',
                 'is_active' => true,
             ]);
 

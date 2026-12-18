@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SuperAdmin;
 
+use App\Enums\EducationType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,7 @@ class UpdateSchoolRequest extends FormRequest
                 Rule::unique('schools', 'name')->ignore($schoolId),
             ],
             'is_active' => ['nullable', 'boolean'],
+            'education_type' => ['sometimes', 'required', Rule::enum(EducationType::class)],
             'stage' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
         ];

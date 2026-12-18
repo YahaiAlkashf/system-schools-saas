@@ -4,7 +4,7 @@ import WhatsAppHubWorkspace from '../../Components/PrincipalDashboard/WhatsApp/W
 
 export default function WhatsAppHub({
   schoolName,
-  evolutionConfigured,
+  gowaConfigured,
   teachers,
   students,
   messageTypes,
@@ -15,7 +15,7 @@ export default function WhatsAppHub({
       <Head title="واتساب المدرسة والإشعارات (QR)" />
       <WhatsAppHubWorkspace
         schoolName={schoolName}
-        evolutionConfigured={evolutionConfigured}
+        gowaConfigured={gowaConfigured}
         teachers={teachers}
         students={students}
         messageTypes={messageTypes}

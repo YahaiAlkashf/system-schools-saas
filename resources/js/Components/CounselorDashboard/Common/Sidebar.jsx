@@ -32,6 +32,8 @@ const SUPPORT_LINKS = [
 export default function Sidebar() {
   const { url, props } = usePage();
   const user = props.auth?.user;
+  const accessibleToolkits = props.auth?.accessibleToolkits;
+  const hasToolkit = (key) => !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
   const returnedApprovalsCount = props.notifications?.returned_approvals_count || 0;
   const schoolName = user?.school?.name || 'إدارة المدرسة';
   const specialty = user?.counselor?.specialty || 'التوجيه الطلابي';
@@ -120,20 +122,26 @@ export default function Sidebar() {
             <span>الرئيسية</span>
           </Link>
 
-          <Link href="/counselor/students" className={directLinkClass(url.startsWith('/counselor/students'))}>
-            <UsersIcon className="w-4 h-4 shrink-0" />
-            <span>دليل الطلاب والحالات الصحية</span>
-          </Link>
+          {hasToolkit('student_affairs') && (
+            <Link href="/counselor/students" className={directLinkClass(url.startsWith('/counselor/students'))}>
+              <UsersIcon className="w-4 h-4 shrink-0" />
+              <span>دليل الطلاب والحالات الصحية</span>
+            </Link>
+          )}
 
-          <Link href="/counselor/student-intake" className={directLinkClass(url.startsWith('/counselor/student-intake'))}>
-            <DocumentCheckIcon className="w-4 h-4 shrink-0" />
-            <span>استمارة حصر الطالب الشاملة</span>
-          </Link>
+          {hasToolkit('counseling_guidance') && (
+            <>
+              <Link href="/counselor/student-intake" className={directLinkClass(url.startsWith('/counselor/student-intake'))}>
+                <DocumentCheckIcon className="w-4 h-4 shrink-0" />
+                <span>استمارة حصر الطالب الشاملة</span>
+              </Link>
 
-          <Link href="/counselor/cases" className={directLinkClass(url.startsWith('/counselor/cases'))}>
-            <FolderOpenIcon className="w-4 h-4 shrink-0" />
-            <span>سجل الحالات السرية والجلسات</span>
-          </Link>
+              <Link href="/counselor/cases" className={directLinkClass(url.startsWith('/counselor/cases'))}>
+                <FolderOpenIcon className="w-4 h-4 shrink-0" />
+                <span>سجل الحالات السرية والجلسات</span>
+              </Link>
+            </>
+          )}
 
           <Link href="/counselor/calendar" className={directLinkClass(url.startsWith('/counselor/calendar'))}>
             <CalendarDaysIcon className="w-4 h-4 shrink-0" />

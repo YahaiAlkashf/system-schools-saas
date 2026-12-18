@@ -35,9 +35,10 @@ return [
         ],
     ],
 
-    'evolution' => [
-        'url' => rtrim((string) env('EVOLUTION_API_URL', ''), '/'),
-        'api_key' => (string) env('EVOLUTION_API_KEY', ''),
+    'gowa' => [
+        'url' => rtrim((string) env('GOWA_API_URL', ''), '/'),
+        'username' => (string) env('GOWA_BASIC_USER', ''),
+        'password' => (string) env('GOWA_BASIC_PASS', ''),
     ],
 
     'gemini' => [

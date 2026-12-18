@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+
+const SIDEBAR_SCROLL_KEY = 'principal_sidebar_scroll_top';
+let savedSidebarScrollTop = 0;
 
 const STAFF_LINKS = [
   { href: '/principal/staff/vice-principals', label: 'الوكلاء', icon: 'badge' },
@@ -11,6 +14,7 @@ const STAFF_LINKS = [
 
 const PLANNING_GOVERNANCE_LINKS = [
   { href: '/principal/excellence', label: 'التميز المؤسسي والتقويم الذاتي', icon: 'workspace_premium' },
+  { href: '/principal/evidence-matrix', label: 'مصفوفة الشواهد و23 مؤشراً مبتكراً', icon: 'grid_on' },
   { href: '/principal/platforms-hub', label: 'المنصات الرسمية ومختبر 2030', icon: 'public' },
   { href: '/principal/meetings-room', label: 'غرفة الاجتماعات الافتراضية', icon: 'video_call' },
   { href: '/principal/planning-governance/operational-plan', label: 'الخطة التشغيلية', icon: 'event_available' },
@@ -22,12 +26,17 @@ const PLANNING_GOVERNANCE_LINKS = [
 const TEACHING_LEARNING_LINKS = [
   { href: '/principal/smart-exams', label: 'الاختبارات والتصحيح الذكي', icon: 'quiz' },
   { href: '/principal/curriculum-portal', label: 'بوابة المناهج والخطط الفصلية', icon: 'menu_book' },
+  { href: '/principal/digital-library', label: 'المكتبة الرقمية ومستودع المعرفة', icon: 'local_library' },
+  { href: '/principal/qudurat-academy', label: 'أكاديمية القدرات والتحصيلي', icon: 'workspace_premium' },
+  { href: '/principal/early-childhood', label: 'مختبر الطفولة المبكرة الحسي', icon: 'child_care' },
+  { href: '/principal/specialized-labs', label: 'المختبرات التخصصية (IELTS/علمي/مهني)', icon: 'biotech' },
   { href: '/principal/teaching-learning/timetable-waiting', label: 'الجدول وحصص الانتظار', icon: 'calendar_month' },
   { href: '/principal/teaching-learning/curriculum-resources', label: 'الخطط والمناهج والمصادر', icon: 'science' },
   { href: '/principal/teaching-learning/achievement-exams', label: 'الاختبارات والتحصيل والعلاجية', icon: 'analytics' },
 ];
 
 const HUMAN_RESOURCES_LINKS = [
+  { href: '/principal/professional-bag', label: 'حقيبة بداية العام والتطوير المهني', icon: 'work_history' },
   { href: '/principal/hr-payroll', label: 'الموارد البشرية والمسيرات المالية', icon: 'request_quote' },
   { href: '/principal/training-hall', label: 'قاعة التدريب الإلكتروني', icon: 'cast_for_education' },
   { href: '/principal/human-resources/performance-visits', label: 'الأداء والزيارات الصفية', icon: 'co_present' },
@@ -37,6 +46,7 @@ const HUMAN_RESOURCES_LINKS = [
 
 const FINANCE_FACILITIES_LINKS = [
   { href: '/principal/finance/operations', label: 'الميزانية والعمليات المالية', icon: 'payments' },
+  { href: '/principal/school-fund-axes', label: 'الصندوق المدرسي (17 محوراً)', icon: 'account_balance' },
   { href: '/principal/finance/assets', label: 'جرد الأصول والعُهد (QR)', icon: 'qr_code_2' },
   { href: '/principal/finance-facilities/budget-custody', label: 'نماذج الميزانية والعهد', icon: 'account_balance_wallet' },
   { href: '/principal/finance-facilities/building-maintenance', label: 'الصيانة وجاهزية المبنى', icon: 'build' },
@@ -45,7 +55,11 @@ const FINANCE_FACILITIES_LINKS = [
 ];
 
 const STUDENT_AFFAIRS_LINKS = [
+  { href: '/principal/daily-operations', label: 'غرفة العمليات اليومية والحاكم AI', icon: 'speed' },
+  { href: '/principal/early-warning', label: 'نظام نَبِّهْ للإنذار المبكر', icon: 'warning' },
+  { href: '/principal/family-irtiqaa', label: 'المستشار الأسري «ارتقاء»', icon: 'family_restroom' },
   { href: '/principal/student-care', label: 'التطوع 40س والعيادة والدمج IEP', icon: 'volunteer_activism' },
+  { href: '/principal/school-media', label: 'الإعلام المدرسي والاتصال', icon: 'newspaper' },
   { href: '/principal/radio', label: 'الإذاعة المدرسية الذكية', icon: 'campaign' },
   { href: '/principal/student-affairs/behavior-attendance', label: 'السلوك والمواظبة والانضباط', icon: 'gavel' },
   { href: '/principal/student-affairs/guidance-care', label: 'التوجيه والرعاية الصحية', icon: 'medical_services' },
@@ -56,25 +70,58 @@ const STUDENT_AFFAIRS_LINKS = [
 export default function Sidebar() {
   const { url, props } = usePage();
   const user = props.auth?.user;
+  const accessibleToolkits = props.auth?.accessibleToolkits;
+  const hasToolkit = (key) => !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
   const pendingApprovalsCount = props.notifications?.pending_approvals_count || 0;
   const schoolName = user?.school?.name || 'إدارة المدرسة';
   const schoolMeta = [user?.school?.stage, user?.school?.city].filter(Boolean).join(' - ') || 'الإدارة المدرسية';
 
   const isStaffSection = url.startsWith('/principal/staff');
-  const isPlanningSection = url.startsWith('/principal/planning-governance') || url.startsWith('/principal/excellence') || url.startsWith('/principal/meetings-room') || url.startsWith('/principal/platforms-hub');
-  const isTeachingSection = url.startsWith('/principal/teaching-learning') || url.startsWith('/principal/curriculum-portal') || url.startsWith('/principal/smart-exams');
-  const isHrSection = url.startsWith('/principal/human-resources') || url.startsWith('/principal/training-hall') || url.startsWith('/principal/hr-payroll');
-  const isFinanceSection = url.startsWith('/principal/finance-facilities') || url.startsWith('/principal/finance/');
-  const isStudentAffairsSection = url.startsWith('/principal/student-affairs') || url.startsWith('/principal/radio') || url.startsWith('/principal/student-care');
+  const isPlanningSection = url.startsWith('/principal/planning-governance') || url.startsWith('/principal/excellence') || url.startsWith('/principal/evidence-matrix') || url.startsWith('/principal/meetings-room') || url.startsWith('/principal/platforms-hub');
+  const isTeachingSection = url.startsWith('/principal/teaching-learning') || url.startsWith('/principal/curriculum-portal') || url.startsWith('/principal/smart-exams') || url.startsWith('/principal/digital-library') || url.startsWith('/principal/qudurat-academy') || url.startsWith('/principal/early-childhood') || url.startsWith('/principal/specialized-labs');
+  const isHrSection = url.startsWith('/principal/human-resources') || url.startsWith('/principal/training-hall') || url.startsWith('/principal/hr-payroll') || url.startsWith('/principal/professional-bag');
+  const isFinanceSection = url.startsWith('/principal/finance-facilities') || url.startsWith('/principal/finance/') || url.startsWith('/principal/school-fund-axes');
+  const isStudentAffairsSection = url.startsWith('/principal/student-affairs') || url.startsWith('/principal/radio') || url.startsWith('/principal/student-care') || url.startsWith('/principal/early-warning') || url.startsWith('/principal/school-media') || url.startsWith('/principal/family-irtiqaa') || url.startsWith('/principal/daily-operations');
   const [staffOpen, setStaffOpen] = useState(isStaffSection);
   const [planningOpen, setPlanningOpen] = useState(isPlanningSection);
   const [teachingOpen, setTeachingOpen] = useState(isTeachingSection);
   const [hrOpen, setHrOpen] = useState(isHrSection);
   const [financeOpen, setFinanceOpen] = useState(isFinanceSection);
   const [studentAffairsOpen, setStudentAffairsOpen] = useState(isStudentAffairsSection);
+  const asideRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const el = asideRef.current;
+    if (!el) return;
+    let target = savedSidebarScrollTop;
+    if (!target) {
+      try {
+        target = Number(sessionStorage.getItem(SIDEBAR_SCROLL_KEY) || 0);
+      } catch {
+        target = 0;
+      }
+    }
+    if (target > 0) {
+      el.scrollTop = target;
+    }
+  }, [url]);
+
+  const handleSidebarScroll = (e) => {
+    const top = e.currentTarget.scrollTop;
+    savedSidebarScrollTop = top;
+    try {
+      sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(top));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
 
   return (
-    <aside className="fixed right-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-l border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200">
+    <aside
+      ref={asideRef}
+      onScroll={handleSidebarScroll}
+      className="fixed right-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-l border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200"
+    >
       <div className="flex flex-col">
         {/* School Identity */}
         <div className="px-5 py-4 border-b border-[#E2E6EC] dark:border-[#2B3036]">
@@ -105,6 +152,18 @@ export default function Sidebar() {
           >
             <span className="material-symbols-outlined text-[18px]">dashboard</span>
             <span>الرئيسية</span>
+          </Link>
+
+          <Link
+            href="/principal/toolkits"
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors ${
+              url.startsWith('/principal/toolkits')
+                ? 'bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE]'
+                : 'text-[#4A5568] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4]'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">work_history</span>
+            <span>إدارة الحقائب والصلاحيات</span>
           </Link>
 
           <Link

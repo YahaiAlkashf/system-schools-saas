@@ -42,19 +42,39 @@ export default function Sidebar() {
             <span>إدارة المدارس</span>
           </Link>
 
-          <Link href="/super-admin/subscriptions" className={linkClass(url.startsWith('/super-admin/subscriptions'))}>
-            <span className="material-symbols-outlined text-[18px]">payments</span>
-            <span>الاشتراكات السنوية</span>
+          <Link href="/super-admin/plans" className={linkClass(url.startsWith('/super-admin/plans'))}>
+            <span className="material-symbols-outlined text-[18px]">inventory_2</span>
+            <span>الباقات</span>
           </Link>
 
           <Link href="/super-admin/trials" className={linkClass(url.startsWith('/super-admin/trials'))}>
             <span className="material-symbols-outlined text-[18px]">science</span>
-            <span>الحسابات التجريبية</span>
+            <span>إدارة الحسابات التجريبية</span>
+          </Link>
+
+          <Link href="/super-admin/contracts" className={linkClass(url.startsWith('/super-admin/contracts'))}>
+            <span className="material-symbols-outlined text-[18px]">history_edu</span>
+            <span>مسودة العقد والعقود</span>
           </Link>
 
           <Link href="/super-admin/commerce" className={linkClass(url.startsWith('/super-admin/commerce'))}>
-            <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-            <span>المركز التجاري وZATCA</span>
+            <span className="material-symbols-outlined text-[18px]">local_offer</span>
+            <span>الكوبونات والفواتير (ZATCA)</span>
+          </Link>
+
+          <Link href="/super-admin/owner-finance" className={linkClass(url.startsWith('/super-admin/owner-finance') || url.startsWith('/super-admin/sales-analytics'))}>
+            <span className="material-symbols-outlined text-[18px]">bar_chart</span>
+            <span>المبيعات والأرباح والمالية</span>
+          </Link>
+
+          <Link href="/super-admin/marketers" className={linkClass(url.startsWith('/super-admin/marketers'))}>
+            <span className="material-symbols-outlined text-[18px]">campaign</span>
+            <span>المسوقون وإدارات التعليم</span>
+          </Link>
+
+          <Link href="/super-admin/signature" className={linkClass(url.startsWith('/super-admin/signature'))}>
+            <span className="material-symbols-outlined text-[18px]">draw</span>
+            <span>توقيع المالك</span>
           </Link>
         </nav>
       </div>

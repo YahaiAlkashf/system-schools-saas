@@ -41,6 +41,7 @@ class TrialSchoolTest extends TestCase
         $this->actingAs($admin)
             ->postJson('/super-admin/trials', [
                 'school_name' => 'مدرسة التجربة الأولى',
+                'education_type' => 'government',
                 'stage' => 'ابتدائي',
                 'city' => 'الرياض',
                 'principal_name' => 'أ. محمد التجريبي',
@@ -74,6 +75,7 @@ class TrialSchoolTest extends TestCase
         $this->actingAs($admin)
             ->postJson('/super-admin/trials', [
                 'school_name' => 'مدرسة التجربة الثانية',
+                'education_type' => 'private',
                 'principal_name' => 'أ. خالد التجريبي',
                 'principal_email' => 'principal2@trial.test',
                 'principal_password' => 'secret123',

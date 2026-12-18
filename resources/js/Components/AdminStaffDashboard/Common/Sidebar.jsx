@@ -29,6 +29,8 @@ const FORMS_LINKS = [
 export default function Sidebar() {
   const { url, props } = usePage();
   const user = props.auth?.user;
+  const accessibleToolkits = props.auth?.accessibleToolkits;
+  const hasToolkit = (key) => !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
   const returnedApprovalsCount = props.notifications?.returned_approvals_count || 0;
   const schoolName = user?.school?.name || 'إدارة المدرسة';
   const jobTitle = user?.administrative_staff?.job_title || 'مساعد إداري';
@@ -116,27 +118,31 @@ export default function Sidebar() {
             <span>الرئيسية</span>
           </Link>
 
-          <Link href="/admin-staff/tickets" className={directLinkClass(url.startsWith('/admin-staff/tickets'))}>
-            <ExclamationTriangleIcon className="w-4 h-4 shrink-0" />
-            <span>سجل البلاغات والرفع للجهات</span>
-          </Link>
+          {hasToolkit('admin_services') && (
+            <>
+              <Link href="/admin-staff/tickets" className={directLinkClass(url.startsWith('/admin-staff/tickets'))}>
+                <ExclamationTriangleIcon className="w-4 h-4 shrink-0" />
+                <span>سجل البلاغات والرفع للجهات</span>
+              </Link>
 
-          <Link href="/admin-staff/operational-plan" className={directLinkClass(url.startsWith('/admin-staff/operational-plan'))}>
-            <ChartBarSquareIcon className="w-4 h-4 shrink-0" />
-            <span>الخطة التشغيلية والشواهد</span>
-          </Link>
+              <Link href="/admin-staff/operational-plan" className={directLinkClass(url.startsWith('/admin-staff/operational-plan'))}>
+                <ChartBarSquareIcon className="w-4 h-4 shrink-0" />
+                <span>الخطة التشغيلية والشواهد</span>
+              </Link>
 
-          <Link href="/admin-staff/approvals" className={`${directLinkClass(url.startsWith('/admin-staff/approvals'))} justify-between`}>
-            <span className="flex items-center gap-2.5 min-w-0">
-              <ClipboardDocumentCheckIcon className="w-4 h-4 shrink-0" />
-              <span className="truncate">معاملات الاعتماد</span>
-            </span>
-            {returnedApprovalsCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-bold leading-none shrink-0">
-                {returnedApprovalsCount}
-              </span>
-            )}
-          </Link>
+              <Link href="/admin-staff/approvals" className={`${directLinkClass(url.startsWith('/admin-staff/approvals'))} justify-between`}>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <ClipboardDocumentCheckIcon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">معاملات الاعتماد</span>
+                </span>
+                {returnedApprovalsCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-bold leading-none shrink-0">
+                    {returnedApprovalsCount}
+                  </span>
+                )}
+              </Link>
+            </>
+          )}
 
           <Link href="/admin-staff/calendar" className={directLinkClass(url.startsWith('/admin-staff/calendar'))}>
             <CalendarDaysIcon className="w-4 h-4 shrink-0" />
@@ -154,7 +160,7 @@ export default function Sidebar() {
 
           <div className="my-2 border-t border-[#E2E6EC] dark:border-[#2B3036]" />
 
-          {renderGroup({
+          {hasToolkit('admin_services') && renderGroup({
             title: 'النماذج والسجلات الإدارية',
             Icon: DocumentTextIcon,
             isOpen: formsOpen,

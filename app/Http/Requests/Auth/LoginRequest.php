@@ -28,13 +28,26 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
 
     /**
-     * Attempt to authenticate the request's credentials.
+     * Normalize Arabic-Indic digits to ASCII digits and trim whitespace.
+     */
+    private function normalizedIdentifier(): string
+    {
+        $raw = trim((string) $this->input('email', ''));
+
+        return strtr($raw, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        ]);
+    }
+
+    /**
+     * Attempt to authenticate the request's credentials via Email or National ID.
      *
      * @throws ValidationException
      */
@@ -42,7 +55,14 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $identifier = $this->normalizedIdentifier();
+        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'national_id';
+        $credentials = [
+            $field => $identifier,
+            'password' => (string) $this->input('password', ''),
+        ];
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

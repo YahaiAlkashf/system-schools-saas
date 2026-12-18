@@ -25,7 +25,7 @@ const MESSAGE_TEMPLATES = {
 
 export default function WhatsAppHubWorkspace({
   schoolName = '',
-  evolutionConfigured = false,
+  gowaConfigured = false,
   teachers = [],
   students = [],
   messageTypes = [],
@@ -115,6 +115,24 @@ export default function WhatsAppHubWorkspace({
     fetchData();
   }, [fetchData]);
 
+  // Auto-poll connection status every 3s while waiting for QR scan
+  useEffect(() => {
+    if (instance?.status !== 'connecting') return undefined;
+    const interval = setInterval(async () => {
+      try {
+        const { data } = await axios.get('/principal/whatsapp/status');
+        if (data.status === 'connected') {
+          setQrImage('');
+          showToast('تم ربط واتساب المدرسة بنجاح!');
+          fetchData();
+        }
+      } catch {
+        // ignore transient polling error
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [instance?.status, fetchData]);
+
   const handleConnectQr = async () => {
     setConnecting(true);
     try {
@@ -140,14 +158,14 @@ export default function WhatsAppHubWorkspace({
   };
 
   const handleDisconnect = async () => {
-    if (!window.confirm('هل تريد قطع اتصال واتساب المدرسة؟')) return;
+    if (!window.confirm('هل أنت متأكد من حذف الرقم المربوط وقطع اتصال واتساب المدرسة؟')) return;
     try {
       const { data } = await axios.post('/principal/whatsapp/disconnect');
       showToast(data.message);
       setQrImage('');
       fetchData();
     } catch {
-      showToast('تعذّر قطع الاتصال.', 'error');
+      showToast('تعذّر حذف الرقم.', 'error');
     }
   };
 
@@ -215,7 +233,7 @@ export default function WhatsAppHubWorkspace({
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-xl p-5">
         <div>
           <h1 className="text-lg font-bold text-[#1A202C] dark:text-[#ECEFF4]">
-            ربط واتساب المدرسة (Evolution API QR) والروابط الخارجية
+            ربط واتساب المدرسة (GOWA QR) والروابط الخارجية
           </h1>
           <p className="text-xs text-[#5A6577] dark:text-[#9AA3AF] mt-1">
             {schoolName} — امسح باركود الواتساب لربط رقم المدرسة وإرسال الإشعارات وروابط التوقيع والتحديث الذاتي.
@@ -225,12 +243,12 @@ export default function WhatsAppHubWorkspace({
         <div className="flex items-center gap-2">
           <span
             className={`px-3 py-1 rounded-full text-xs font-bold ${
-              evolutionConfigured
+              gowaConfigured
                 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
                 : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
             }`}
           >
-            {evolutionConfigured ? 'Evolution API: متصل بالخادم' : 'وضع تجريبي (Sandbox)'}
+            {gowaConfigured ? 'GOWA WhatsApp: متصل بالخادم' : 'وضع تجريبي (Sandbox)'}
           </span>
         </div>
       </div>
@@ -284,6 +302,12 @@ export default function WhatsAppHubWorkspace({
                     {instance?.status_label || 'غير متصل'}
                   </strong>
                 </div>
+                {instance?.status === 'connected' && instance?.phone_number && (
+                  <div className="flex justify-between">
+                    <span className="text-[#5A6577]">الرقم المربوط:</span>
+                    <span className="font-mono font-bold text-[#1B5E4B] dark:text-[#7AC7AE]" dir="ltr">{instance.phone_number}</span>
+                  </div>
+                )}
                 {instance?.connected_at && (
                   <div className="flex justify-between">
                     <span className="text-[#5A6577]">وقت الربط:</span>
@@ -293,15 +317,26 @@ export default function WhatsAppHubWorkspace({
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={handleConnectQr}
-                  disabled={connecting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-bold disabled:opacity-60"
-                >
-                  <QrCodeIcon className="w-4 h-4" />
-                  <span>{connecting ? 'جاري التوليد...' : 'توليد باركود الربط (QR)'}</span>
-                </button>
+                {instance?.status !== 'connected' ? (
+                  <button
+                    type="button"
+                    onClick={handleConnectQr}
+                    disabled={connecting}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-bold disabled:opacity-60"
+                  >
+                    <QrCodeIcon className="w-4 h-4" />
+                    <span>{connecting ? 'جاري التوليد...' : 'توليد باركود الربط (QR)'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleDisconnect}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                  >
+                    <XCircleIcon className="w-4 h-4" />
+                    <span>حذف الرقم</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleRefreshStatus}
@@ -310,29 +345,38 @@ export default function WhatsAppHubWorkspace({
                   <ArrowPathIcon className="w-4 h-4 text-[#1B5E4B]" />
                   <span>تحديث الحالة</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleDisconnect}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-rose-200 text-rose-600 text-xs font-semibold"
-                >
-                  <XCircleIcon className="w-4 h-4" />
-                  <span>قطع الاتصال</span>
-                </button>
               </div>
 
-              <ol className="text-xs text-[#5A6577] dark:text-[#9AA3AF] space-y-1 list-decimal list-inside pt-2">
-                <li>افتح تطبيق <strong>واتساب</strong> على جوال المدرسة الرسمي.</li>
-                <li>اضغط القائمة ← <strong>الأجهزة المرتبطة (Linked Devices)</strong> ← <strong>ربط جهاز</strong>.</li>
-                <li>وجّه الكاميرا نحو الباركود الظاهر على الشاشة ثم اضغط «تحديث الحالة».</li>
-              </ol>
+              {instance?.status !== 'connected' && (
+                <ol className="text-xs text-[#5A6577] dark:text-[#9AA3AF] space-y-1 list-decimal list-inside pt-2">
+                  <li>افتح تطبيق <strong>واتساب</strong> على جوال المدرسة الرسمي.</li>
+                  <li>اضغط القائمة ← <strong>الأجهزة المرتبطة (Linked Devices)</strong> ← <strong>ربط جهاز</strong>.</li>
+                  <li>وجّه الكاميرا نحو الباركود الظاهر على الشاشة ثم اضغط «تحديث الحالة».</li>
+                </ol>
+              )}
             </div>
 
             <div className="lg:col-span-6 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D4DAE2] dark:border-[#323840] p-6 bg-[#FAFBFC] dark:bg-[#14171A] min-h-[280px]">
               {instance?.status === 'connected' ? (
-                <div className="text-center space-y-2">
+                <div className="text-center space-y-3">
                   <CheckCircleIcon className="w-16 h-16 text-emerald-600 mx-auto" />
-                  <div className="text-sm font-extrabold text-emerald-700">واتساب المدرسة متصل بنجاح!</div>
-                  <div className="text-xs text-[#5A6577]">يمكنك الآن إرسال الإشعارات وروابط التوقيع مباشرة من رقم المدرسة.</div>
+                  <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">متصل بنجاح!</div>
+                  {instance?.phone_number && (
+                    <div className="inline-block px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 font-mono text-sm font-bold text-[#1B5E4B] dark:text-[#7AC7AE]" dir="ltr">
+                      +{instance.phone_number.replace(/^\+/, '')}
+                    </div>
+                  )}
+                  <div className="text-xs text-[#5A6577] dark:text-[#9AA3AF]">رقم المدرسة جاهز لإرسال جميع الإشعارات وروابط التوقيع تلقائياً.</div>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={handleDisconnect}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                    >
+                      <XCircleIcon className="w-4 h-4" />
+                      <span>حذف الرقم</span>
+                    </button>
+                  </div>
                 </div>
               ) : qrImage ? (
                 <div className="text-center space-y-3">

@@ -28,22 +28,35 @@ use App\Http\Controllers\Principal\CounselorController;
 use App\Http\Controllers\Principal\CurriculumPortalController;
 use App\Http\Controllers\Principal\CustomFormTemplateController;
 use App\Http\Controllers\Principal\DailyDutyController;
+use App\Http\Controllers\Principal\DailyOperationsController;
 use App\Http\Controllers\Principal\DashboardController as PrincipalDashboardController;
+use App\Http\Controllers\Principal\DigitalLibraryController;
+use App\Http\Controllers\Principal\EarlyChildhoodController;
+use App\Http\Controllers\Principal\EarlyWarningController;
+use App\Http\Controllers\Principal\EvidenceMatrixController;
+use App\Http\Controllers\Principal\FamilyIrtiqaaController;
 use App\Http\Controllers\Principal\FinanceOperationsController;
 use App\Http\Controllers\Principal\HrPayrollController;
 use App\Http\Controllers\Principal\IhsanController;
 use App\Http\Controllers\Principal\MeetingRoomController;
 use App\Http\Controllers\Principal\OperationalPlanController;
 use App\Http\Controllers\Principal\PlatformsHubController;
+use App\Http\Controllers\Principal\ProfessionalBagController;
+use App\Http\Controllers\Principal\QuduratAcademyController;
 use App\Http\Controllers\Principal\ResourceBookingController;
+use App\Http\Controllers\Student\StudentPortalController;
 use App\Http\Controllers\Principal\SchoolAssetController;
 use App\Http\Controllers\Principal\SchoolExcellenceController;
 use App\Http\Controllers\Principal\SchoolFormRecordController;
+use App\Http\Controllers\Principal\SchoolFundAxesController;
+use App\Http\Controllers\Principal\SchoolMediaController;
 use App\Http\Controllers\Principal\SchoolRadioController;
+use App\Http\Controllers\Principal\SpecializedLabsController;
 use App\Http\Controllers\Principal\SettingsController;
 use App\Http\Controllers\Principal\SmartExamController;
 use App\Http\Controllers\Principal\StudentCareController;
 use App\Http\Controllers\Principal\StudentController;
+use App\Http\Controllers\Principal\ToolkitController;
 use App\Http\Controllers\Principal\TeacherController;
 use App\Http\Controllers\Principal\TimetableController;
 use App\Http\Controllers\Principal\TrainingHallController;
@@ -52,9 +65,17 @@ use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\Principal\WhatsAppHubController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\ExternalWhatsAppPortalController;
+use App\Http\Controllers\Public\SchoolContractSignController;
 use App\Http\Controllers\Public\StudentIntakePublicController;
 use App\Http\Controllers\SuperAdmin\CommerceController;
+use App\Http\Controllers\SuperAdmin\ContractTemplateController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
+use App\Http\Controllers\SuperAdmin\MarketerHubController;
+use App\Http\Controllers\SuperAdmin\NotificationController;
+use App\Http\Controllers\SuperAdmin\OwnerFinanceController;
+use App\Http\Controllers\SuperAdmin\PlanController;
+use App\Http\Controllers\SuperAdmin\SalesAnalyticsController;
+use App\Http\Controllers\SuperAdmin\SignatureController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolStudentController;
 use App\Http\Controllers\SuperAdmin\SchoolUserController;
@@ -111,12 +132,24 @@ Route::post('/update/{type}/{token}', [ExternalWhatsAppPortalController::class, 
     ->name('public.self-update.submit');
 
 Route::get('/dashboard', function () {
-    if (auth()->user()?->isSuperAdmin()) {
+    $user = auth()->user();
+    if ($user?->isSuperAdmin()) {
         return redirect()->route('super-admin.dashboard');
     }
-
-    if (auth()->user()?->isPrincipal()) {
+    if ($user?->isPrincipal()) {
         return redirect()->route('principal.dashboard');
+    }
+    if ($user?->isVicePrincipal()) {
+        return redirect()->route('vice-principal.dashboard');
+    }
+    if ($user?->isCounselor()) {
+        return redirect()->route('counselor.dashboard');
+    }
+    if ($user?->isAdminStaff()) {
+        return redirect()->route('admin-staff.dashboard');
+    }
+    if ($user?->isStudent()) {
+        return redirect()->route('student.dashboard');
     }
 
     return Inertia::render('Dashboard');
@@ -173,8 +206,65 @@ Route::middleware(['auth', 'super_admin'])->prefix('super-admin')->name('super-a
         Route::get('/invoices/export', [CommerceController::class, 'exportInvoicesCsv'])->name('invoices.export');
     });
 
+    // Phase 15: Marketers Hub & 16 Education Directorates Correspondence
+    Route::prefix('marketers')->name('marketers.')->group(function () {
+        Route::get('/', [MarketerHubController::class, 'index'])->name('index');
+        Route::get('/data', [MarketerHubController::class, 'data'])->name('data');
+        Route::post('/{affiliate}/rotate-code', [MarketerHubController::class, 'rotateCode'])->name('rotate-code');
+        Route::post('/correspondence', [MarketerHubController::class, 'storeCorrespondence'])->name('correspondence.store');
+    });
+
+    // Phase 15: Owner Finance (CAPEX/OPEX) & Electronic Binding Contracts
+    Route::prefix('owner-finance')->name('owner-finance.')->group(function () {
+        Route::get('/', [OwnerFinanceController::class, 'index'])->name('index');
+        Route::get('/data', [OwnerFinanceController::class, 'data'])->name('data');
+        Route::post('/expenses', [OwnerFinanceController::class, 'storeExpense'])->name('expenses.store');
+        Route::delete('/expenses/{expense}', [OwnerFinanceController::class, 'destroyExpense'])->name('expenses.destroy');
+        Route::post('/contracts', [OwnerFinanceController::class, 'storeContract'])->name('contracts.store');
+    });
+
+    // Dynamic Plans Management (إدارة الباقات الديناميكية)
+    Route::prefix('plans')->name('plans.')->group(function () {
+        Route::get('/', [PlanController::class, 'index'])->name('index');
+        Route::get('/data', [PlanController::class, 'data'])->name('data');
+        Route::post('/', [PlanController::class, 'store'])->name('store');
+        Route::put('/{plan}', [PlanController::class, 'update'])->name('update');
+        Route::patch('/{plan}/toggle', [PlanController::class, 'toggle'])->name('toggle');
+        Route::post('/{plan}/duplicate', [PlanController::class, 'duplicate'])->name('duplicate');
+        Route::delete('/{plan}', [PlanController::class, 'destroy'])->name('destroy');
+    });
+
+    // Contract Template & Frozen School Contracts (مسودة العقد الإلكتروني والعقود)
+    Route::prefix('contracts')->name('contracts.')->group(function () {
+        Route::get('/', [ContractTemplateController::class, 'index'])->name('index');
+        Route::put('/template', [ContractTemplateController::class, 'saveTemplate'])->name('template.save');
+        Route::post('/{contract}/activate', [ContractTemplateController::class, 'activateSchool'])->name('activate');
+    });
+
+    // Internal SuperAdmin Notifications (نظام الإشعارات الداخلي)
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('/mark-all-read', [NotificationController::class, 'markAllRead'])->name('mark-all-read');
+        Route::post('/{id}/read', [NotificationController::class, 'markRead'])->name('read');
+    });
+
+    // SuperAdmin Owner Signature (صفحة توقيع المالك)
+    Route::prefix('signature')->name('signature.')->group(function () {
+        Route::get('/', [SignatureController::class, 'index'])->name('index');
+        Route::post('/', [SignatureController::class, 'update'])->name('update');
+        Route::delete('/', [SignatureController::class, 'destroy'])->name('destroy');
+    });
+
+    // Sales & Profits Analytics (صفحة المبيعات والأرباح والرسوم البيانية)
+    Route::prefix('sales-analytics')->name('sales-analytics.')->group(function () {
+        Route::get('/', [SalesAnalyticsController::class, 'index'])->name('index');
+        Route::get('/data', [SalesAnalyticsController::class, 'data'])->name('data');
+    });
+
     // Schools Management (supports both Inertia and Axios JSON)
     Route::get('/schools', [SchoolController::class, 'index'])->name('schools');
+    Route::post('/schools/preview-contract', [SchoolController::class, 'previewContract'])->name('schools.preview-contract');
+    Route::post('/schools/wizard', [SchoolController::class, 'storeWizard'])->name('schools.wizard');
     Route::post('/schools', [SchoolController::class, 'store'])->name('schools.store');
     Route::get('/schools/{school}', [SchoolController::class, 'show'])->name('schools.show');
     Route::put('/schools/{school}', [SchoolController::class, 'update'])->name('schools.update');
@@ -446,7 +536,7 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::get('/exams/{exam}/export', [SmartExamController::class, 'exportCsv'])->name('exams.export');
     });
 
-    // School WhatsApp Hub (Evolution API QR + Notifications + External Sign & Self-Update Links)
+    // School WhatsApp Hub (GOWA QR + Notifications + External Sign & Self-Update Links)
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
         Route::get('/', [WhatsAppHubController::class, 'index'])->name('index');
         Route::get('/data', [WhatsAppHubController::class, 'data'])->name('data');
@@ -486,6 +576,111 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::get('/initiatives', [PlatformsHubController::class, 'initiatives'])->name('initiatives.list');
         Route::post('/initiatives', [PlatformsHubController::class, 'storeInitiative'])->name('initiatives.store');
         Route::delete('/initiatives/{initiative}', [PlatformsHubController::class, 'destroyInitiative'])->name('initiatives.destroy');
+    });
+
+    // Nabbih Early Warning System (نظام نَبِّهْ للإنذار المبكر)
+    Route::prefix('early-warning')->name('early-warning.')->group(function () {
+        Route::get('/', [EarlyWarningController::class, 'index'])->name('index');
+        Route::get('/data', [EarlyWarningController::class, 'data'])->name('data');
+        Route::post('/auto-scan', [EarlyWarningController::class, 'autoScan'])->name('auto-scan');
+        Route::post('/', [EarlyWarningController::class, 'store'])->name('store');
+        Route::put('/{warning}', [EarlyWarningController::class, 'update'])->name('update');
+        Route::post('/{warning}/notify', [EarlyWarningController::class, 'notifyParent'])->name('notify');
+        Route::delete('/{warning}', [EarlyWarningController::class, 'destroy'])->name('destroy');
+    });
+
+    // School Media & Institutional Communication (الإعلام المدرسي والاتصال المؤسسي)
+    Route::prefix('school-media')->name('school-media.')->group(function () {
+        Route::get('/', [SchoolMediaController::class, 'index'])->name('index');
+        Route::get('/records', [SchoolMediaController::class, 'list'])->name('list');
+        Route::post('/', [SchoolMediaController::class, 'store'])->name('store');
+        Route::delete('/{post}', [SchoolMediaController::class, 'destroy'])->name('destroy');
+    });
+
+    // Digital Library & Knowledge Repository (المكتبة الرقمية ومستودع المعرفة)
+    Route::prefix('digital-library')->name('digital-library.')->group(function () {
+        Route::get('/', [DigitalLibraryController::class, 'index'])->name('index');
+        Route::get('/records', [DigitalLibraryController::class, 'list'])->name('list');
+        Route::post('/', [DigitalLibraryController::class, 'store'])->name('store');
+        Route::post('/{resource}/download', [DigitalLibraryController::class, 'trackDownload'])->name('download');
+        Route::delete('/{resource}', [DigitalLibraryController::class, 'destroy'])->name('destroy');
+    });
+
+    // Phase 11: Qudurat & Tahsili Academy Management (أكاديمية القدرات والتحصيلي)
+    Route::prefix('qudurat-academy')->name('qudurat-academy.')->group(function () {
+        Route::get('/', [QuduratAcademyController::class, 'index'])->name('index');
+        Route::get('/data', [QuduratAcademyController::class, 'data'])->name('data');
+        Route::post('/questions', [QuduratAcademyController::class, 'storeQuestion'])->name('questions.store');
+        Route::post('/seed-defaults', [QuduratAcademyController::class, 'seedDefaults'])->name('seed-defaults');
+        Route::delete('/questions/{question}', [QuduratAcademyController::class, 'destroyQuestion'])->name('questions.destroy');
+    });
+
+    // Phase 13: Toolkits & Principal Delegation Matrix (إدارة الحقائب التنظيمية وصلاحيات المدير)
+    Route::prefix('toolkits')->name('toolkits.')->group(function () {
+        Route::get('/', [ToolkitController::class, 'index'])->name('index');
+        Route::get('/data', [ToolkitController::class, 'data'])->name('data');
+        Route::put('/{toolkitKey}', [ToolkitController::class, 'update'])->name('update');
+        Route::post('/reset-defaults', [ToolkitController::class, 'resetDefaults'])->name('reset-defaults');
+    });
+
+    // Phase 14: Daily Operations Room & AI Governor (غرفة العمليات اليومية ومؤشر الحاكم الذكي)
+    Route::prefix('daily-operations')->name('daily-operations.')->group(function () {
+        Route::get('/', [DailyOperationsController::class, 'index'])->name('index');
+        Route::get('/data', [DailyOperationsController::class, 'data'])->name('data');
+        Route::post('/', [DailyOperationsController::class, 'store'])->name('store');
+        Route::delete('/{log}', [DailyOperationsController::class, 'destroy'])->name('destroy');
+    });
+
+    // Phase 14: Start of Year, Staff Discipline & Professional Development Bag
+    Route::prefix('professional-bag')->name('professional-bag.')->group(function () {
+        Route::get('/', [ProfessionalBagController::class, 'index'])->name('index');
+        Route::get('/records', [ProfessionalBagController::class, 'list'])->name('list');
+        Route::post('/', [ProfessionalBagController::class, 'store'])->name('store');
+        Route::post('/seed-defaults', [ProfessionalBagController::class, 'seedDefaults'])->name('seed-defaults');
+        Route::delete('/{item}', [ProfessionalBagController::class, 'destroy'])->name('destroy');
+    });
+
+    // Phase 14: Evidence-to-ETEC Matrix + 23 Innovative KPIs
+    Route::prefix('evidence-matrix')->name('evidence-matrix.')->group(function () {
+        Route::get('/', [EvidenceMatrixController::class, 'index'])->name('index');
+        Route::get('/data', [EvidenceMatrixController::class, 'data'])->name('data');
+        Route::post('/seed-innovative', [EvidenceMatrixController::class, 'seedInnovative'])->name('seed-innovative');
+        Route::put('/innovative/{kpi}', [EvidenceMatrixController::class, 'updateInnovative'])->name('update-innovative');
+    });
+
+    // Phase 14: School Fund 17 Axes (الصندوق المدرسي 17 محوراً)
+    Route::prefix('school-fund-axes')->name('school-fund-axes.')->group(function () {
+        Route::get('/', [SchoolFundAxesController::class, 'index'])->name('index');
+        Route::get('/data', [SchoolFundAxesController::class, 'data'])->name('data');
+        Route::post('/seed-defaults', [SchoolFundAxesController::class, 'seedDefaults'])->name('seed-defaults');
+        Route::put('/{axis}', [SchoolFundAxesController::class, 'update'])->name('update');
+    });
+
+    // Phase 12: Family Advisor & Irtiqaa Cards (المستشار الأسري وبطاقات التقدم «ارتقاء»)
+    Route::prefix('family-irtiqaa')->name('family-irtiqaa.')->group(function () {
+        Route::get('/', [FamilyIrtiqaaController::class, 'index'])->name('index');
+        Route::get('/records', [FamilyIrtiqaaController::class, 'list'])->name('list');
+        Route::post('/', [FamilyIrtiqaaController::class, 'store'])->name('store');
+        Route::post('/{card}/send-whatsapp', [FamilyIrtiqaaController::class, 'sendWhatsApp'])->name('send-whatsapp');
+        Route::delete('/{card}', [FamilyIrtiqaaController::class, 'destroy'])->name('destroy');
+    });
+
+    // Phase 12: Early Childhood Structured Play & Sensory Lab (مختبر الطفولة المبكرة)
+    Route::prefix('early-childhood')->name('early-childhood.')->group(function () {
+        Route::get('/', [EarlyChildhoodController::class, 'index'])->name('index');
+        Route::get('/records', [EarlyChildhoodController::class, 'list'])->name('list');
+        Route::post('/', [EarlyChildhoodController::class, 'store'])->name('store');
+        Route::post('/seed-defaults', [EarlyChildhoodController::class, 'seedDefaults'])->name('seed-defaults');
+        Route::delete('/{activity}', [EarlyChildhoodController::class, 'destroy'])->name('destroy');
+    });
+
+    // Phase 12: Specialized Training Labs (محاكي الإنجليزية + المختبر العلمي + التعليم المهني)
+    Route::prefix('specialized-labs')->name('specialized-labs.')->group(function () {
+        Route::get('/', [SpecializedLabsController::class, 'index'])->name('index');
+        Route::get('/records', [SpecializedLabsController::class, 'list'])->name('list');
+        Route::post('/', [SpecializedLabsController::class, 'store'])->name('store');
+        Route::post('/seed-defaults', [SpecializedLabsController::class, 'seedDefaults'])->name('seed-defaults');
+        Route::delete('/{module}', [SpecializedLabsController::class, 'destroy'])->name('destroy');
     });
 
     // Student Affairs & Activities (شؤون الطلاب والأنشطة - 4 Sub-pages / 19 Forms)
@@ -532,6 +727,7 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::get('/students', [StudentController::class, 'index'])->name('students');
         Route::post('/students', [StudentController::class, 'store'])->name('students.store');
         Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
+        Route::post('/students/{student}/provision-account', [StudentController::class, 'provisionAccount'])->name('students.provision-account');
         Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
     });
 
@@ -546,7 +742,7 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
 });
 
 // Vice Principal Dashboard (لوحة تحكم وكيل المدرسة)
-Route::middleware(['auth', 'vice_principal'])->prefix('vice-principal')->name('vice-principal.')->group(function () {
+Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal')->name('vice-principal.')->group(function () {
     Route::get('/dashboard', [VicePrincipalDashboardController::class, 'index'])->name('dashboard');
 
     // VP Signature Settings (إعدادات التوقيع اليدوي للوكيل)
@@ -635,7 +831,7 @@ Route::get('/intake/{token}', [StudentIntakePublicController::class, 'show'])->n
 Route::post('/intake/{token}', [StudentIntakePublicController::class, 'submit'])->name('public.student-intake.submit');
 
 // Student Counselor Dashboard (لوحة تحكم الموجّه الطلابي)
-Route::middleware(['auth', 'counselor'])->prefix('counselor')->name('counselor.')->group(function () {
+Route::middleware(['auth', 'counselor', 'toolkit'])->prefix('counselor')->name('counselor.')->group(function () {
     Route::get('/dashboard', [CounselorDashboardController::class, 'index'])->name('dashboard');
 
     // Counselor Signature Settings (إعدادات التوقيع اليدوي للموجّه)
@@ -712,7 +908,7 @@ Route::middleware(['auth', 'counselor'])->prefix('counselor')->name('counselor.'
 });
 
 // Administrative Staff Dashboard (لوحة تحكم المساعد الإداري / السكرتير)
-Route::middleware(['auth', 'admin_staff'])->prefix('admin-staff')->name('admin-staff.')->group(function () {
+Route::middleware(['auth', 'admin_staff', 'toolkit'])->prefix('admin-staff')->name('admin-staff.')->group(function () {
     Route::get('/dashboard', [AdminStaffDashboardController::class, 'index'])->name('dashboard');
 
     // Admin Staff Signature Settings (إعدادات التوقيع اليدوي)
@@ -776,5 +972,22 @@ Route::middleware(['auth', 'admin_staff'])->prefix('admin-staff')->name('admin-s
         Route::get('/records/{schoolFormRecord}', [AdminStaffApprovalController::class, 'show'])->name('records.show');
     });
 });
+
+// Phase 11: Student Interactive Portal & Qudurat Academy (بوابة الطالب وأكاديمية القدرات والتحصيلي)
+Route::middleware(['auth', 'student', 'toolkit'])->prefix('student')->name('student.')->group(function () {
+    Route::get('/dashboard', [StudentPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/qudurat', [StudentPortalController::class, 'qudurat'])->name('qudurat');
+    Route::get('/qudurat/questions', [StudentPortalController::class, 'questions'])->name('qudurat.questions');
+    Route::post('/qudurat/submit', [StudentPortalController::class, 'submitAttempt'])->name('qudurat.submit');
+});
+
+// Phase 12: Public Parent Irtiqaa Progress Card (بطاقة التقدم الأسري لولي الأمر)
+Route::get('/irtiqaa/card/{token}', [FamilyIrtiqaaController::class, 'showPublicCard'])->name('public.irtiqaa.card');
+
+// Phase 15: Public Marketer Portal & Electronic Contract Signing
+Route::get('/marketer/portal/{token}', [MarketerHubController::class, 'showPublicPortal'])->name('public.marketer.portal');
+Route::post('/marketer/portal/{token}/leads', [MarketerHubController::class, 'storePublicLead'])->name('public.marketer.leads.store');
+Route::get('/contracts/sign/{token}', [SchoolContractSignController::class, 'show'])->name('public.contract.show');
+Route::post('/contracts/sign/{token}', [SchoolContractSignController::class, 'sign'])->name('public.contract.sign');
 
 require __DIR__.'/auth.php';

@@ -15,7 +15,7 @@ use App\Models\SchoolWhatsAppMessage;
 use App\Models\SelfUpdateRequest;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\EvolutionWhatsAppService;
+use App\Services\GowaWhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -24,7 +24,7 @@ use Inertia\Response;
 
 class WhatsAppHubController extends Controller
 {
-    public function __construct(private readonly EvolutionWhatsAppService $evolution) {}
+    public function __construct(private readonly GowaWhatsAppService $gowa) {}
 
     public function index(Request $request): Response
     {
@@ -42,7 +42,7 @@ class WhatsAppHubController extends Controller
 
         return Inertia::render('Principal/WhatsAppHub', [
             'schoolName' => $school->name ?? '',
-            'evolutionConfigured' => $this->evolution->isConfigured(),
+            'gowaConfigured' => $this->gowa->isConfigured(),
             'teachers' => $teachers,
             'students' => $students,
             'messageTypes' => collect(WhatsAppMessageType::cases())->map(fn (WhatsAppMessageType $t) => [
@@ -59,7 +59,10 @@ class WhatsAppHubController extends Controller
     public function data(Request $request): JsonResponse
     {
         $school = $request->user()->school;
-        $instance = $this->evolution->getOrCreateInstanceRecord($school);
+        if ($this->gowa->isConfigured()) {
+            $this->gowa->refreshConnectionState($school);
+        }
+        $instance = $this->gowa->getOrCreateInstanceRecord($school)->fresh();
 
         $messages = SchoolWhatsAppMessage::where('school_id', $school->id)
             ->latest('id')
@@ -119,7 +122,7 @@ class WhatsAppHubController extends Controller
                 'phone_number' => $instance->phone_number ?? '',
                 'qr_code_base64' => $instance->qr_code_base64,
                 'connected_at' => $instance->connected_at?->format('Y-m-d H:i'),
-                'mode' => $this->evolution->isConfigured() ? 'live' : 'sandbox',
+                'mode' => $this->gowa->isConfigured() ? 'live' : 'sandbox',
             ],
             'messages' => $messages,
             'sign_links' => $signLinks,
@@ -129,21 +132,21 @@ class WhatsAppHubController extends Controller
 
     public function connect(Request $request): JsonResponse
     {
-        $result = $this->evolution->connectAndFetchQr($request->user()->school);
+        $result = $this->gowa->connectAndFetchQr($request->user()->school);
 
         return response()->json($result);
     }
 
     public function status(Request $request): JsonResponse
     {
-        $result = $this->evolution->refreshConnectionState($request->user()->school);
+        $result = $this->gowa->refreshConnectionState($request->user()->school);
 
         return response()->json($result);
     }
 
     public function disconnect(Request $request): JsonResponse
     {
-        $this->evolution->disconnect($request->user()->school);
+        $this->gowa->disconnect($request->user()->school);
 
         return response()->json(['message' => 'تم قطع اتصال واتساب المدرسة بنجاح.']);
     }
@@ -153,7 +156,7 @@ class WhatsAppHubController extends Controller
         $user = $request->user();
         $v = $request->validated();
 
-        $msg = $this->evolution->sendText(
+        $msg = $this->gowa->sendText(
             $user->school,
             $v['recipient_phone'],
             trim($v['message_body']),
@@ -195,7 +198,7 @@ class WhatsAppHubController extends Controller
 
         if ($v['send_whatsapp'] ?? true) {
             $body = "السلام عليكم ورحمة الله وبركاته،\nتحية طيبة من {$school->name}.\nيرجى الاطلاع وكتابة الإفادة والتوقيع الإلكتروني على ({$sig->title}) عبر الرابط التالي:\n{$url}";
-            $this->evolution->sendText(
+            $this->gowa->sendText(
                 $school,
                 $v['recipient_phone'],
                 $body,
@@ -239,7 +242,7 @@ class WhatsAppHubController extends Controller
 
         if ($v['send_whatsapp'] ?? true) {
             $body = "السلام عليكم ورحمة الله وبركاته،\nمن {$school->name}: يرجى تحديث بيانات ({$req->target_name}) عبر بوابة التحديث الذاتي التالية:\n{$url}";
-            $this->evolution->sendText(
+            $this->gowa->sendText(
                 $school,
                 $v['target_phone'],
                 $body,

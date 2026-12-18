@@ -23,78 +23,89 @@ export default function Login({ status, canResetPassword }) {
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title="تسجيل الدخول" />
 
-            {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
-
-            <form onSubmit={submit}>
-                <div>
-                    <InputLabel htmlFor="email" value="Email" />
-
-                    <TextInput
-                        id="email"
-                        type="email"
-                        name="email"
-                        value={data.email}
-                        className="mt-1 block w-full"
-                        autoComplete="username"
-                        isFocused={true}
-                        onChange={(e) => setData('email', e.target.value)}
-                    />
-
-                    <InputError message={errors.email} className="mt-2" />
+            <div dir="rtl" className="text-right">
+                <div className="mb-5 text-center">
+                    <h1 className="text-xl font-bold text-[#1B5E4B]">تسجيل الدخول إلى منصة مِدراك</h1>
+                    <p className="mt-1 text-xs text-gray-500">
+                        يمكن للمدير، الوكيل، الموجه، المعلم، الإداري، والطالب الدخول عبر البريد الإلكتروني أو رقم الهوية
+                    </p>
                 </div>
 
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
+                {status && (
+                    <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
+                        {status}
+                    </div>
+                )}
 
-                    <TextInput
-                        id="password"
-                        type="password"
-                        name="password"
-                        value={data.password}
-                        className="mt-1 block w-full"
-                        autoComplete="current-password"
-                        onChange={(e) => setData('password', e.target.value)}
-                    />
+                <form onSubmit={submit}>
+                    <div>
+                        <InputLabel htmlFor="email" value="البريد الإلكتروني أو رقم الهوية" />
 
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
-
-                <div className="mt-4 block">
-                    <label className="flex items-center">
-                        <Checkbox
-                            name="remember"
-                            checked={data.remember}
-                            onChange={(e) =>
-                                setData('remember', e.target.checked)
-                            }
+                        <TextInput
+                            id="email"
+                            type="text"
+                            name="email"
+                            value={data.email}
+                            placeholder="example@school.sa أو 10xxxxxxxx"
+                            className="mt-1 block w-full text-right"
+                            autoComplete="username"
+                            isFocused={true}
+                            onChange={(e) => setData('email', e.target.value)}
                         />
-                        <span className="ms-2 text-sm text-gray-600">
-                            Remember me
-                        </span>
-                    </label>
-                </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    {canResetPassword && (
-                        <Link
-                            href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                        <InputError message={errors.email} className="mt-2" />
+                    </div>
+
+                    <div className="mt-4">
+                        <InputLabel htmlFor="password" value="كلمة المرور" />
+
+                        <TextInput
+                            id="password"
+                            type="password"
+                            name="password"
+                            value={data.password}
+                            className="mt-1 block w-full text-right"
+                            autoComplete="current-password"
+                            onChange={(e) => setData('password', e.target.value)}
+                        />
+
+                        <InputError message={errors.password} className="mt-2" />
+                    </div>
+
+                    <div className="mt-4 block">
+                        <label className="flex items-center gap-2">
+                            <Checkbox
+                                name="remember"
+                                checked={data.remember}
+                                onChange={(e) => setData('remember', e.target.checked)}
+                            />
+                            <span className="text-sm text-gray-600">تذكرني على هذا الجهاز</span>
+                        </label>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-between">
+                        {canResetPassword ? (
+                            <Link
+                                href={route('password.request')}
+                                className="rounded-md text-xs text-gray-600 underline hover:text-[#1B5E4B]"
+                            >
+                                نسيت كلمة المرور؟
+                            </Link>
+                        ) : (
+                            <span />
+                        )}
+
+                        <PrimaryButton
+                            className="bg-[#1B5E4B] hover:bg-[#154A3B]"
+                            disabled={processing}
                         >
-                            Forgot your password?
-                        </Link>
-                    )}
-
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Log in
-                    </PrimaryButton>
-                </div>
-            </form>
+                            دخول
+                        </PrimaryButton>
+                    </div>
+                </form>
+            </div>
         </GuestLayout>
     );
 }

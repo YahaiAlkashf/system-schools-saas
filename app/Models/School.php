@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EducationType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,19 +15,27 @@ class School extends Model
     protected $attributes = [
         'is_active' => true,
         'is_trial' => false,
+        'education_type' => 'government',
+        'pending_payment_activation' => false,
     ];
 
     protected $fillable = [
         'name',
         'is_active',
+        'pending_payment_activation',
         'is_trial',
         'subscription_plan_id',
+        'subscription_plan_snapshot',
         'ai_monthly_limit_override',
         'subscription_price',
         'subscription_starts_at',
         'subscription_ends_at',
+        'trial_ends_at',
+        'trial_duration_value',
+        'trial_duration_unit',
         'subscription_notes',
         'stage',
+        'education_type',
         'education_track',
         'sector',
         'brand_color',
@@ -45,10 +54,15 @@ class School extends Model
     {
         return [
             'is_active' => 'boolean',
+            'pending_payment_activation' => 'boolean',
             'is_trial' => 'boolean',
+            'education_type' => EducationType::class,
+            'subscription_plan_snapshot' => 'array',
             'subscription_price' => 'decimal:2',
             'subscription_starts_at' => 'date',
             'subscription_ends_at' => 'date',
+            'trial_ends_at' => 'datetime',
+            'trial_duration_value' => 'integer',
         ];
     }
 
@@ -57,11 +71,29 @@ class School extends Model
      */
     public function isSubscriptionExpired(): bool
     {
+        if ($this->is_trial && $this->trial_ends_at) {
+            return $this->trial_ends_at->isPast();
+        }
+
         if (! $this->subscription_ends_at) {
             return false;
         }
 
         return $this->subscription_ends_at->copy()->endOfDay()->isPast();
+    }
+
+    public function educationTypeLabel(): string
+    {
+        if ($this->education_type instanceof EducationType) {
+            return $this->education_type->label();
+        }
+
+        return EducationType::tryFrom((string) $this->education_type)?->label() ?? 'حكومي';
+    }
+
+    public function schoolContracts(): HasMany
+    {
+        return $this->hasMany(SchoolContract::class);
     }
 
     public function subscriptionPlan(): \Illuminate\Database\Eloquent\Relations\BelongsTo

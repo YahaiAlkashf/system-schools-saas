@@ -1,4 +1,6 @@
-import { usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import axios from 'axios';
 import { useTheme } from '../../../Context/ThemeContext';
 
 export default function Header() {
@@ -6,6 +8,47 @@ export default function Header() {
   const { props } = usePage();
   const user = props.auth?.user;
   const isDark = theme === 'dark';
+
+  const [bellOpen, setBellOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(props.auth?.unreadNotificationsCount || 0);
+  const [notifications, setNotifications] = useState([]);
+
+  useEffect(() => {
+    setUnreadCount(props.auth?.unreadNotificationsCount || 0);
+  }, [props.auth?.unreadNotificationsCount]);
+
+  const loadNotifications = async () => {
+    try {
+      const res = await axios.get('/super-admin/notifications');
+      setNotifications(res.data.notifications || []);
+      setUnreadCount(res.data.unread_count || 0);
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleBell = () => {
+    const next = !bellOpen;
+    setBellOpen(next);
+    if (next) loadNotifications();
+  };
+
+  const handleNotificationClick = async (n) => {
+    try {
+      const res = await axios.post(`/super-admin/notifications/${n.id}/read`);
+      setUnreadCount(res.data.unread_count || 0);
+    } catch {
+      // ignore
+    }
+    setBellOpen(false);
+    router.visit(n.url || '/super-admin/contracts');
+  };
+
+  const handleMarkAllRead = async () => {
+    await axios.post('/super-admin/notifications/mark-all-read');
+    setUnreadCount(0);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read_at: new Date().toISOString() })));
+  };
 
   const todayFormatted = new Intl.DateTimeFormat('ar-SA', {
     weekday: 'long',
@@ -22,8 +65,60 @@ export default function Header() {
         <span className="font-medium">{todayFormatted}</span>
       </div>
 
-      {/* Left side (RTL end): Theme Switch + Super Admin Info */}
+      {/* Left side (RTL end): Notifications Bell + Theme Switch + Super Admin Info */}
       <div className="flex items-center gap-3">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={toggleBell}
+            aria-label="الإشعارات"
+            className="relative h-8 w-8 rounded-md border border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#22272C] hover:bg-[#ECEFF3] dark:hover:bg-[#2B3138] text-[#4A5568] dark:text-[#D1D5DB] flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[18px]">notifications</span>
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          {bellOpen && (
+            <div className="absolute left-0 mt-2 w-80 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] bg-white dark:bg-[#1C2024] shadow-xl z-50 overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-[#E2E6EC] dark:border-[#2B3036]">
+                <span className="text-xs font-bold">الإشعارات ({unreadCount})</span>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="text-[11px] font-bold text-[#1B5E4B] hover:underline"
+                  >
+                    تحديد الكل كمقروء
+                  </button>
+                )}
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9] dark:divide-[#2B3036]">
+                {notifications.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-400">لا توجد إشعارات حالياً.</div>
+                ) : (
+                  notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => handleNotificationClick(n)}
+                      className={`w-full text-right p-3 text-xs hover:bg-slate-50 dark:hover:bg-[#252A30] ${
+                        !n.read_at ? 'bg-emerald-50/50 dark:bg-[#1F332C]/40 font-bold' : ''
+                      }`}
+                    >
+                      <div className="text-slate-800 dark:text-slate-100">{n.title}</div>
+                      <div className="mt-0.5 text-[10px] text-slate-400">{n.created_at}</div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
         <button
           type="button"
           onClick={toggleTheme}

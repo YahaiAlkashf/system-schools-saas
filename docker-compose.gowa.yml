@@ -1,0 +1,19 @@
+services:
+  gowa:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    container_name: saad_school_gowa
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - APP_PORT=3000
+      - APP_DEBUG=false
+      - APP_BASIC_AUTH=admin:saad-gowa-secret
+      - WHATSAPP_ACCOUNT_VALIDATION=true
+    volumes:
+      - gowa_storages:/app/storages
+      - gowa_statics:/app/statics
+
+volumes:
+  gowa_storages:
+  gowa_statics:

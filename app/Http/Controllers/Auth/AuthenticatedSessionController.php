@@ -32,25 +32,31 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        // Prevent cross-role stale intended URLs (e.g. logging in as a trial principal after super admin -> 403)
+        $request->session()->forget('url.intended');
 
         if ($request->user()->isSuperAdmin()) {
-            return redirect()->intended(route('super-admin.dashboard', absolute: false));
+            return redirect()->route('super-admin.dashboard');
         }
 
         if ($request->user()->isPrincipal()) {
-            return redirect()->intended(route('principal.dashboard', absolute: false));
+            return redirect()->route('principal.dashboard');
         }
 
         if ($request->user()->isVicePrincipal()) {
-            return redirect()->intended(route('vice-principal.dashboard', absolute: false));
+            return redirect()->route('vice-principal.dashboard');
         }
 
         if ($request->user()->isCounselor()) {
-            return redirect()->intended(route('counselor.dashboard', absolute: false));
+            return redirect()->route('counselor.dashboard');
         }
 
         if ($request->user()->isAdminStaff()) {
-            return redirect()->intended(route('admin-staff.dashboard', absolute: false));
+            return redirect()->route('admin-staff.dashboard');
+        }
+
+        if ($request->user()->isStudent()) {
+            return redirect()->route('student.dashboard');
         }
 
         return redirect()->intended(route('dashboard', absolute: false));

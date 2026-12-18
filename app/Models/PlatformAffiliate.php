@@ -19,6 +19,10 @@ class PlatformAffiliate extends Model
         'total_earned',
         'total_paid',
         'is_active',
+        'portal_token',
+        'temp_code',
+        'temp_code_expires_at',
+        'education_directorate',
     ];
 
     protected $casts = [
@@ -27,5 +31,6 @@ class PlatformAffiliate extends Model
         'total_earned' => 'decimal:2',
         'total_paid' => 'decimal:2',
         'is_active' => 'boolean',
+        'temp_code_expires_at' => 'datetime',
     ];
 }

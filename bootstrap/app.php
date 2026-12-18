@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'vice_principal' => \App\Http\Middleware\VicePrincipalMiddleware::class,
             'counselor' => \App\Http\Middleware\CounselorMiddleware::class,
             'admin_staff' => \App\Http\Middleware\AdminStaffMiddleware::class,
+            'student' => \App\Http\Middleware\StudentMiddleware::class,
+            'toolkit' => \App\Http\Middleware\EnforceToolkitPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

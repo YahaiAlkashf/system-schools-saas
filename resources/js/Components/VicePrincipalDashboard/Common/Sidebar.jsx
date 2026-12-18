@@ -53,6 +53,8 @@ function detectPrimaryGroup(rawTrack = '') {
 export default function Sidebar() {
   const { url, props } = usePage();
   const user = props.auth?.user;
+  const accessibleToolkits = props.auth?.accessibleToolkits;
+  const hasToolkit = (key) => !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
   const returnedApprovalsCount = props.notifications?.returned_approvals_count || 0;
   const schoolName = user?.school?.name || 'إدارة المدرسة';
   const trackLabel = resolveVpTrackLabel(user?.vice_principal?.vp_track);
@@ -155,32 +157,38 @@ export default function Sidebar() {
             <span>الرئيسية</span>
           </Link>
 
-          <Link href="/vice-principal/timetable" className={directLinkClass(url.startsWith('/vice-principal/timetable'))}>
-            <TableCellsIcon className="w-4 h-4 shrink-0" />
-            <span>الجدول وحصص الانتظار</span>
-          </Link>
+          {hasToolkit('educational_affairs') && (
+            <Link href="/vice-principal/timetable" className={directLinkClass(url.startsWith('/vice-principal/timetable'))}>
+              <TableCellsIcon className="w-4 h-4 shrink-0" />
+              <span>الجدول وحصص الانتظار</span>
+            </Link>
+          )}
 
-          <Link href="/vice-principal/labs-resources" className={directLinkClass(url.startsWith('/vice-principal/labs-resources'))}>
-            <BeakerIcon className="w-4 h-4 shrink-0" />
-            <span>المعامل ومصادر التعلم</span>
-          </Link>
+          {hasToolkit('labs_digital_library') && (
+            <Link href="/vice-principal/labs-resources" className={directLinkClass(url.startsWith('/vice-principal/labs-resources'))}>
+              <BeakerIcon className="w-4 h-4 shrink-0" />
+              <span>المعامل ومصادر التعلم</span>
+            </Link>
+          )}
 
           <Link href="/vice-principal/calendar" className={directLinkClass(url.startsWith('/vice-principal/calendar'))}>
             <CalendarDaysIcon className="w-4 h-4 shrink-0" />
             <span>التقويم الدراسي</span>
           </Link>
 
-          <Link href="/vice-principal/approvals" className={`${directLinkClass(url.startsWith('/vice-principal/approvals'))} justify-between`}>
-            <span className="flex items-center gap-2.5 min-w-0">
-              <ClipboardDocumentCheckIcon className="w-4 h-4 shrink-0" />
-              <span className="truncate">معاملات الاعتماد</span>
-            </span>
-            {returnedApprovalsCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-bold leading-none shrink-0">
-                {returnedApprovalsCount}
+          {hasToolkit('leadership') && (
+            <Link href="/vice-principal/approvals" className={`${directLinkClass(url.startsWith('/vice-principal/approvals'))} justify-between`}>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <ClipboardDocumentCheckIcon className="w-4 h-4 shrink-0" />
+                <span className="truncate">معاملات الاعتماد</span>
               </span>
-            )}
-          </Link>
+              {returnedApprovalsCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-bold leading-none shrink-0">
+                  {returnedApprovalsCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           {renderGroup({
             title: 'منسوبو المدرسة',

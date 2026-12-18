@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\ValidationException;
 
 class User extends Authenticatable
 {
@@ -25,6 +26,7 @@ class User extends Authenticatable
         'school_id',
         'name',
         'email',
+        'national_id',
         'phone',
         'password',
         'role',
@@ -53,6 +55,31 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
         ];
+    }
+
+    protected static function booted(): void
+    {
+        $guardSinglePrincipal = function (self $user): void {
+            $roleValue = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
+            if ($roleValue !== UserRole::PRINCIPAL->value || empty($user->school_id)) {
+                return;
+            }
+
+            $exists = static::query()
+                ->where('school_id', $user->school_id)
+                ->where('role', UserRole::PRINCIPAL->value)
+                ->when($user->exists, fn ($q) => $q->where('id', '!=', $user->id))
+                ->exists();
+
+            if ($exists) {
+                throw ValidationException::withMessages([
+                    'role' => 'لا يمكن إضافة أكثر من مدير واحد لنفس المدرسة.',
+                ]);
+            }
+        };
+
+        static::creating($guardSinglePrincipal);
+        static::updating($guardSinglePrincipal);
     }
 
     /**
@@ -96,6 +123,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Student profile details if user is a student.
+     */
+    public function student(): HasOne
+    {
+        return $this->hasOne(Student::class);
+    }
+
+    /**
      * Role helper checks.
      */
     public function isSuperAdmin(): bool
@@ -126,5 +161,10 @@ class User extends Authenticatable
     public function isAdminStaff(): bool
     {
         return $this->role === UserRole::ADMIN_STAFF || $this->role?->value === UserRole::ADMIN_STAFF->value;
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === UserRole::STUDENT || $this->role?->value === UserRole::STUDENT->value;
     }
 }

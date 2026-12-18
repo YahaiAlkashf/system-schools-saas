@@ -57,8 +57,10 @@ class CommerceController extends Controller
             'is_active' => $p->is_active,
         ]);
 
-        $coupons = DiscountCoupon::latest('id')->get()->map(fn (DiscountCoupon $c) => [
+        $coupons = DiscountCoupon::with('plan:id,name')->latest('id')->get()->map(fn (DiscountCoupon $c) => [
             'id' => $c->id,
+            'subscription_plan_id' => $c->subscription_plan_id,
+            'plan_name' => $c->plan?->name ?? 'جميع الباقات',
             'code' => $c->code,
             'discount_type' => $c->discount_type->value,
             'discount_type_label' => $c->discount_type->label(),
@@ -199,6 +201,7 @@ class CommerceController extends Controller
     {
         $v = $request->validated();
         $coupon = DiscountCoupon::create([
+            'subscription_plan_id' => $v['subscription_plan_id'] ?? null,
             'code' => strtoupper(trim($v['code'])),
             'discount_type' => $v['discount_type'],
             'discount_value' => $v['discount_value'],
