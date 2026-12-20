@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Enums\SchoolFormStatus;
+use App\Enums\TeacherInquiryStatus;
 use App\Models\SchoolFormRecord;
+use App\Models\TeacherAbsenceInquiry;
 use App\Services\ToolkitPermissionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -55,6 +57,13 @@ class HandleInertiaRequests extends Middleware
                     ->where('school_id', $user->school_id)
                     ->where('status', SchoolFormStatus::PENDING_APPROVAL->value)
                     ->count();
+
+                if (Schema::hasTable('teacher_absence_inquiries')) {
+                    $pendingApprovalsCount += TeacherAbsenceInquiry::query()
+                        ->where('school_id', $user->school_id)
+                        ->where('status', TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL->value)
+                        ->count();
+                }
             } elseif ($user->isVicePrincipal() || $user->isCounselor() || $user->isAdminStaff()) {
                 $returnedApprovalsCount = SchoolFormRecord::query()
                     ->where('school_id', $user->school_id)
@@ -64,6 +73,13 @@ class HandleInertiaRequests extends Middleware
                     })
                     ->where('status', SchoolFormStatus::RETURNED->value)
                     ->count();
+
+                if ($user->isVicePrincipal() && Schema::hasTable('teacher_absence_inquiries')) {
+                    $returnedApprovalsCount += TeacherAbsenceInquiry::query()
+                        ->where('school_id', $user->school_id)
+                        ->where('status', TeacherInquiryStatus::RETURNED_TO_VP->value)
+                        ->count();
+                }
             }
         }
 

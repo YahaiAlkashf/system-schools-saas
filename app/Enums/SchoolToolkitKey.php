@@ -103,13 +103,14 @@ enum SchoolToolkitKey: string
     {
         return match ($this) {
             self::LEADERSHIP => [
-                'principal/operational-plan',
                 'principal/excellence',
+                'principal/evidence-matrix',
                 'principal/meetings-room',
                 'principal/platforms-hub',
                 'principal/planning-governance',
                 'principal/approvals',
                 'vice-principal/approvals',
+                'vice-principal/plans-programs',
             ],
             self::EDUCATIONAL_AFFAIRS => [
                 'principal/timetable',
@@ -118,34 +119,44 @@ enum SchoolToolkitKey: string
                 'principal/qudurat-academy',
                 'principal/teaching-learning',
                 'vice-principal/timetable',
+                'vice-principal/academic',
             ],
             self::STUDENT_AFFAIRS => [
+                'principal/daily-operations',
                 'principal/student-affairs',
                 'principal/staff/students',
                 'vice-principal/staff/students',
+                'vice-principal/student-affairs',
                 'counselor/students',
+                'admin-staff/directory/students',
                 'admin-staff/forms/student-admission',
             ],
             self::SCHOOL_FINANCE_FACILITIES => [
                 'principal/finance',
+                'principal/school-fund-axes',
                 'principal/finance-facilities',
-                'vice-principal/forms/student-affairs',
+                'vice-principal/school-affairs',
             ],
             self::COUNSELING_GUIDANCE => [
                 'principal/early-warning',
                 'counselor/cases',
                 'counselor/student-intake',
                 'counselor/forms',
+                'counselor/care',
+                'counselor/guidance',
+                'counselor/support/programs-reports',
             ],
             self::ACTIVITIES_MEDIA => [
                 'principal/school-media',
                 'principal/radio',
             ],
             self::SMART_TEACHER => [
+                'principal/professional-bag',
                 'principal/hr-payroll',
                 'principal/training-hall',
                 'principal/human-resources',
                 'principal/staff/teachers',
+                'vice-principal/staff/teachers',
             ],
             self::LABS_DIGITAL_LIBRARY => [
                 'principal/labs-resources',
@@ -156,11 +167,13 @@ enum SchoolToolkitKey: string
             self::SPECIAL_ED_GIFTED => [
                 'principal/student-care',
                 'principal/ihsan',
+                'counselor/support/academic-gifted',
             ],
             self::ADMIN_SERVICES => [
-                'principal/circulars',
+                'principal/task-assignments',
+                'principal/custom-forms',
                 'admin-staff/tickets',
-                'admin-staff/operational-tasks',
+                'admin-staff/operational-plan',
                 'admin-staff/forms',
                 'admin-staff/approvals',
             ],
@@ -169,7 +182,7 @@ enum SchoolToolkitKey: string
             ],
             self::STUDENT_FAMILY_PORTAL => [
                 'principal/family-irtiqaa',
-                'principal/whatsapp-hub',
+                'principal/whatsapp',
                 'student/qudurat',
             ],
         };

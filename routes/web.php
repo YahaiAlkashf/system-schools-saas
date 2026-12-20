@@ -39,6 +39,7 @@ use App\Http\Controllers\Principal\FinanceOperationsController;
 use App\Http\Controllers\Principal\HrPayrollController;
 use App\Http\Controllers\Principal\IhsanController;
 use App\Http\Controllers\Principal\MeetingRoomController;
+use App\Http\Controllers\Principal\MemberFilesController;
 use App\Http\Controllers\Principal\OperationalPlanController;
 use App\Http\Controllers\Principal\PlatformsHubController;
 use App\Http\Controllers\Principal\ProfessionalBagController;
@@ -57,6 +58,7 @@ use App\Http\Controllers\Principal\SmartExamController;
 use App\Http\Controllers\Principal\StudentCareController;
 use App\Http\Controllers\Principal\StudentController;
 use App\Http\Controllers\Principal\ToolkitController;
+use App\Http\Controllers\Principal\TeacherAbsenceInquiryController as PrincipalTeacherAbsenceInquiryController;
 use App\Http\Controllers\Principal\TeacherController;
 use App\Http\Controllers\Principal\TimetableController;
 use App\Http\Controllers\Principal\TrainingHallController;
@@ -67,6 +69,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\ExternalWhatsAppPortalController;
 use App\Http\Controllers\Public\SchoolContractSignController;
 use App\Http\Controllers\Public\StudentIntakePublicController;
+use App\Http\Controllers\Public\TeacherAbsenceInquiryPublicController;
 use App\Http\Controllers\SuperAdmin\CommerceController;
 use App\Http\Controllers\SuperAdmin\ContractTemplateController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
@@ -87,6 +90,7 @@ use App\Http\Controllers\VicePrincipal\DashboardController as VicePrincipalDashb
 use App\Http\Controllers\VicePrincipal\FormRecordController as VicePrincipalFormRecordController;
 use App\Http\Controllers\VicePrincipal\SettingsController as VicePrincipalSettingsController;
 use App\Http\Controllers\VicePrincipal\StaffDirectoryController as VicePrincipalStaffDirectoryController;
+use App\Http\Controllers\VicePrincipal\TeacherAbsenceInquiryController as VicePrincipalTeacherAbsenceInquiryController;
 use App\Http\Controllers\VicePrincipal\TimetableController as VicePrincipalTimetableController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -289,8 +293,15 @@ Route::middleware(['auth', 'super_admin'])->prefix('super-admin')->name('super-a
 });
 
 // Principal Dashboard
-Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.')->group(function () {
+Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('principal.')->group(function () {
     Route::get('/dashboard', [PrincipalDashboardController::class, 'index'])->name('dashboard');
+
+    // School Member Files & Dossiers (ملفات منسوبي المدرسة)
+    Route::prefix('member-files')->name('member-files.')->group(function () {
+        Route::get('/', [MemberFilesController::class, 'index'])->name('index');
+        Route::get('/list', [MemberFilesController::class, 'list'])->name('list');
+        Route::get('/{category}/{id}', [MemberFilesController::class, 'show'])->name('show');
+    });
 
     // Principal Settings (إعدادات الختم المدرسي والتوقيع اليدوي)
     Route::prefix('settings')->name('settings.')->group(function () {
@@ -738,6 +749,10 @@ Route::middleware(['auth', 'principal'])->prefix('principal')->name('principal.'
         Route::get('/records/{schoolFormRecord}', [PrincipalApprovalController::class, 'show'])->name('records.show');
         Route::post('/records/{schoolFormRecord}/approve', [PrincipalApprovalController::class, 'approve'])->name('records.approve');
         Route::post('/records/{schoolFormRecord}/return', [PrincipalApprovalController::class, 'returnForEdit'])->name('records.return');
+
+        // Teacher Absence Inquiries forwarded by Vice Principal
+        Route::get('/absence-inquiries', [PrincipalTeacherAbsenceInquiryController::class, 'index'])->name('absence-inquiries.index');
+        Route::post('/absence-inquiries/{inquiry}/review', [PrincipalTeacherAbsenceInquiryController::class, 'review'])->name('absence-inquiries.review');
     });
 });
 
@@ -804,6 +819,14 @@ Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal
         Route::get('/records/{schoolFormRecord}', [VicePrincipalApprovalController::class, 'show'])->name('records.show');
     });
 
+    // VP Teacher Absence & Lateness Inquiries (استفسارات غياب وتأخر المعلمين عبر واتساب)
+    Route::prefix('absence-inquiries')->name('absence-inquiries.')->group(function () {
+        Route::get('/', [VicePrincipalTeacherAbsenceInquiryController::class, 'index'])->name('index');
+        Route::post('/', [VicePrincipalTeacherAbsenceInquiryController::class, 'store'])->name('store');
+        Route::post('/{inquiry}/forward', [VicePrincipalTeacherAbsenceInquiryController::class, 'forward'])->name('forward');
+        Route::delete('/{inquiry}', [VicePrincipalTeacherAbsenceInquiryController::class, 'destroy'])->name('destroy');
+    });
+
     // VP 4 Tracks / 8 Operational Forms Pages (النماذج الـ 35 للوكيل)
     Route::prefix('academic')->name('academic.')->group(function () {
         Route::get('/supervision', fn () => Inertia::render('VicePrincipal/AcademicSupervision'))->name('supervision');
@@ -825,6 +848,10 @@ Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal
         Route::get('/circulars-programs', fn () => Inertia::render('VicePrincipal/CircularsPrograms'))->name('circulars-programs');
     });
 });
+
+// Public Teacher Absence & Lateness Inquiry Excuse Portal (رابط كتابة عذر الغياب/التأخر للمعلم عبر واتساب)
+Route::get('/absence-inquiry/{token}', [TeacherAbsenceInquiryPublicController::class, 'show'])->name('public.absence-inquiry.show');
+Route::post('/absence-inquiry/{token}', [TeacherAbsenceInquiryPublicController::class, 'submit'])->name('public.absence-inquiry.submit');
 
 // Public Parent Student Intake Form (رابط استمارة بيانات الطالب الشاملة لولي الأمر بدون تسجيل دخول)
 Route::get('/intake/{token}', [StudentIntakePublicController::class, 'show'])->name('public.student-intake.show');

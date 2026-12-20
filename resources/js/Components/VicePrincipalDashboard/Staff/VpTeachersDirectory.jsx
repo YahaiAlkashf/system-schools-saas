@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { MagnifyingGlassIcon, PrinterIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon, PaperAirplaneIcon, PrinterIcon } from '@heroicons/react/24/outline';
+import SendAbsenceInquiryModal from '../AbsenceInquiries/SendAbsenceInquiryModal';
 
 export default function VpTeachersDirectory({ teachers = [] }) {
   const [search, setSearch] = useState('');
+  const [inquiryTeacher, setInquiryTeacher] = useState(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -61,12 +63,13 @@ export default function VpTeachersDirectory({ teachers = [] }) {
                 <th className="py-3 px-4">الرتبة</th>
                 <th className="py-3 px-4">النصاب الأسبوعي</th>
                 <th className="py-3 px-4">الجوال</th>
+                <th className="no-print py-3 px-4 text-center">استفسار الغياب</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-[#7A869A]">
+                  <td colSpan={6} className="py-10 text-center text-[#7A869A]">
                     لا توجد بيانات معلمين مطابقة.
                   </td>
                 </tr>
@@ -89,6 +92,16 @@ export default function VpTeachersDirectory({ teachers = [] }) {
                     <td className="py-3 px-4 font-mono text-[#4A5568] dark:text-[#CBD5E1]">
                       {t.phone || '—'}
                     </td>
+                    <td className="no-print py-3 px-4 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setInquiryTeacher(t)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-100 text-[11px] font-bold cursor-pointer"
+                      >
+                        <PaperAirplaneIcon className="w-3.5 h-3.5" />
+                        <span>استفسار غياب</span>
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -96,6 +109,12 @@ export default function VpTeachersDirectory({ teachers = [] }) {
           </table>
         </div>
       </div>
+
+      <SendAbsenceInquiryModal
+        open={Boolean(inquiryTeacher)}
+        onClose={() => setInquiryTeacher(null)}
+        teacher={inquiryTeacher}
+      />
     </div>
   );
 }

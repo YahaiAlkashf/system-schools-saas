@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Public;
 
+use App\Models\SchoolContract;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SignSchoolContractRequest extends FormRequest
@@ -13,8 +14,16 @@ class SignSchoolContractRequest extends FormRequest
 
     public function rules(): array
     {
+        $token = (string) $this->route('token');
+        $isSchoolContract = SchoolContract::where('token', $token)->exists();
+
         return [
-            'signature_data' => ['required', 'string', 'max:500000', 'starts_with:data:image/'],
+            'signature_data' => [
+                $isSchoolContract ? 'required' : 'nullable',
+                'string',
+                'max:500000',
+                'starts_with:data:image/',
+            ],
         ];
     }
 

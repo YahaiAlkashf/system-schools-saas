@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AcademicCapIcon,
     ArrowLeftOnRectangleIcon,
@@ -20,6 +20,8 @@ export default function StudentDashboard({
     libraryResources = [],
 }) {
     const [tab, setTab] = useState('overview');
+    const accessibleToolkits = usePage().props.auth?.accessibleToolkits;
+    const hasToolkit = (key) => !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
 
     const handleLogout = () => {
         router.post(route('logout'));
@@ -45,13 +47,15 @@ export default function StudentDashboard({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <Link
-                            href="/student/qudurat"
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-amber-300"
-                        >
-                            <SparklesIcon className="h-4 w-4" />
-                            أكاديمية القدرات والتحصيلي
-                        </Link>
+                        {hasToolkit('student_family_portal') && (
+                            <Link
+                                href="/student/qudurat"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-amber-300"
+                            >
+                                <SparklesIcon className="h-4 w-4" />
+                                أكاديمية القدرات والتحصيلي
+                            </Link>
+                        )}
                         <button
                             type="button"
                             onClick={handleLogout}

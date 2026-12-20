@@ -18,6 +18,7 @@ import { downloadFormAsWord } from '../FormEngine/exportFormWord';
 import { ALL_VP_SCHEMAS } from '../../VicePrincipalDashboard/Forms/vpOperationalSchemas';
 import { ALL_COUNSELOR_SCHEMAS } from '../../CounselorDashboard/Forms/counselorSchemas';
 import { ALL_ADMIN_STAFF_SCHEMAS } from '../../AdminStaffDashboard/Forms/adminStaffSchemas';
+import PrincipalAbsenceInquiriesSection from './PrincipalAbsenceInquiriesSection';
 
 const ALL_APPROVABLE_SCHEMAS = [
   ...ALL_VP_SCHEMAS,
@@ -40,6 +41,8 @@ export default function PrincipalApprovalsWorkspace() {
   const [records, setRecords] = useState([]);
   const [counts, setCounts] = useState({ all: 0, pending_approval: 0, returned: 0, issued: 0 });
   const [statusFilter, setStatusFilter] = useState('pending_approval');
+  const [sectionTab, setSectionTab] = useState('forms'); // 'forms' | 'inquiries'
+  const [pendingInquiriesCount, setPendingInquiriesCount] = useState(0);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -195,10 +198,50 @@ export default function PrincipalApprovalsWorkspace() {
           <div>
             <h1 className="text-lg font-bold text-[#1A202C] dark:text-[#ECEFF4]">طلبات اعتماد الوكلاء</h1>
             <p className="text-xs text-[#5A6577] dark:text-[#9AA3AF] mt-0.5">
-              مراجعة النماذج والمعاملات المرفوعة من وكلاء المدرسة واعتمادها رسمياً بالتوقيع والختم أو إعادتها بملاحظة
+              مراجعة النماذج والمعاملات واستفسارات غياب المعلمين المرفوعة من وكلاء المدرسة واعتمادها رسمياً بالتوقيع والختم
             </p>
           </div>
 
+          {/* Primary Section Switcher */}
+          <div className="no-print flex flex-wrap items-center gap-2 border-b border-[#E2E6EC] dark:border-[#2B3036] pb-2.5">
+            <button
+              type="button"
+              onClick={() => setSectionTab('forms')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                sectionTab === 'forms'
+                  ? 'bg-[#1B5E4B] text-white'
+                  : 'bg-white dark:bg-[#1C2024] text-[#4A5568] dark:text-[#CBD5E1] border border-[#E2E6EC] dark:border-[#2B3036]'
+              }`}
+            >
+              <span>نماذج ومعاملات الوكلاء</span>
+              {counts.pending_approval > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px]">
+                  {counts.pending_approval}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSectionTab('inquiries')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+                sectionTab === 'inquiries'
+                  ? 'bg-[#1B5E4B] text-white'
+                  : 'bg-white dark:bg-[#1C2024] text-[#4A5568] dark:text-[#CBD5E1] border border-[#E2E6EC] dark:border-[#2B3036]'
+              }`}
+            >
+              <span>استفسارات غياب المعلمين</span>
+              {pendingInquiriesCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px]">
+                  {pendingInquiriesCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {sectionTab === 'inquiries' ? (
+            <PrincipalAbsenceInquiriesSection onPendingCountChange={setPendingInquiriesCount} />
+          ) : (
+          <>
           {/* Status Tabs */}
           <div className="flex flex-wrap items-center gap-2">
             {[
@@ -315,6 +358,8 @@ export default function PrincipalApprovalsWorkspace() {
               </div>
             )}
           </div>
+          </>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

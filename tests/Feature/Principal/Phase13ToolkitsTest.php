@@ -123,4 +123,48 @@ class Phase13ToolkitsTest extends TestCase
             ->get('/counselor/cases')
             ->assertOk();
     }
+
+    public function test_principal_routes_enforce_plan_snapshot_toolkits_and_allow_core_pages(): void
+    {
+        $school = School::create([
+            'name' => 'مدرسة باقة محدودة',
+            'email' => 'limited-' . uniqid() . '@example.test',
+            'is_active' => true,
+            'subscription_plan_snapshot' => [
+                'name' => 'باقة أساسية',
+                'allowed_toolkit_keys' => [
+                    SchoolToolkitKey::LEADERSHIP->value,
+                    SchoolToolkitKey::STUDENT_FAMILY_PORTAL->value,
+                ],
+            ],
+        ]);
+
+        $principal = User::factory()->create([
+            'school_id' => $school->id,
+            'role' => UserRole::PRINCIPAL,
+        ]);
+
+        // Core pages always accessible
+        $this->actingAs($principal)->get('/principal/dashboard')->assertOk();
+        $this->actingAs($principal)->get('/principal/toolkits')->assertOk();
+        $this->actingAs($principal)->get('/principal/calendar')->assertOk();
+
+        // Included toolkits are accessible (including fixed whatsapp & evidence-matrix routes)
+        $this->actingAs($principal)->get('/principal/excellence')->assertOk();
+        $this->actingAs($principal)->get('/principal/evidence-matrix')->assertOk();
+        $this->actingAs($principal)->get('/principal/whatsapp')->assertOk();
+
+        // Excluded toolkits return 403 even for Principal
+        $this->actingAs($principal)->get('/principal/timetable')->assertForbidden();
+        $this->actingAs($principal)->get('/principal/daily-operations')->assertForbidden();
+        $this->actingAs($principal)->get('/principal/school-fund-axes')->assertForbidden();
+        $this->actingAs($principal)->get('/principal/custom-forms')->assertForbidden();
+
+        // Accessible toolkits list matches plan snapshot
+        $accessible = app(ToolkitPermissionService::class)->accessibleKeysForUser($principal);
+        $this->assertEqualsCanonicalizing(
+            [SchoolToolkitKey::LEADERSHIP->value, SchoolToolkitKey::STUDENT_FAMILY_PORTAL->value],
+            $accessible
+        );
+    }
 }
