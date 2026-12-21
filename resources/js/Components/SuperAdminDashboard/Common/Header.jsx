@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { useTheme } from '../../../Context/ThemeContext';
+import { useTranslation } from '../../../hooks/useTranslation';
+import LanguageSwitcher from '../../Common/LanguageSwitcher';
 
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
+  const { t, isEn } = useTranslation();
   const { props } = usePage();
   const user = props.auth?.user;
   const isDark = theme === 'dark';
@@ -50,7 +53,7 @@ export default function Header() {
     setNotifications((prev) => prev.map((n) => ({ ...n, read_at: new Date().toISOString() })));
   };
 
-  const todayFormatted = new Intl.DateTimeFormat('ar-SA', {
+  const todayFormatted = new Intl.DateTimeFormat(isEn ? 'en-US' : 'ar-SA', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -65,8 +68,9 @@ export default function Header() {
         <span className="font-medium">{todayFormatted}</span>
       </div>
 
-      {/* Left side (RTL end): Notifications Bell + Theme Switch + Super Admin Info */}
+      {/* Left side (end): Language Switch + Notifications Bell + Theme Switch + Super Admin Info */}
       <div className="flex items-center gap-3">
+        <LanguageSwitcher />
         <div className="relative">
           <button
             type="button"
@@ -83,22 +87,22 @@ export default function Header() {
           </button>
 
           {bellOpen && (
-            <div className="absolute left-0 mt-2 w-80 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] bg-white dark:bg-[#1C2024] shadow-xl z-50 overflow-hidden">
+            <div className="absolute end-0 mt-2 w-80 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] bg-white dark:bg-[#1C2024] shadow-xl z-50 overflow-hidden">
               <div className="flex items-center justify-between px-3 py-2 border-b border-[#E2E6EC] dark:border-[#2B3036]">
-                <span className="text-xs font-bold">الإشعارات ({unreadCount})</span>
+                <span className="text-xs font-bold">{t('common.notifications')} ({unreadCount})</span>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={handleMarkAllRead}
                     className="text-[11px] font-bold text-[#1B5E4B] hover:underline"
                   >
-                    تحديد الكل كمقروء
+                    {t('common.mark_all_read')}
                   </button>
                 )}
               </div>
               <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9] dark:divide-[#2B3036]">
                 {notifications.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-400">لا توجد إشعارات حالياً.</div>
+                  <div className="p-4 text-center text-xs text-slate-400">{t('common.no_notifications')}</div>
                 ) : (
                   notifications.map((n) => (
                     <button
@@ -122,25 +126,25 @@ export default function Header() {
         <button
           type="button"
           onClick={toggleTheme}
-          title={isDark ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
-          aria-label={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
+          title={isDark ? t('common.switch_to_light') : t('common.switch_to_dark')}
+          aria-label={isDark ? t('common.light_mode') : t('common.dark_mode')}
           className="h-8 px-2.5 rounded-md border border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#22272C] hover:bg-[#ECEFF3] dark:hover:bg-[#2B3138] text-[#4A5568] dark:text-[#D1D5DB] flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer"
         >
           <span className="material-symbols-outlined text-[17px]">
             {isDark ? 'light_mode' : 'dark_mode'}
           </span>
-          <span className="hidden sm:inline">{isDark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
+          <span className="hidden sm:inline">{isDark ? t('common.light_mode') : t('common.dark_mode')}</span>
         </button>
 
         <div className="h-5 w-px bg-[#E2E6EC] dark:bg-[#2B3036]" />
 
         <div className="flex items-center gap-2.5">
-          <div className="flex flex-col text-left">
+          <div className="flex flex-col text-end">
             <span className="text-xs font-bold text-[#1A202C] dark:text-[#ECEFF4] leading-tight">
-              {user?.name || 'مدير المنصة العام'}
+              {user?.name || t('role.super_admin')}
             </span>
             <span className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] leading-tight">
-              الإدارة المركزية
+              {t('role.central_admin')}
             </span>
           </div>
           <div className="w-8 h-8 rounded-full bg-[#EEF5F2] dark:bg-[#1F332C] border border-[#C6DED4] dark:border-[#2C4B40] text-[#1B5E4B] dark:text-[#7AC7AE] flex items-center justify-center font-bold text-xs">

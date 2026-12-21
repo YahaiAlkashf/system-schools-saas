@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AppLocale;
 use App\Enums\SchoolFormStatus;
 use App\Enums\TeacherInquiryStatus;
 use App\Models\SchoolFormRecord;
@@ -35,7 +36,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user()?->loadMissing('school:id,name,stage,city,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
+        $user = $request->user()?->loadMissing('school:id,name,stage,city,education_type,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
         if ($user?->isVicePrincipal()) {
             $user->loadMissing('vicePrincipal:id,user_id,vp_track');
         }
@@ -93,8 +94,15 @@ class HandleInertiaRequests extends Middleware
             $unreadSuperAdminNotifications = $user->unreadNotifications()->count();
         }
 
+        $activeLocale = AppLocale::tryFrom(app()->getLocale()) ?? AppLocale::AR;
+        $langPath = lang_path("{$activeLocale->value}.json");
+        $translations = is_file($langPath) ? (json_decode((string) file_get_contents($langPath), true) ?: []) : [];
+
         return [
             ...parent::share($request),
+            'locale' => $activeLocale->value,
+            'dir' => $activeLocale->dir(),
+            'translations' => $translations,
             'auth' => [
                 'user' => $user,
                 'accessibleToolkits' => $accessibleToolkits,

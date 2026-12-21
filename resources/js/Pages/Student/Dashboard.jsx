@@ -9,6 +9,8 @@ import {
     HeartIcon,
     SparklesIcon,
 } from '@heroicons/react/24/outline';
+import { useTranslation } from '../../hooks/useTranslation';
+import LanguageSwitcher from '../../Components/Common/LanguageSwitcher';
 
 export default function StudentDashboard({
     schoolName,
@@ -20,6 +22,7 @@ export default function StudentDashboard({
     libraryResources = [],
 }) {
     const [tab, setTab] = useState('overview');
+    const { t, dir } = useTranslation();
     const accessibleToolkits = usePage().props.auth?.accessibleToolkits;
     const hasToolkit = (key) => !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
 
@@ -28,8 +31,8 @@ export default function StudentDashboard({
     };
 
     return (
-        <div dir="rtl" className="min-h-screen bg-slate-50 text-slate-800">
-            <Head title="بوابة الطالب التفاعلية" />
+        <div dir={dir} className="min-h-screen bg-slate-50 text-slate-800">
+            <Head title={t('role.student_portal')} />
 
             {/* Top Bar */}
             <header className="bg-[#1B5E4B] text-white shadow">
@@ -47,13 +50,14 @@ export default function StudentDashboard({
                     </div>
 
                     <div className="flex items-center gap-2">
+                        <LanguageSwitcher className="!bg-white/15 !border-white/25 !text-white hover:!bg-white/25" />
                         {hasToolkit('student_family_portal') && (
                             <Link
                                 href="/student/qudurat"
                                 className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-amber-300"
                             >
                                 <SparklesIcon className="h-4 w-4" />
-                                أكاديمية القدرات والتحصيلي
+                                {t('nav.qudurat_academy')}
                             </Link>
                         )}
                         <button
@@ -62,7 +66,7 @@ export default function StudentDashboard({
                             className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25"
                         >
                             <ArrowLeftOnRectangleIcon className="h-4 w-4" />
-                            خروج
+                            {t('common.logout')}
                         </button>
                     </div>
                 </div>

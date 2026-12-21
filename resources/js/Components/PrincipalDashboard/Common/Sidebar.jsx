@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { STAFF_LINKS, TOOLKIT_GROUPS } from './sidebarToolkits';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 const SIDEBAR_SCROLL_KEY = 'principal_sidebar_scroll_top';
 let savedSidebarScrollTop = 0;
 
 export default function Sidebar() {
   const { url, props } = usePage();
+  const { t } = useTranslation();
   const user = props.auth?.user;
   const accessibleToolkits = props.auth?.accessibleToolkits;
   const hasToolkit = (key) => !key || !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
@@ -74,7 +76,7 @@ export default function Sidebar() {
     <aside
       ref={asideRef}
       onScroll={handleSidebarScroll}
-      className="fixed right-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-l border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200"
+      className="fixed start-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-e border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200"
     >
       <div className="flex flex-col">
         {/* School Identity */}
@@ -99,17 +101,17 @@ export default function Sidebar() {
           {/* Core System Links */}
           <Link href="/principal/dashboard" className={navLinkClass(url === '/principal/dashboard')}>
             <span className="material-symbols-outlined text-[18px]">dashboard</span>
-            <span>الرئيسية</span>
+            <span>{t('nav.dashboard')}</span>
           </Link>
 
           <Link href="/principal/toolkits" className={navLinkClass(url.startsWith('/principal/toolkits'))}>
             <span className="material-symbols-outlined text-[18px]">work_history</span>
-            <span>إدارة الحقائب والصلاحيات</span>
+            <span>{t('nav.toolkits')}</span>
           </Link>
 
           <Link href="/principal/calendar" className={navLinkClass(url.startsWith('/principal/calendar'))}>
             <span className="material-symbols-outlined text-[18px]">calendar_month</span>
-            <span>التقويم الدراسي</span>
+            <span>{t('nav.calendar')}</span>
           </Link>
 
           {hasToolkit('leadership') && (
@@ -123,7 +125,7 @@ export default function Sidebar() {
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <span className="material-symbols-outlined text-[18px]">approval</span>
-                <span className="truncate">طلبات بانتظار الاعتماد</span>
+                <span className="truncate">{t('nav.approvals')}</span>
               </span>
               {pendingApprovalsCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-[#B45309] dark:bg-[#D97706] text-white text-[10px] font-bold leading-none shrink-0">
@@ -135,12 +137,12 @@ export default function Sidebar() {
 
           <Link href="/principal/ai-assistant" className={navLinkClass(url.startsWith('/principal/ai-assistant'))}>
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-            <span>مساعد الذكاء الاصطناعي</span>
+            <span>{t('nav.ai_assistant')}</span>
           </Link>
 
           <Link href="/principal/member-files" className={navLinkClass(url.startsWith('/principal/member-files'))}>
             <span className="material-symbols-outlined text-[18px]">folder_shared</span>
-            <span>ملفات منسوبي المدرسة</span>
+            <span>{t('nav.member_files')}</span>
           </Link>
 
           {/* School Staff Group */}
@@ -156,7 +158,7 @@ export default function Sidebar() {
             >
               <div className="flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-[18px] text-[#1B5E4B] dark:text-[#7AC7AE]">people_outline</span>
-                <span>منسوبو المدرسة</span>
+                <span>{t('nav.school_staff')}</span>
               </div>
               <span
                 className={`material-symbols-outlined text-[16px] text-[#8A94A6] transition-transform duration-150 ${
@@ -168,7 +170,7 @@ export default function Sidebar() {
             </button>
 
             {staffOpen && (
-              <div className="mt-1 mr-4 pr-3 border-r border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
+              <div className="mt-1 ms-4 ps-3 border-s border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
                 {visibleStaffLinks.map((item) => {
                   const isActive = url.startsWith(item.href);
                   return (
@@ -183,7 +185,7 @@ export default function Sidebar() {
                       }`}
                     >
                       <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey, item.label)}</span>
                     </Link>
                   );
                 })}
@@ -195,14 +197,13 @@ export default function Sidebar() {
           {visibleToolkitGroups.length > 0 && (
             <div className="pt-3 pb-1 px-2 flex items-center justify-between border-t border-[#E2E6EC] dark:border-[#2B3036] mt-2">
               <span className="text-[10px] font-bold tracking-wide text-[#8A94A6] dark:text-[#7B8494]">
-                الحقائب المفعّلة ({visibleToolkitGroups.length})
+                {t('common.active_toolkits')} ({visibleToolkitGroups.length})
               </span>
             </div>
           )}
 
           {/* Dynamic 12 Toolkits */}
           {visibleToolkitGroups.map((group) => {
-            // Single-page toolkit -> direct link (no unnecessary accordion)
             if (group.links.length === 1) {
               const single = group.links[0];
               const isActive = url.startsWith(single.href);
@@ -216,7 +217,7 @@ export default function Sidebar() {
                   <span className="material-symbols-outlined text-[18px] text-[#1B5E4B] dark:text-[#7AC7AE]">
                     {group.icon}
                   </span>
-                  <span className="truncate">{group.label}</span>
+                  <span className="truncate">{t(group.labelKey, group.label)}</span>
                 </Link>
               );
             }
@@ -239,7 +240,7 @@ export default function Sidebar() {
                     <span className="material-symbols-outlined text-[18px] text-[#1B5E4B] dark:text-[#7AC7AE] shrink-0">
                       {group.icon}
                     </span>
-                    <span className="truncate">{group.label}</span>
+                    <span className="truncate">{t(group.labelKey, group.label)}</span>
                   </div>
                   <span
                     className={`material-symbols-outlined text-[16px] text-[#8A94A6] transition-transform duration-150 shrink-0 ${
@@ -251,7 +252,7 @@ export default function Sidebar() {
                 </button>
 
                 {isOpen && (
-                  <div className="mt-1 mr-4 pr-3 border-r border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
+                  <div className="mt-1 ms-4 ps-3 border-s border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
                     {group.links.map((item) => {
                       const isActive = url.startsWith(item.href);
                       return (
@@ -266,7 +267,7 @@ export default function Sidebar() {
                           }`}
                         >
                           <span className="material-symbols-outlined text-[16px] shrink-0">{item.icon}</span>
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate">{t(item.labelKey, item.label)}</span>
                         </Link>
                       );
                     })}
@@ -282,7 +283,7 @@ export default function Sidebar() {
       <div className="p-3 border-t border-[#E2E6EC] dark:border-[#2B3036] space-y-1">
         <Link href="/principal/settings" className={navLinkClass(url.startsWith('/principal/settings'))}>
           <span className="material-symbols-outlined text-[18px]">settings</span>
-          <span>الإعدادات والتوقيع والختم</span>
+          <span>{t('common.settings_signature_stamp')}</span>
         </Link>
 
         <Link
@@ -292,7 +293,7 @@ export default function Sidebar() {
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium text-[#B91C1C] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">logout</span>
-          <span>تسجيل الخروج</span>
+          <span>{t('common.logout')}</span>
         </Link>
       </div>
     </aside>

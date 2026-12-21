@@ -65,6 +65,7 @@ use App\Http\Controllers\Principal\TrainingHallController;
 use App\Http\Controllers\Principal\VicePrincipalController;
 use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\Principal\WhatsAppHubController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\ExternalWhatsAppPortalController;
 use App\Http\Controllers\Public\SchoolContractSignController;
@@ -95,6 +96,9 @@ use App\Http\Controllers\VicePrincipal\TimetableController as VicePrincipalTimet
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+// Locale Switcher (تبديل اللغة العربية / الإنجليزية مع حفظ الاختيار في الجلسة)
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::get('/', function () {
     $plans = \Illuminate\Support\Facades\Schema::hasTable('subscription_plans')

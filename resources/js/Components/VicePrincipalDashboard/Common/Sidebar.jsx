@@ -14,65 +14,71 @@ import {
   UsersIcon,
 } from '@heroicons/react/24/outline';
 import { resolveVpTrackLabel } from './Header';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 const SIDEBAR_SCROLL_KEY = 'vp_sidebar_scroll_top';
 let savedSidebarScrollTop = 0;
 
 const STAFF_LINKS = [
-  { href: '/vice-principal/staff/teachers', label: 'المعلمون', toolkitKey: 'smart_teacher' },
-  { href: '/vice-principal/staff/students', label: 'الطلاب', toolkitKey: 'student_affairs' },
+  { href: '/vice-principal/staff/teachers', labelKey: 'nav.teachers', label: 'المعلمون', toolkitKey: 'smart_teacher' },
+  { href: '/vice-principal/staff/students', labelKey: 'nav.students', label: 'الطلاب', toolkitKey: 'student_affairs' },
 ];
 
 const VP_TOOLKIT_GROUPS = [
   {
     key: 'leadership',
+    labelKey: 'toolkit.leadership',
     label: 'القيادة المدرسية',
     Icon: DocumentTextIcon,
     trackMatch: null,
     links: [
-      { href: '/vice-principal/approvals', label: 'معاملات الاعتماد', showReturnedBadge: true },
-      { href: '/vice-principal/plans-programs/plans', label: 'الخطط التشغيلية والتحسين' },
-      { href: '/vice-principal/plans-programs/circulars-programs', label: 'التعاميم والبرامج النوعية' },
+      { href: '/vice-principal/approvals', labelKey: 'nav.approvals_tracking', label: 'معاملات الاعتماد', showReturnedBadge: true },
+      { href: '/vice-principal/plans-programs/plans', labelKey: 'vp.link.plans', label: 'الخطط التشغيلية والتحسين' },
+      { href: '/vice-principal/plans-programs/circulars-programs', labelKey: 'vp.link.circulars_programs', label: 'التعاميم والبرامج النوعية' },
     ],
   },
   {
     key: 'educational_affairs',
+    labelKey: 'toolkit.educational_affairs',
     label: 'الشؤون التعليمية',
     Icon: AcademicCapIcon,
     trackMatch: 'academic',
     links: [
-      { href: '/vice-principal/timetable', label: 'الجدول وحصص الانتظار' },
-      { href: '/vice-principal/academic/supervision', label: 'المتابعة الصفية والمناوبة' },
-      { href: '/vice-principal/academic/exams', label: 'الاختبارات والكنترول' },
+      { href: '/vice-principal/timetable', labelKey: 'vp.link.timetable', label: 'الجدول وحصص الانتظار' },
+      { href: '/vice-principal/academic/supervision', labelKey: 'vp.link.supervision', label: 'المتابعة الصفية والمناوبة' },
+      { href: '/vice-principal/academic/exams', labelKey: 'vp.link.exams', label: 'الاختبارات والكنترول' },
     ],
   },
   {
     key: 'school_finance_facilities',
+    labelKey: 'vp.toolkit.school_finance_facilities',
     label: 'الشؤون المدرسية والعُهد',
     Icon: BuildingOffice2Icon,
     trackMatch: 'school_affairs',
     links: [
-      { href: '/vice-principal/school-affairs/attendance-inquiries', label: 'الدوام والمساءلات الإدارية' },
-      { href: '/vice-principal/school-affairs/custody-facilities', label: 'العُهد والمبنى والصيانة' },
+      { href: '/vice-principal/school-affairs/attendance-inquiries', labelKey: 'vp.link.attendance_inquiries', label: 'الدوام والمساءلات الإدارية' },
+      { href: '/vice-principal/school-affairs/custody-facilities', labelKey: 'vp.link.custody_facilities', label: 'العُهد والمبنى والصيانة' },
     ],
   },
   {
     key: 'student_affairs',
+    labelKey: 'vp.toolkit.student_affairs',
     label: 'شؤون الطلاب والنشاط',
     Icon: UserGroupIcon,
     trackMatch: 'student_affairs',
     links: [
-      { href: '/vice-principal/student-affairs/behavior-permissions', label: 'السلوك والمواظبة والاستئذان' },
-      { href: '/vice-principal/student-affairs/activities-guidance', label: 'التميز والأندية والمسابقات' },
+      { href: '/vice-principal/student-affairs/behavior-permissions', labelKey: 'vp.link.behavior_permissions', label: 'السلوك والمواظبة والاستئذان' },
+      { href: '/vice-principal/student-affairs/activities-guidance', labelKey: 'vp.link.activities_guidance', label: 'التميز والأندية والمسابقات' },
     ],
   },
   {
     key: 'labs_digital_library',
+    labelKey: 'vp.toolkit.labs_digital_library',
     label: 'المعامل ومصادر التعلم',
     Icon: BeakerIcon,
     trackMatch: null,
     links: [
-      { href: '/vice-principal/labs-resources', label: 'المعامل ومصادر التعلم' },
+      { href: '/vice-principal/labs-resources', labelKey: 'vp.toolkit.labs_digital_library', label: 'المعامل ومصادر التعلم' },
     ],
   },
 ];
@@ -87,12 +93,13 @@ function detectPrimaryGroup(rawTrack = '') {
 
 export default function Sidebar() {
   const { url, props } = usePage();
+  const { t, isEn } = useTranslation();
   const user = props.auth?.user;
   const accessibleToolkits = props.auth?.accessibleToolkits;
   const hasToolkit = (key) => !key || !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
   const returnedApprovalsCount = props.notifications?.returned_approvals_count || 0;
   const schoolName = user?.school?.name || 'إدارة المدرسة';
-  const trackLabel = resolveVpTrackLabel(user?.vice_principal?.vp_track);
+  const trackLabel = isEn ? t('role.vice_principal') : resolveVpTrackLabel(user?.vice_principal?.vp_track);
   const primaryGroup = detectPrimaryGroup(user?.vice_principal?.vp_track);
 
   const visibleStaffLinks = STAFF_LINKS.filter((item) => hasToolkit(item.toolkitKey));
@@ -153,7 +160,7 @@ export default function Sidebar() {
     <aside
       ref={asideRef}
       onScroll={handleSidebarScroll}
-      className="fixed right-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-l border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200"
+      className="fixed start-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-e border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200"
     >
       <div className="flex flex-col">
         {/* School & VP Identity */}
@@ -177,12 +184,12 @@ export default function Sidebar() {
         <nav className="flex flex-col p-3 space-y-1">
           <Link href="/vice-principal/dashboard" className={directLinkClass(url === '/vice-principal/dashboard')}>
             <HomeIcon className="w-4 h-4 shrink-0" />
-            <span>الرئيسية</span>
+            <span>{t('nav.dashboard')}</span>
           </Link>
 
           <Link href="/vice-principal/calendar" className={directLinkClass(url.startsWith('/vice-principal/calendar'))}>
             <CalendarDaysIcon className="w-4 h-4 shrink-0" />
-            <span>التقويم الدراسي</span>
+            <span>{t('nav.calendar')}</span>
           </Link>
 
           {visibleStaffLinks.length > 0 && (
@@ -198,7 +205,7 @@ export default function Sidebar() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <UsersIcon className="w-4 h-4 text-[#1B5E4B] dark:text-[#7AC7AE] shrink-0" />
-                  <span className="truncate">منسوبو المدرسة</span>
+                  <span className="truncate">{t('nav.school_staff')}</span>
                 </div>
                 <ChevronDownIcon
                   className={`w-3.5 h-3.5 text-[#8A94A6] transition-transform duration-150 shrink-0 ${
@@ -208,7 +215,7 @@ export default function Sidebar() {
               </button>
 
               {staffOpen && (
-                <div className="mt-1 mr-4 pr-3 border-r border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
+                <div className="mt-1 ms-4 ps-3 border-s border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
                   {visibleStaffLinks.map((item) => {
                     const isActive = url.startsWith(item.href);
                     return (
@@ -222,7 +229,7 @@ export default function Sidebar() {
                             : 'text-[#5A6577] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4] font-medium'
                         }`}
                       >
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate">{t(item.labelKey, item.label)}</span>
                       </Link>
                     );
                   })}
@@ -234,7 +241,7 @@ export default function Sidebar() {
           {visibleToolkitGroups.length > 0 && (
             <div className="pt-3 pb-1 px-2 flex items-center justify-between border-t border-[#E2E6EC] dark:border-[#2B3036] mt-2">
               <span className="text-[10px] font-bold tracking-wide text-[#8A94A6] dark:text-[#7B8494]">
-                الحقائب المفعّلة ({visibleToolkitGroups.length})
+                {t('common.active_toolkits')} ({visibleToolkitGroups.length})
               </span>
             </div>
           )}
@@ -247,7 +254,7 @@ export default function Sidebar() {
               return (
                 <Link key={group.key} href={single.href} className={directLinkClass(isActive)}>
                   <Icon className="w-4 h-4 text-[#1B5E4B] dark:text-[#7AC7AE] shrink-0" />
-                  <span className="truncate">{group.label}</span>
+                  <span className="truncate">{t(group.labelKey, group.label)}</span>
                 </Link>
               );
             }
@@ -269,10 +276,10 @@ export default function Sidebar() {
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Icon className="w-4 h-4 text-[#1B5E4B] dark:text-[#7AC7AE] shrink-0" />
-                    <span className="truncate">{group.label}</span>
+                    <span className="truncate">{t(group.labelKey, group.label)}</span>
                     {highlight && (
                       <span className="px-1.5 py-0.5 rounded bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE] text-[9.5px] font-bold shrink-0">
-                        مسارك
+                        {t('common.your_track')}
                       </span>
                     )}
                   </div>
@@ -284,7 +291,7 @@ export default function Sidebar() {
                 </button>
 
                 {isOpen && (
-                  <div className="mt-1 mr-4 pr-3 border-r border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
+                  <div className="mt-1 ms-4 ps-3 border-s border-[#E2E6EC] dark:border-[#2B3036] flex flex-col space-y-0.5">
                     {group.links.map((item) => {
                       const isActive = url.startsWith(item.href);
                       return (
@@ -298,7 +305,7 @@ export default function Sidebar() {
                               : 'text-[#5A6577] dark:text-[#9AA3AF] hover:bg-[#F3F5F7] dark:hover:bg-[#252A30] hover:text-[#1A202C] dark:hover:text-[#ECEFF4] font-medium'
                           }`}
                         >
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate">{t(item.labelKey, item.label)}</span>
                           {item.showReturnedBadge && returnedApprovalsCount > 0 && (
                             <span className="px-1.5 py-0.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-bold leading-none shrink-0">
                               {returnedApprovalsCount}
@@ -322,7 +329,7 @@ export default function Sidebar() {
           className={directLinkClass(url.startsWith('/vice-principal/settings'))}
         >
           <Cog6ToothIcon className="w-4 h-4 shrink-0" />
-          <span>التوقيع والإعدادات</span>
+          <span>{t('common.signature_and_settings')}</span>
         </Link>
 
         <Link
@@ -332,7 +339,7 @@ export default function Sidebar() {
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium text-[#B91C1C] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
         >
           <ArrowRightOnRectangleIcon className="w-4 h-4 shrink-0" />
-          <span>تسجيل الخروج</span>
+          <span>{t('common.logout')}</span>
         </Link>
       </div>
     </aside>
