@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { CheckCircleIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 
 export default function TrialsManagerWorkspace({ initialData }) {
@@ -47,12 +48,24 @@ export default function TrialsManagerWorkspace({ initialData }) {
     };
 
     const handleConvert = async (id) => {
+        if (!(await confirmDialog({
+            title: 'تحويل إلى اشتراك مدفوع',
+            message: 'هل أنت متأكد من تحويل هذه المدرسة التجريبية إلى اشتراك مدفوع فعلي؟',
+            confirmText: 'نعم، حوّل للاشتراك',
+            variant: 'primary',
+        }))) return;
         const res = await axios.post(`/super-admin/trials/${id}/convert`, { clear_demo_data: false });
         setToast(res.data.message);
         setData(res.data.data);
     };
 
     const handleDelete = async (id) => {
+        if (!(await confirmDialog({
+            title: 'حذف الحساب التجريبي',
+            message: 'هل أنت متأكد من حذف هذه المدرسة التجريبية نهائياً؟',
+            confirmText: 'نعم، احذف المدرسة',
+            variant: 'danger',
+        }))) return;
         const res = await axios.delete(`/super-admin/trials/${id}`);
         setToast(res.data.message);
         setData(res.data.data);

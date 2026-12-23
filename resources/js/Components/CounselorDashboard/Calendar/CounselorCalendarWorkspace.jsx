@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState } from 'react';
 import axios from 'axios';
 import {
@@ -49,7 +50,7 @@ export default function CounselorCalendarWorkspace({ initialSummary, initialEven
   };
 
   const handleDelete = async (ev) => {
-    if (!window.confirm(`حذف الفعالية «${ev.title}»؟`)) return;
+    if (!(await confirmDialog(`حذف الفعالية «${ev.title}»؟`))) return;
     try {
       await axios.delete(`/counselor/calendar/events/${ev.id}`);
       setEvents((prev) => prev.filter((item) => item.id !== ev.id));

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useCallback, useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -157,7 +158,7 @@ export default function OperationalPlan() {
   };
 
   const handleDeletePlan = async (planSummary) => {
-    if (!window.confirm(`هل أنت متأكد من حذف «${planSummary.title}»؟`)) {
+    if (!(await confirmDialog(`هل أنت متأكد من حذف «${planSummary.title}»؟`))) {
       return;
     }
 

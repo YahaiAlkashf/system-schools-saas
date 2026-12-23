@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import QRCode from 'qrcode';
@@ -158,7 +159,7 @@ export default function WhatsAppHubWorkspace({
   };
 
   const handleDisconnect = async () => {
-    if (!window.confirm('هل أنت متأكد من حذف الرقم المربوط وقطع اتصال واتساب المدرسة؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف الرقم المربوط وقطع اتصال واتساب المدرسة؟'))) return;
     try {
       const { data } = await axios.post('/principal/whatsapp/disconnect');
       showToast(data.message);

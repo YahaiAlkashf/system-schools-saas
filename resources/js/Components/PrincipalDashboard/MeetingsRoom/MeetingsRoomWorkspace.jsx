@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -36,29 +37,26 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
 
   // Live agenda countdown timer
   const [timerRunning, setTimerRunning] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(600);
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [activeAgendaTitle, setActiveAgendaTitle] = useState('');
 
-  const [showModal, setShowModal] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
+  const emptyForm = () => ({
     title: '',
-    committee_name: 'المجلس المدرسي',
+    committee_name: '',
     meeting_date: new Date().toISOString().slice(0, 10),
     start_time: '10:00',
     meeting_link: '',
     chairperson_name: '',
     status: 'scheduled',
-    attendees_text: 'مدير المدرسة، وكيل الشؤون التعليمية، الموجه الطلابي',
-    agenda_items: [
-      { title: 'مراجعة مؤشرات التحصيل الدراسي والانضباط', duration_min: 15, decision: '', done: false },
-      { title: 'مناقشة خطة الأنشطة والمبادرات القادمة', duration_min: 10, decision: '', done: false },
-    ],
-    polls: [
-      { question: 'الموافقة على اعتماد خطة الاختبارات المحاكية الأسبوعية؟', yes: 0, no: 0, abstain: 0 },
-    ],
+    attendees_text: '',
+    agenda_items: [],
+    polls_text: '',
     summary_minutes: '',
   });
+
+  const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(emptyForm);
 
   const showToast = (text, kind = 'success') => {
     setFeedback({ text, kind });
@@ -96,9 +94,31 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
   }, [timerRunning]);
 
   const startAgendaTimer = (item) => {
+    if (!item.duration_min) return;
     setActiveAgendaTitle(item.title);
-    setSecondsLeft((item.duration_min || 10) * 60);
+    setSecondsLeft(Number(item.duration_min) * 60);
     setTimerRunning(true);
+  };
+
+  const addAgendaRow = () => {
+    setForm((prev) => ({
+      ...prev,
+      agenda_items: [...prev.agenda_items, { title: '', duration_min: '' }],
+    }));
+  };
+
+  const updateAgendaRow = (idx, field, value) => {
+    setForm((prev) => ({
+      ...prev,
+      agenda_items: prev.agenda_items.map((row, i) => (i === idx ? { ...row, [field]: value } : row)),
+    }));
+  };
+
+  const removeAgendaRow = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      agenda_items: prev.agenda_items.filter((_, i) => i !== idx),
+    }));
   };
 
   const handleSaveMeeting = async (e) => {
@@ -110,20 +130,36 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const agenda_items = form.agenda_items
+        .filter((row) => row.title.trim())
+        .map((row) => ({
+          title: row.title.trim(),
+          duration_min: row.duration_min !== '' && Number(row.duration_min) > 0 ? Number(row.duration_min) : null,
+          decision: '',
+          done: false,
+        }));
+
+      const polls = form.polls_text
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((question) => ({ question, yes: 0, no: 0, abstain: 0 }));
+
       const { data } = await axios.post('/principal/meetings-room', {
         title: form.title,
-        committee_name: form.committee_name,
+        committee_name: form.committee_name || null,
         meeting_date: form.meeting_date,
         start_time: form.start_time,
         meeting_link: form.meeting_link || null,
         chairperson_name: form.chairperson_name || null,
         status: form.status,
         attendees,
-        agenda_items: form.agenda_items,
-        polls: form.polls.filter((p) => p.question.trim()),
+        agenda_items,
+        polls,
         summary_minutes: form.summary_minutes || null,
       });
       showToast(data.message || 'تم جدولة الاجتماع بنجاح.');
+      setForm(emptyForm());
       setShowModal(false);
       fetchMeetings();
     } catch (err) {
@@ -155,7 +191,12 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذا الاجتماع؟')) return;
+    if (!(await confirmDialog({
+      title: 'حذف الاجتماع',
+      message: 'هل أنت متأكد من حذف هذا الاجتماع وجميع محاضره؟ لا يمكن التراجع عن هذا الإجراء.',
+      confirmText: 'نعم، احذف الاجتماع',
+      variant: 'danger',
+    }))) return;
     try {
       await axios.delete(`/principal/meetings-room/${id}`);
       if (selected?.id === id) setSelected(null);
@@ -303,23 +344,25 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
                 </div>
               </div>
 
-              {/* Live Timer Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#1B5E4B] text-white px-4 py-3 print:hidden">
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                  <ClockIcon className="w-5 h-5 text-emerald-200" />
-                  <span>{activeAgendaTitle || 'مؤقت بنود جدول الأعمال'}</span>
+              {/* Live Timer Bar (shown only when agenda items have durations) */}
+              {(selected.agenda_items || []).some((i) => i.duration_min) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#1B5E4B] text-white px-4 py-3 print:hidden">
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <ClockIcon className="w-5 h-5 text-emerald-200" />
+                    <span>{activeAgendaTitle || 'مؤقت بنود جدول الأعمال'}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-lg font-extrabold tabular-nums">{formatTimer(secondsLeft)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setTimerRunning((r) => !r)}
+                      className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25"
+                    >
+                      {timerRunning ? <PauseIcon className="w-4 h-4" /> : <PlayIcon className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-lg font-extrabold tabular-nums">{formatTimer(secondsLeft)}</span>
-                  <button
-                    type="button"
-                    onClick={() => setTimerRunning((r) => !r)}
-                    className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25"
-                  >
-                    {timerRunning ? <PauseIcon className="w-4 h-4" /> : <PlayIcon className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+              )}
 
               {/* Attendees */}
               {selected.attendees?.length > 0 && (
@@ -336,27 +379,34 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
               )}
 
               {/* Agenda Items */}
-              <div className="space-y-2.5">
-                <h3 className="text-xs font-bold text-[#1B5E4B] dark:text-[#7AC7AE]">جدول الأعمال والقرارات</h3>
-                {(selected.agenda_items || []).map((item, idx) => (
-                  <div key={idx} className="rounded-lg border border-[#E2E6EC] dark:border-[#2B3036] p-3 bg-[#FAFBFC] dark:bg-[#14171A] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs font-bold">
-                        <CheckCircleIcon className={`w-4 h-4 ${item.done ? 'text-emerald-600' : 'text-[#9AA3AF]'}`} />
-                        <span>{idx + 1}. {item.title} ({item.duration_min} د)</span>
+              {selected.agenda_items?.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-bold text-[#1B5E4B] dark:text-[#7AC7AE]">جدول الأعمال والقرارات</h3>
+                  {selected.agenda_items.map((item, idx) => (
+                    <div key={idx} className="rounded-lg border border-[#E2E6EC] dark:border-[#2B3036] p-3 bg-[#FAFBFC] dark:bg-[#14171A] space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-bold">
+                          <CheckCircleIcon className={`w-4 h-4 ${item.done ? 'text-emerald-600' : 'text-[#9AA3AF]'}`} />
+                          <span>
+                            {idx + 1}. {item.title}
+                            {item.duration_min ? ` (${item.duration_min} د)` : ''}
+                          </span>
+                        </div>
+                        {item.duration_min && (
+                          <button
+                            type="button"
+                            onClick={() => startAgendaTimer(item)}
+                            className="px-2 py-1 rounded-md bg-[#EEF5F2] text-[#1B5E4B] text-[11px] font-bold print:hidden cursor-pointer"
+                          >
+                            تشغيل المؤقت
+                          </button>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => startAgendaTimer(item)}
-                        className="px-2 py-1 rounded-md bg-[#EEF5F2] text-[#1B5E4B] text-[11px] font-bold print:hidden"
-                      >
-                        تشغيل المؤقت
-                      </button>
+                      {item.decision && <div className="text-xs text-[#4A5568] dark:text-[#CBD5E1]">القرار: {item.decision}</div>}
                     </div>
-                    {item.decision && <div className="text-xs text-[#4A5568] dark:text-[#CBD5E1]">القرار: {item.decision}</div>}
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {/* Electronic Voting Polls */}
               {selected.polls?.length > 0 && (
@@ -420,11 +470,11 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold mb-1">عنوان الاجتماع *</label>
-                  <input type="text" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
+                  <input type="text" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="مثال: اجتماع مجلس المدرسة الدوري" className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">اللجنة / المجلس</label>
-                  <input type="text" value={form.committee_name} onChange={(e) => setForm({ ...form, committee_name: e.target.value })} className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
+                  <input type="text" value={form.committee_name} onChange={(e) => setForm({ ...form, committee_name: e.target.value })} placeholder="مثال: المجلس المدرسي" className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">تاريخ الاجتماع *</label>
@@ -442,7 +492,64 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
 
               <div>
                 <label className="block text-xs font-semibold mb-1">أسماء الحضور (مفصولة بفاصلة)</label>
-                <input type="text" value={form.attendees_text} onChange={(e) => setForm({ ...form, attendees_text: e.target.value })} className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
+                <input type="text" value={form.attendees_text} onChange={(e) => setForm({ ...form, attendees_text: e.target.value })} placeholder="مثال: مدير المدرسة، وكيل الشؤون التعليمية، الموجه الطلابي" className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold">بنود جدول الأعمال (اختياري)</label>
+                  <button
+                    type="button"
+                    onClick={addAgendaRow}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#EEF5F2] text-[#1B5E4B] hover:bg-[#DCECE5] text-[11px] font-bold cursor-pointer"
+                  >
+                    <PlusIcon className="w-3.5 h-3.5" />
+                    <span>إضافة بند</span>
+                  </button>
+                </div>
+
+                {form.agenda_items.length === 0 ? (
+                  <p className="text-[11px] text-[#7A869A] bg-[#F7F8FA] dark:bg-[#14171A] rounded-lg px-3 py-2 border border-dashed border-[#D4DAE2] dark:border-[#323840]">
+                    لا توجد بنود مضافة (اختياري — اضغط «إضافة بند» لتحديد بنود الاجتماع ومدتها إن رغبت).
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {form.agenda_items.map((row, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          required
+                          value={row.title}
+                          onChange={(e) => updateAgendaRow(idx, 'title', e.target.value)}
+                          placeholder={`عنوان البند ${idx + 1}`}
+                          className="flex-1 rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2"
+                        />
+                        <input
+                          type="number"
+                          min="1"
+                          max="240"
+                          value={row.duration_min}
+                          onChange={(e) => updateAgendaRow(idx, 'duration_min', e.target.value)}
+                          placeholder="دقائق (اختياري)"
+                          className="w-32 rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-2.5 py-2"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeAgendaRow(idx)}
+                          className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="حذف البند"
+                        >
+                          <TrashIcon className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">أسئلة التصويت الإلكتروني (اختياري — سطر لكل سؤال)</label>
+                <textarea rows={2} value={form.polls_text} onChange={(e) => setForm({ ...form, polls_text: e.target.value })} placeholder="مثال: الموافقة على اعتماد خطة الاختبارات المحاكية؟" className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs p-2.5" />
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E6EC] dark:border-[#2B3036]">

@@ -1,9 +1,11 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState } from 'react';
 import axios from 'axios';
 import {
   ArrowPathIcon,
   CalendarDaysIcon,
   ClockIcon,
+  EyeIcon,
   PlusIcon,
   ShieldCheckIcon,
   SparklesIcon,
@@ -19,8 +21,10 @@ import WaitingSubstitutionTab from './WaitingSubstitutionTab';
 import BellAndGeneratorTab from './BellAndGeneratorTab';
 import DailyDutyTab from './DailyDutyTab';
 import EditSlotModal from './EditSlotModal';
+import DailyScheduleMonitorTab from '../../VicePrincipalDashboard/Timetable/DailyScheduleMonitorTab';
 
 const TABS = [
+  { id: 'daily_monitor', label: 'متابعة الجدول اليومي', icon: EyeIcon },
   { id: 'classroom', label: 'جدول الفصل', icon: CalendarDaysIcon },
   { id: 'teacher', label: 'جدول المعلم والنصاب', icon: UserGroupIcon },
   { id: 'master', label: 'الجدول المدرسي العام', icon: Squares2X2Icon },
@@ -31,7 +35,7 @@ const TABS = [
 
 export default function TimetableWorkspace({ initialData, schoolName }) {
   const [data, setData] = useState(initialData);
-  const [activeTab, setActiveTab] = useState('classroom');
+  const [activeTab, setActiveTab] = useState('daily_monitor');
   const [selectedClassroomId, setSelectedClassroomId] = useState(
     initialData.classrooms?.[0]?.id || null
   );
@@ -103,7 +107,7 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
   };
 
   const handleDeleteClassroom = async (classroom) => {
-    if (!window.confirm(`هل أنت متأكد من حذف فصل (${classroom.name}) وجميع حصصه؟`)) return;
+    if (!(await confirmDialog(`هل أنت متأكد من حذف فصل (${classroom.name}) وجميع حصصه؟`))) return;
     try {
       const res = await axios.delete(`/principal/timetable/classrooms/${classroom.id}`);
       applyPayload(res.data.data);
@@ -273,6 +277,14 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
       </div>
 
       {/* Tab Content */}
+      {activeTab === 'daily_monitor' && (
+        <DailyScheduleMonitorTab
+          initialDate={data.waiting_date}
+          apiBase="/principal/absence-inquiries"
+          isPrincipal
+        />
+      )}
+
       {activeTab === 'classroom' && (
         <ClassroomTimetableTab
           classrooms={data.classrooms}

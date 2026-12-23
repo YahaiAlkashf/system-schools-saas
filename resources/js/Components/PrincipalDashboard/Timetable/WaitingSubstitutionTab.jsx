@@ -4,13 +4,11 @@ import { usePage } from '@inertiajs/react';
 import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
-  PaperAirplaneIcon,
   PrinterIcon,
   SparklesIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { PERIOD_LABELS, WEEK_DAYS } from './timetableConstants';
-import SendAbsenceInquiryModal from '../../VicePrincipalDashboard/AbsenceInquiries/SendAbsenceInquiryModal';
 
 export default function WaitingSubstitutionTab({
   teachers,
@@ -31,10 +29,6 @@ export default function WaitingSubstitutionTab({
   const [notesMap, setNotesMap] = useState({});
   const [assigningKey, setAssigningKey] = useState(null);
   const [feedback, setFeedback] = useState(null);
-  const [inquiryConfig, setInquiryConfig] = useState(null);
-
-  const isVicePrincipal = apiBase.startsWith('/vice-principal');
-  const selectedAbsentTeacher = teachers.find((t) => String(t.id) === String(absentTeacherId)) || null;
 
   const fetchSuggestions = async (teacherId, dateStr) => {
     if (!teacherId || !dateStr) {
@@ -183,30 +177,6 @@ export default function WaitingSubstitutionTab({
           </div>
         </div>
 
-        {isVicePrincipal && selectedAbsentTeacher && (
-          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-            <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
-              هل تريد إرسال استفسار غياب / تأخر للمعلم <strong className="mx-1">{selectedAbsentTeacher.name}</strong> عبر واتساب؟
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setInquiryConfig({
-                  teacher: selectedAbsentTeacher,
-                  type: 'full_day_absence',
-                  date: waitingDate,
-                  period: '',
-                  subject: selectedAbsentTeacher.subject || '',
-                })
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold cursor-pointer"
-            >
-              <PaperAirplaneIcon className="w-3.5 h-3.5" />
-              <span>إرسال استفسار غياب (واتساب)</span>
-            </button>
-          </div>
-        )}
-
         {feedback && (
           <div
             className={`p-2.5 rounded-md text-xs font-semibold border ${
@@ -263,24 +233,6 @@ export default function WaitingSubstitutionTab({
                         <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">
                           يوم {dayLabel} • متاح ({slot.available_teachers.length}) معلم
                         </div>
-                        {isVicePrincipal && selectedAbsentTeacher && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setInquiryConfig({
-                                teacher: selectedAbsentTeacher,
-                                type: 'class_lateness',
-                                date: waitingDate,
-                                period: slot.period_number,
-                                subject: slot.subject || '',
-                              })
-                            }
-                            className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
-                          >
-                            <PaperAirplaneIcon className="w-3 h-3" />
-                            <span>استفسار تأخر عن هذه الحصة</span>
-                          </button>
-                        )}
                       </div>
                     </div>
 
@@ -447,18 +399,6 @@ export default function WaitingSubstitutionTab({
           </div>
         </div>
       </div>
-
-      {isVicePrincipal && (
-        <SendAbsenceInquiryModal
-          open={Boolean(inquiryConfig)}
-          onClose={() => setInquiryConfig(null)}
-          teacher={inquiryConfig?.teacher || null}
-          defaultType={inquiryConfig?.type || 'full_day_absence'}
-          defaultDate={inquiryConfig?.date || waitingDate}
-          defaultPeriod={inquiryConfig?.period || ''}
-          defaultSubject={inquiryConfig?.subject || ''}
-        />
-      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -210,7 +211,7 @@ export default function FormsWorkspace({
   };
 
   const handleDeleteRecord = async (recordSummary) => {
-    if (!window.confirm(`هل أنت متأكد من حذف «${recordSummary.title}»؟`)) {
+    if (!(await confirmDialog(`هل أنت متأكد من حذف «${recordSummary.title}»؟`))) {
       return;
     }
 

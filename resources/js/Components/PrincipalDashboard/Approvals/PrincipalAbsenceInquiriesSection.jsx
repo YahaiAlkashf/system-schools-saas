@@ -160,8 +160,16 @@ export default function PrincipalAbsenceInquiriesSection({ onPendingCountChange 
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#1A202C] dark:text-[#ECEFF4]">{inq.vp_decision_label || '—'}</div>
-                      <div className="text-[11px] text-[#5A6577]">الوكيل: {inq.creator_name}</div>
+                      {inq.sent_by_principal ? (
+                        <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10.5px] font-extrabold">
+                          أرسله المدير مباشرة ({inq.creator_name})
+                        </span>
+                      ) : (
+                        <>
+                          <div className="font-semibold text-[#1A202C] dark:text-[#ECEFF4]">{inq.vp_decision_label || '—'}</div>
+                          <div className="text-[11px] text-[#5A6577]">الوكيل: {inq.creator_name}</div>
+                        </>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <span

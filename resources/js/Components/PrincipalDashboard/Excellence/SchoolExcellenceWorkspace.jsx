@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -179,7 +180,7 @@ export default function SchoolExcellenceWorkspace({
   };
 
   const handleDeleteIndicator = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذا المؤشر؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذا المؤشر؟'))) return;
     try {
       await axios.delete(`/principal/excellence/indicators/${id}`);
       showToast('تم حذف المؤشر بنجاح.');
@@ -223,7 +224,7 @@ export default function SchoolExcellenceWorkspace({
   };
 
   const handleDeleteEvidence = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذا الشاهد الرقمي؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذا الشاهد الرقمي؟'))) return;
     try {
       await axios.delete(`/principal/excellence/evidences/${id}`);
       showToast('تم حذف الشاهد الرقمي.');
@@ -274,7 +275,7 @@ export default function SchoolExcellenceWorkspace({
   };
 
   const handleDeleteAction = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف إجراء التحسين؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف إجراء التحسين؟'))) return;
     try {
       await axios.delete(`/principal/excellence/actions/${id}`);
       showToast('تم حذف إجراء التحسين.');

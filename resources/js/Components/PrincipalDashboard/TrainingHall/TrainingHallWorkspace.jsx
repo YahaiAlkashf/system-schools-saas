@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -147,7 +148,7 @@ export default function TrainingHallWorkspace({
   };
 
   const handleDeleteWorkshop = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذه الورشة التدريبية؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذه الورشة التدريبية؟'))) return;
     try {
       await axios.delete(`/principal/training-hall/${id}`);
       if (selected?.id === id) setSelected(null);

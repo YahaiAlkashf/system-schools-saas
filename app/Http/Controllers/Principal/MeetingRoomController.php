@@ -81,7 +81,7 @@ class MeetingRoomController extends Controller
             'chairperson_name' => $v['chairperson_name'] ?? $user->name,
             'status' => $v['status'],
             'attendees' => $v['attendees'] ?? [],
-            'agenda_items' => $v['agenda_items'],
+            'agenda_items' => $v['agenda_items'] ?? [],
             'polls' => $v['polls'] ?? [],
             'summary_minutes' => $v['summary_minutes'] ?? null,
             'created_by' => $user->id,

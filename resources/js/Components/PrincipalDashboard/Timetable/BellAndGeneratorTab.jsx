@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState } from 'react';
 import axios from 'axios';
 import {
@@ -69,7 +70,7 @@ export default function BellAndGeneratorTab({
     e.preventDefault();
     if (
       replaceExisting &&
-      !window.confirm('هل أنت متأكد من مسح الجدول الحالي وتوليد جدول جديد بالكامل؟')
+      !await confirmDialog('هل أنت متأكد من مسح الجدول الحالي وتوليد جدول جديد بالكامل؟')
     ) {
       return;
     }

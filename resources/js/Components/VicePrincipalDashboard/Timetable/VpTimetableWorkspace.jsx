@@ -3,6 +3,7 @@ import axios from 'axios';
 import {
   CalendarDaysIcon,
   ClockIcon,
+  EyeIcon,
   ShieldCheckIcon,
   Squares2X2Icon,
   UserGroupIcon,
@@ -12,8 +13,10 @@ import TeacherTimetableTab from '../../PrincipalDashboard/Timetable/TeacherTimet
 import MasterTimetableTab from '../../PrincipalDashboard/Timetable/MasterTimetableTab';
 import WaitingSubstitutionTab from '../../PrincipalDashboard/Timetable/WaitingSubstitutionTab';
 import DailyDutyTab from '../../PrincipalDashboard/Timetable/DailyDutyTab';
+import DailyScheduleMonitorTab from './DailyScheduleMonitorTab';
 
 const TABS = [
+  { id: 'daily_monitor', label: 'متابعة الجدول اليومي', icon: EyeIcon },
   { id: 'waiting', label: 'توزيع حصص الانتظار الذكي', icon: ClockIcon },
   { id: 'duty', label: 'المناوبة والإشراف اليومي', icon: ShieldCheckIcon },
   { id: 'classroom', label: 'جدول الفصل', icon: CalendarDaysIcon },
@@ -23,7 +26,7 @@ const TABS = [
 
 export default function VpTimetableWorkspace({ initialData, schoolName }) {
   const [data, setData] = useState(initialData);
-  const [activeTab, setActiveTab] = useState('waiting');
+  const [activeTab, setActiveTab] = useState('daily_monitor');
   const [selectedClassroomId, setSelectedClassroomId] = useState(
     initialData.classrooms?.[0]?.id || null
   );
@@ -76,6 +79,10 @@ export default function VpTimetableWorkspace({ initialData, schoolName }) {
           );
         })}
       </div>
+
+      {activeTab === 'daily_monitor' && (
+        <DailyScheduleMonitorTab initialDate={data.waiting_date} />
+      )}
 
       {activeTab === 'waiting' && (
         <WaitingSubstitutionTab

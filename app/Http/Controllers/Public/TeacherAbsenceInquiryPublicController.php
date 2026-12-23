@@ -15,9 +15,16 @@ class TeacherAbsenceInquiryPublicController extends Controller
 {
     public function show(string $token): Response
     {
-        $inquiry = TeacherAbsenceInquiry::with(['school:id,name,city,stage', 'teacher:id,name', 'creator:id,name'])
+        $inquiry = TeacherAbsenceInquiry::with(['school:id,name,city,stage', 'teacher:id,name', 'creator:id,name,role'])
             ->where('token', $token)
             ->firstOrFail();
+
+        $inquiry->forceFill([
+            'opened_at' => $inquiry->opened_at ?? now(),
+            'opened_count' => ((int) $inquiry->opened_count) + 1,
+        ])->save();
+
+        $sentByPrincipal = (bool) $inquiry->creator?->isPrincipal();
 
         return Inertia::render('Public/TeacherAbsenceInquiry', [
             'inquiry' => [
@@ -26,7 +33,9 @@ class TeacherAbsenceInquiryPublicController extends Controller
                 'school_name' => $inquiry->school?->name ?? 'إدارة المدرسة',
                 'school_meta' => trim(implode(' - ', array_filter([$inquiry->school?->stage, $inquiry->school?->city]))),
                 'teacher_name' => $inquiry->teacher?->name ?? '',
-                'creator_name' => $inquiry->creator?->name ?? 'وكيل المدرسة',
+                'creator_name' => $inquiry->creator?->name ?? ($sentByPrincipal ? 'مدير المدرسة' : 'وكيل المدرسة'),
+                'creator_role_label' => $sentByPrincipal ? 'مدير المدرسة' : 'وكيل المدرسة',
+                'sent_by_principal' => $sentByPrincipal,
                 'inquiry_type' => $inquiry->inquiry_type->value,
                 'inquiry_type_label' => $inquiry->inquiry_type->label(),
                 'incident_date' => $inquiry->incident_date?->format('Y-m-d') ?? '',
@@ -44,7 +53,7 @@ class TeacherAbsenceInquiryPublicController extends Controller
 
     public function submit(SubmitTeacherAbsenceExcuseRequest $request, string $token): JsonResponse
     {
-        $inquiry = TeacherAbsenceInquiry::where('token', $token)->firstOrFail();
+        $inquiry = TeacherAbsenceInquiry::with('creator:id,name,role')->where('token', $token)->firstOrFail();
 
         if ($inquiry->status !== TeacherInquiryStatus::PENDING_TEACHER) {
             return response()->json([
@@ -62,17 +71,24 @@ class TeacherAbsenceInquiryPublicController extends Controller
             );
         }
 
+        $sentByPrincipal = (bool) $inquiry->creator?->isPrincipal();
+
         $inquiry->update([
             'teacher_excuse' => $validated['teacher_excuse'],
             'teacher_signature' => $validated['teacher_signature'],
             'attachment_path' => $attachmentPath,
             'teacher_submitted_at' => now(),
             'teacher_submitted_ip' => $request->ip(),
-            'status' => TeacherInquiryStatus::SUBMITTED_BY_TEACHER,
+            'vp_forwarded_at' => $sentByPrincipal ? now() : $inquiry->vp_forwarded_at,
+            'status' => $sentByPrincipal
+                ? TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL
+                : TeacherInquiryStatus::SUBMITTED_BY_TEACHER,
         ]);
 
         return response()->json([
-            'message' => 'تم إرسال عذرك وتوقيعك بنجاح إلى وكيل المدرسة للمراجعة والاعتماد.',
+            'message' => $sentByPrincipal
+                ? 'تم إرسال عذرك وتوقيعك بنجاح إلى مدير المدرسة للمراجعة والاعتماد.'
+                : 'تم إرسال عذرك وتوقيعك بنجاح إلى وكيل المدرسة للمراجعة والاعتماد.',
             'submitted_at' => $inquiry->fresh()->teacher_submitted_at?->format('Y-m-d H:i'),
         ]);
     }

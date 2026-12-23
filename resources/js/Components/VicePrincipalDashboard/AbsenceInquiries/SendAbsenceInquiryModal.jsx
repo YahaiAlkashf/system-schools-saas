@@ -21,6 +21,7 @@ export default function SendAbsenceInquiryModal({
   defaultDate = '',
   defaultPeriod = '',
   defaultSubject = '',
+  apiBase = '/vice-principal/absence-inquiries',
   onCreated = null,
 }) {
   const today = new Date().toISOString().slice(0, 10);
@@ -58,7 +59,7 @@ export default function SendAbsenceInquiryModal({
     setSubmitting(true);
     setError('');
     try {
-      const { data } = await axios.post('/vice-principal/absence-inquiries', {
+      const { data } = await axios.post(apiBase, {
         teacher_id: teacher.id,
         inquiry_type: inquiryType,
         incident_date: incidentDate,

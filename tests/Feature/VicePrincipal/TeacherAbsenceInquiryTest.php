@@ -76,13 +76,32 @@ class TeacherAbsenceInquiryTest extends TestCase
             ])
             ->assertStatus(422);
 
-        // 2. Teacher opens public link without login & submits excuse + signature
+        // 2. Teacher opens public link without login -> records opened_at & opened_count
         $this->get("/absence-inquiry/{$token}")->assertOk();
+
+        $openedInquiry = TeacherAbsenceInquiry::findOrFail($inquiryId);
+        $this->assertNotNull($openedInquiry->opened_at);
+        $this->assertSame(1, $openedInquiry->opened_count);
+
+        // VP daily monitor reflects sent + opened_at before excuse
+        $this->actingAs($vp)
+            ->getJson('/vice-principal/absence-inquiries/daily-monitor?date=2026-12-19')
+            ->assertOk()
+            ->assertJsonPath('stats.inquiries_sent', 1)
+            ->assertJsonPath('stats.links_opened', 1)
+            ->assertJsonPath('stats.pending_vp_review', 0);
 
         $this->postJson("/absence-inquiry/{$token}", [
             'teacher_excuse' => 'كان لدي ظرف صحي طارئ في الطريق وأرفقت التقرير.',
             'teacher_signature' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB',
         ])->assertOk();
+
+        // VP daily monitor now shows excuse received & pending VP review
+        $this->actingAs($vp)
+            ->getJson('/vice-principal/absence-inquiries/daily-monitor?date=2026-12-19')
+            ->assertOk()
+            ->assertJsonPath('stats.excuses_received', 1)
+            ->assertJsonPath('stats.pending_vp_review', 1);
 
         // Duplicate submission is blocked
         $this->postJson("/absence-inquiry/{$token}", [
@@ -177,5 +196,55 @@ class TeacherAbsenceInquiryTest extends TestCase
             TeacherInquiryStatus::RETURNED_TO_VP,
             TeacherAbsenceInquiry::findOrFail($inquiryId)->status
         );
+    }
+
+    public function test_principal_can_send_inquiry_directly_and_teacher_reply_goes_straight_to_principal_approvals_while_visible_to_vp(): void
+    {
+        [$school, $principal, $vp, $teacher] = $this->seedSchoolActors();
+
+        $createRes = $this->actingAs($principal)
+            ->postJson('/principal/absence-inquiries', [
+                'teacher_id' => $teacher->id,
+                'inquiry_type' => TeacherInquiryType::FULL_DAY_ABSENCE->value,
+                'incident_date' => '2026-12-23',
+                'send_whatsapp' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('inquiry.sent_by_principal', true)
+            ->assertJsonPath('inquiry.creator_role_label', 'مدير المدرسة');
+
+        $inquiryId = $createRes->json('inquiry.id');
+        $token = $createRes->json('inquiry.token');
+
+        // Teacher opens & submits excuse
+        $this->get("/absence-inquiry/{$token}")->assertOk();
+        $this->postJson("/absence-inquiry/{$token}", [
+            'teacher_excuse' => 'موعد طبي طارئ صباح اليوم.',
+            'teacher_signature' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB',
+        ])->assertOk();
+
+        // Automatically routed to Principal Approvals
+        $this->assertEquals(
+            TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL,
+            TeacherAbsenceInquiry::findOrFail($inquiryId)->status
+        );
+
+        $this->actingAs($principal)
+            ->getJson('/principal/approvals/absence-inquiries')
+            ->assertOk()
+            ->assertJsonPath('counts.forwarded_to_principal', 1)
+            ->assertJsonPath('inquiries.0.sent_by_principal', true);
+
+        // Also visible in VP daily monitor marked as sent by Principal
+        $this->actingAs($vp)
+            ->getJson('/vice-principal/absence-inquiries/daily-monitor?date=2026-12-23')
+            ->assertOk()
+            ->assertJsonPath('rows.0.latest_inquiry.sent_by_principal', true);
+
+        // Principal can view their own daily monitor too
+        $this->actingAs($principal)
+            ->getJson('/principal/absence-inquiries/daily-monitor?date=2026-12-23')
+            ->assertOk()
+            ->assertJsonPath('stats.inquiries_sent', 1);
     }
 }

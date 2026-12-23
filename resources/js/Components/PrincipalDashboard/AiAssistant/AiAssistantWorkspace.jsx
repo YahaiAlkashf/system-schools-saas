@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -85,7 +86,7 @@ export default function AiAssistantWorkspace({
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('حذف هذا التوليد من السجل؟')) return;
+    if (!(await confirmDialog('حذف هذا التوليد من السجل؟'))) return;
     try {
       await axios.delete(`/principal/ai-assistant/${id}`);
       if (selected?.id === id) setSelected(null);

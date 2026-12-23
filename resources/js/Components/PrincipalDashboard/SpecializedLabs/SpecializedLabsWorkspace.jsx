@@ -97,16 +97,6 @@ export default function SpecializedLabsWorkspace({ schoolName, tracks = [] }) {
                         </p>
                     </div>
                 </div>
-
-                <button
-                    type="button"
-                    onClick={handleSeed}
-                    disabled={seeding}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-900 hover:bg-amber-300 disabled:opacity-50"
-                >
-                    <SparklesIcon className="h-4 w-4" />
-                    {seeding ? 'جاري التحميل...' : 'تحميل وحدات نموذجية'}
-                </button>
             </div>
 
             {toast && (

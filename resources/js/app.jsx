@@ -5,6 +5,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from './Context/ThemeContext';
+import { ConfirmProvider } from './Context/ConfirmContext';
 
 const appName = import.meta.env.VITE_APP_NAME || 'منصة مدرستي';
 
@@ -18,7 +19,9 @@ createInertiaApp({
     setup({ el, App, props }) {
         createRoot(el).render(
             <ThemeProvider>
-                <App {...props} />
+                <ConfirmProvider>
+                    <App {...props} />
+                </ConfirmProvider>
             </ThemeProvider>
         );
     },

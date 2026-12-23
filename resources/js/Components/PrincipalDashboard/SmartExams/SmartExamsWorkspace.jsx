@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import QRCode from 'qrcode';
@@ -164,7 +165,7 @@ export default function SmartExamsWorkspace({
   };
 
   const handleDeleteQuestion = async (id) => {
-    if (!window.confirm('حذف السؤال من البنك؟')) return;
+    if (!(await confirmDialog('حذف السؤال من البنك؟'))) return;
     try {
       await axios.delete(`/principal/smart-exams/questions/${id}`);
       fetchData();
@@ -211,7 +212,7 @@ export default function SmartExamsWorkspace({
   };
 
   const handleDeleteExam = async (id) => {
-    if (!window.confirm('حذف هذا الاختبار وجميع نتائجه؟')) return;
+    if (!(await confirmDialog('حذف هذا الاختبار وجميع نتائجه؟'))) return;
     try {
       await axios.delete(`/principal/smart-exams/exams/${id}`);
       if (String(id) === String(selectedExamId)) {
@@ -288,15 +289,6 @@ export default function SmartExamsWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleSeedQuestions}
-            disabled={seeding}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#1B5E4B] text-[#1B5E4B] dark:border-[#7AC7AE] dark:text-[#7AC7AE] text-xs font-semibold"
-          >
-            <SparklesIcon className="w-4 h-4" />
-            <span>{seeding ? 'جاري التهيئة...' : 'تهيئة بنك أسئلة (12)'}</span>
-          </button>
-          <button
-            type="button"
             onClick={() => setShowQModal(true)}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs font-semibold"
           >
@@ -369,7 +361,7 @@ export default function SmartExamsWorkspace({
               <div className="py-8 text-center text-xs text-[#5A6577]">جاري التحميل...</div>
             ) : questions.length === 0 ? (
               <div className="py-10 text-center text-xs text-[#5A6577]">
-                بنك الأسئلة فارغ حالياً. اضغط «تهيئة بنك أسئلة (12)» أو «سؤال جديد» للبدء.
+                بنك الأسئلة فارغ حالياً. اضغط «سؤال جديد» للبدء.
               </div>
             ) : (
               <table className="w-full text-right text-xs border-collapse">

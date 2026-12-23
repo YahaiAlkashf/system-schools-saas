@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -132,7 +133,7 @@ export default function CurriculumPortalWorkspace({ schoolName = '', tracks = []
   };
 
   const handleDeletePlan = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذه الخطة الفصلية؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذه الخطة الفصلية؟'))) return;
     try {
       await axios.delete(`/principal/curriculum-portal/${id}`);
       showToast('تم حذف الخطة بنجاح.');
@@ -156,16 +157,6 @@ export default function CurriculumPortalWorkspace({ schoolName = '', tracks = []
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSeedDefaults}
-            disabled={seeding}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#1B5E4B] text-[#1B5E4B] dark:border-[#7AC7AE] dark:text-[#7AC7AE] text-xs font-semibold"
-          >
-            <SparklesIcon className="w-4 h-4" />
-            <span>{seeding ? 'جاري التحميل...' : 'تحميل خطط نموذجية'}</span>
-          </button>
-
           <a
             href="/principal/curriculum-portal/export"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs font-semibold text-[#1A202C] dark:text-[#ECEFF4]"

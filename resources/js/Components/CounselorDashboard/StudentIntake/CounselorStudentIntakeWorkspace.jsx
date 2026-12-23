@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -154,7 +155,7 @@ export default function CounselorStudentIntakeWorkspace({ students = [], schoolN
   };
 
   const handleDelete = async (rec) => {
-    if (!window.confirm(`حذف استمارة الطالب «${rec.student_name}»؟`)) return;
+    if (!(await confirmDialog(`حذف استمارة الطالب «${rec.student_name}»؟`))) return;
     try {
       await axios.delete(`/counselor/student-intake/${rec.id}`);
       showToast('تم حذف الاستمارة بنجاح.');

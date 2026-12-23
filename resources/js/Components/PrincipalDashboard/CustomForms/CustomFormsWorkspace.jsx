@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -111,7 +112,7 @@ export default function CustomFormsWorkspace({ initialTemplates = [] }) {
   };
 
   const handleDeleteTemplate = async (tpl) => {
-    if (!window.confirm(`هل أنت متأكد من حذف المسودة المخصصة «${tpl.title}»؟`)) return;
+    if (!(await confirmDialog(`هل أنت متأكد من حذف المسودة المخصصة «${tpl.title}»؟`))) return;
     setDeletingId(tpl.customTemplateId);
     try {
       const res = await axios.delete(`/principal/custom-forms/templates/${tpl.customTemplateId}`);

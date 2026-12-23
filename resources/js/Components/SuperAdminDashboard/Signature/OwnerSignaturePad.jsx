@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import axios from 'axios';
 import { CheckBadgeIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 
 export default function OwnerSignaturePad({ signatureData: initialSig, ownerName }) {
     const [signatureData, setSignatureData] = useState(initialSig || null);
@@ -73,6 +74,12 @@ export default function OwnerSignaturePad({ signatureData: initialSig, ownerName
     };
 
     const handleDelete = async () => {
+        if (!(await confirmDialog({
+            title: 'حذف توقيع المالك',
+            message: 'هل أنت متأكد من حذف توقيع المالك المحفوظ؟ لن يظهر تلقائياً في العقود الجديدة حتى تعيد رسمه.',
+            confirmText: 'نعم، احذف التوقيع',
+            variant: 'danger',
+        }))) return;
         await axios.delete('/super-admin/signature');
         setSignatureData(null);
         setEditing(true);

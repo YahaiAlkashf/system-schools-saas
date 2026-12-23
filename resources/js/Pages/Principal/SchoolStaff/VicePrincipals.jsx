@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import PrincipalLayout from '../../../Layouts/PrincipalLayout';
@@ -42,7 +43,7 @@ export default function VicePrincipals() {
   }, [search, fetchItems]);
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`هل أنت متأكد من حذف حساب الوكيل "${item.name}"؟`)) return;
+    if (!(await confirmDialog(`هل أنت متأكد من حذف حساب الوكيل "${item.name}"؟`))) return;
     try {
       const res = await axios.delete(`/principal/staff/vice-principals/${item.id}`);
       showNotification(res.data.message || 'تم الحذف بنجاح.');

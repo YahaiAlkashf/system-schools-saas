@@ -69,6 +69,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\ExternalWhatsAppPortalController;
 use App\Http\Controllers\Public\SchoolContractSignController;
+use App\Http\Controllers\Public\SelfSubscriptionController;
 use App\Http\Controllers\Public\StudentIntakePublicController;
 use App\Http\Controllers\Public\TeacherAbsenceInquiryPublicController;
 use App\Http\Controllers\SuperAdmin\CommerceController;
@@ -103,18 +104,33 @@ Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update
 Route::get('/', function () {
     $plans = \Illuminate\Support\Facades\Schema::hasTable('subscription_plans')
         ? \App\Models\SubscriptionPlan::where('is_active', true)
+            ->where('is_public', true)
             ->orderByDesc('is_featured')
             ->orderBy('price')
             ->get()
-            ->map(fn ($p) => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'billing_cycle_label' => $p->billing_cycle->label(),
-                'price' => (float) $p->price,
-                'max_students' => $p->max_students,
-                'features' => $p->features ?? [],
-                'is_featured' => $p->is_featured,
-            ])
+            ->map(function (\App\Models\SubscriptionPlan $p) {
+                $snap = \App\Services\PlanPricingCalculator::buildPlanSnapshot($p);
+
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'billing_cycle_label' => $snap['billing_cycle_label'],
+                    'price_before_discount' => (float) $snap['price_before_discount'],
+                    'discount_percent' => (float) $snap['discount_percent'],
+                    'net_amount' => (float) $snap['net_amount'],
+                    'vat_enabled' => (bool) $snap['vat_enabled'],
+                    'vat_rate' => (float) $snap['vat_rate'],
+                    'vat_amount' => (float) $snap['vat_amount'],
+                    'gross_amount' => (float) $snap['gross_amount'],
+                    'price' => (float) $snap['gross_amount'],
+                    'max_students' => $snap['max_students'],
+                    'ai_monthly_limit' => $snap['ai_monthly_limit'],
+                    'toolkits_count' => count($snap['allowed_toolkit_keys'] ?? []),
+                    'features' => $snap['custom_features'] ?: ($p->features ?? []),
+                    'is_featured' => (bool) $p->is_featured,
+                ];
+            })
+            ->values()
         : [];
 
     return Inertia::render('Welcome', [
@@ -124,6 +140,15 @@ Route::get('/', function () {
         'phpVersion' => PHP_VERSION,
         'plans' => $plans,
     ]);
+});
+
+// Self-Service School Subscription Wizard + Stripe Checkout (يتطلب تسجيل الدخول / إنشاء حساب أولاً)
+Route::middleware('auth')->prefix('subscribe')->name('subscribe.')->group(function () {
+    Route::get('/', [SelfSubscriptionController::class, 'show'])->name('show');
+    Route::post('/preview-contract', [SelfSubscriptionController::class, 'previewContract'])->name('preview-contract');
+    Route::post('/checkout', [SelfSubscriptionController::class, 'startCheckout'])->name('checkout');
+    Route::get('/stripe/success', [SelfSubscriptionController::class, 'stripeSuccess'])->name('stripe.success');
+    Route::get('/stripe/cancel', [SelfSubscriptionController::class, 'stripeCancel'])->name('stripe.cancel');
 });
 
 // Public Read-Only Ihsan Transparency Board (لوحة الشفافية العامة لمنصة إحسان - للاطلاع فقط)
@@ -305,6 +330,12 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::get('/', [MemberFilesController::class, 'index'])->name('index');
         Route::get('/list', [MemberFilesController::class, 'list'])->name('list');
         Route::get('/{category}/{id}', [MemberFilesController::class, 'show'])->name('show');
+    });
+
+    // Principal Daily Schedule Monitor & Direct Absence Inquiries
+    Route::prefix('absence-inquiries')->name('absence-inquiries.')->group(function () {
+        Route::get('/daily-monitor', [PrincipalTeacherAbsenceInquiryController::class, 'dailyMonitor'])->name('daily-monitor');
+        Route::post('/', [PrincipalTeacherAbsenceInquiryController::class, 'store'])->name('store');
     });
 
     // Principal Settings (إعدادات الختم المدرسي والتوقيع اليدوي)
@@ -826,6 +857,7 @@ Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal
     // VP Teacher Absence & Lateness Inquiries (استفسارات غياب وتأخر المعلمين عبر واتساب)
     Route::prefix('absence-inquiries')->name('absence-inquiries.')->group(function () {
         Route::get('/', [VicePrincipalTeacherAbsenceInquiryController::class, 'index'])->name('index');
+        Route::get('/daily-monitor', [VicePrincipalTeacherAbsenceInquiryController::class, 'dailyMonitor'])->name('daily-monitor');
         Route::post('/', [VicePrincipalTeacherAbsenceInquiryController::class, 'store'])->name('store');
         Route::post('/{inquiry}/forward', [VicePrincipalTeacherAbsenceInquiryController::class, 'forward'])->name('forward');
         Route::delete('/{inquiry}', [VicePrincipalTeacherAbsenceInquiryController::class, 'destroy'])->name('destroy');

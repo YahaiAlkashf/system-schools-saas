@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useCallback, useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -188,7 +189,7 @@ export default function CouncilsCommittees() {
   };
 
   const handleDeleteRecord = async (recordSummary) => {
-    if (!window.confirm(`هل أنت متأكد من حذف «${recordSummary.title}»؟`)) {
+    if (!(await confirmDialog(`هل أنت متأكد من حذف «${recordSummary.title}»؟`))) {
       return;
     }
 

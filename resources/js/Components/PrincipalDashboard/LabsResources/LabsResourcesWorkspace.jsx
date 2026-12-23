@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -187,7 +188,7 @@ export default function LabsResourcesWorkspace({
   };
 
   const handleDelete = async (booking) => {
-    if (!window.confirm('هل أنت متأكد من إلغاء هذا الحجز؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من إلغاء هذا الحجز؟'))) return;
     try {
       await axios.delete(`${apiBase}/bookings/${booking.id}`);
       showToast('تم إلغاء الحجز بنجاح.');

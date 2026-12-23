@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useCallback, useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -200,7 +201,7 @@ export default function TaskAssignmentsIndex() {
   };
 
   const handleDeleteRecord = async (record) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذا التكليف من السجل؟')) {
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذا التكليف من السجل؟'))) {
       return;
     }
 

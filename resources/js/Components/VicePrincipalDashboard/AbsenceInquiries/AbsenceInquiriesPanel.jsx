@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -82,7 +83,7 @@ export default function AbsenceInquiriesPanel() {
   };
 
   const handleDelete = async (inq) => {
-    if (!window.confirm(`هل تريد حذف استفسار الغياب رقم ${inq.inquiry_number}؟`)) return;
+    if (!(await confirmDialog(`هل تريد حذف استفسار الغياب رقم ${inq.inquiry_number}؟`))) return;
     setBusyId(inq.id);
     try {
       const { data } = await axios.delete(`/vice-principal/absence-inquiries/${inq.id}`);
@@ -188,6 +189,11 @@ export default function AbsenceInquiriesPanel() {
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{inq.teacher_name}</div>
                       <div className="text-[11px] font-mono text-[#5A6577]">{inq.inquiry_number}</div>
+                      {inq.sent_by_principal && (
+                        <span className="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-extrabold">
+                          أرسله المدير ({inq.creator_name})
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-[#1B5E4B] dark:text-[#7AC7AE]">{inq.inquiry_type_label}</div>

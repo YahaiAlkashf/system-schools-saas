@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useRef } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -63,7 +64,7 @@ export default function PrincipalSettingsWorkspace({ school, userSignature }) {
   };
 
   const handleDeleteStamp = async () => {
-    if (!window.confirm('هل أنت متأكد من حذف الختم المدرسي الرسمي؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف الختم المدرسي الرسمي؟'))) return;
     setDeletingStamp(true);
     try {
       const res = await axios.delete('/principal/settings/stamp', {
@@ -102,7 +103,7 @@ export default function PrincipalSettingsWorkspace({ school, userSignature }) {
   };
 
   const handleDeleteSignature = async () => {
-    if (!window.confirm('هل أنت متأكد من حذف توقيعك اليدوي المحفوظ؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف توقيعك اليدوي المحفوظ؟'))) return;
     setDeletingSignature(true);
     try {
       const res = await axios.delete('/principal/settings/signature', {

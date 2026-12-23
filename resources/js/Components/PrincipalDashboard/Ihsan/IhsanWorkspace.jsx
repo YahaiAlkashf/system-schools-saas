@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useMemo } from 'react';
 import { usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -110,7 +111,7 @@ export default function IhsanWorkspace({
   };
 
   const handleDeleteDonation = async (d) => {
-    if (!window.confirm(`هل أنت متأكد من حذف الإيصال (${d.receipt_number})؟`)) return;
+    if (!(await confirmDialog(`هل أنت متأكد من حذف الإيصال (${d.receipt_number})؟`))) return;
     setDeletingDonationId(d.id);
     try {
       const res = await axios.delete(`/principal/ihsan/donations/${d.id}`);

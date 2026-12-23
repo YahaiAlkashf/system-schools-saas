@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState } from 'react';
 import axios from 'axios';
 import { CheckBadgeIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
@@ -30,7 +31,7 @@ export default function VicePrincipalSettingsWorkspace({ initialSignature, hasSc
   };
 
   const handleDeleteSignature = async () => {
-    if (!window.confirm('هل تريد مسح التوقيع اليدوي المحفوظ؟')) return;
+    if (!(await confirmDialog('هل تريد مسح التوقيع اليدوي المحفوظ؟'))) return;
     setSaving(true);
     try {
       const res = await axios.delete('/vice-principal/settings/signature');

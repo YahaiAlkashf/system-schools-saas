@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 
 export default function OwnerExpensesSection({ expenses = [], onChanged }) {
     const [savingExp, setSavingExp] = useState(false);
@@ -26,6 +27,12 @@ export default function OwnerExpensesSection({ expenses = [], onChanged }) {
     };
 
     const handleDeleteExpense = async (id) => {
+        if (!(await confirmDialog({
+            title: 'حذف المصروف',
+            message: 'هل أنت متأكد من حذف هذا المصروف من السجل المالي؟',
+            confirmText: 'نعم، احذف',
+            variant: 'danger',
+        }))) return;
         const res = await axios.delete(`/super-admin/owner-finance/expenses/${id}`);
         onChanged?.(res.data.message);
     };

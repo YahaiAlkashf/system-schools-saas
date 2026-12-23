@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useMemo, useState } from 'react';
 import axios from 'axios';
 import {
@@ -39,7 +40,7 @@ export default function VpCalendarWorkspace({ initialSummary, initialEvents }) {
   };
 
   const handleDeleteEvent = async (id) => {
-    if (!window.confirm('هل تريد حذف هذه الفعالية المدرسية؟')) return;
+    if (!(await confirmDialog('هل تريد حذف هذه الفعالية المدرسية؟'))) return;
     try {
       const res = await axios.delete(`/vice-principal/calendar/events/${id}`);
       setEvents((prev) => prev.filter((e) => e.id !== id));

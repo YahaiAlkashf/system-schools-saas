@@ -11,8 +11,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\VicePrincipal\ForwardTeacherAbsenceInquiryRequest;
 use App\Http\Requests\VicePrincipal\StoreTeacherAbsenceInquiryRequest;
 use App\Models\TeacherAbsenceInquiry;
+use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Services\GowaWhatsAppService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -38,7 +40,7 @@ class TeacherAbsenceInquiryController extends Controller
 
         $query = (clone $baseQuery)->with([
             'teacher:id,name,email,phone',
-            'creator:id,name',
+            'creator:id,name,role',
             'principal:id,name',
         ]);
 
@@ -63,6 +65,116 @@ class TeacherAbsenceInquiryController extends Controller
         return response()->json([
             'inquiries' => $inquiries,
             'counts' => $counts,
+        ]);
+    }
+
+    public function dailyMonitor(Request $request): JsonResponse
+    {
+        $schoolId = (int) $request->user()->school_id;
+        $dateStr = (string) $request->input('date', now()->toDateString());
+        try {
+            $carbonDate = Carbon::parse($dateStr);
+        } catch (\Throwable) {
+            $carbonDate = now();
+        }
+        $normalizedDate = $carbonDate->toDateString();
+
+        // Carbon dayOfWeek: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+        // TimetableEntry day_of_week: 1=Sun, 2=Mon, 3=Tue, 4=Wed, 5=Thu
+        $dayMap = [
+            0 => ['num' => 1, 'label' => 'الأحد'],
+            1 => ['num' => 2, 'label' => 'الإثنين'],
+            2 => ['num' => 3, 'label' => 'الثلاثاء'],
+            3 => ['num' => 4, 'label' => 'الأربعاء'],
+            4 => ['num' => 5, 'label' => 'الخميس'],
+            5 => ['num' => null, 'label' => 'الجمعة'],
+            6 => ['num' => null, 'label' => 'السبت'],
+        ];
+        $dayInfo = $dayMap[$carbonDate->dayOfWeek];
+        $dayOfWeek = $dayInfo['num'];
+        $isWeekend = $dayOfWeek === null;
+
+        $teachers = User::query()
+            ->where('school_id', $schoolId)
+            ->where('role', UserRole::TEACHER->value)
+            ->with('teacher:id,user_id,subject,specialty')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'phone']);
+
+        $entriesByTeacher = collect();
+        $totalPeriodsToday = 0;
+
+        if (! $isWeekend) {
+            $entries = TimetableEntry::query()
+                ->where('school_id', $schoolId)
+                ->where('day_of_week', $dayOfWeek)
+                ->with('classroom:id,name')
+                ->orderBy('period_number')
+                ->get();
+
+            $totalPeriodsToday = $entries->count();
+            $entriesByTeacher = $entries->groupBy('teacher_user_id');
+        }
+
+        $todayInquiries = TeacherAbsenceInquiry::query()
+            ->where('school_id', $schoolId)
+            ->whereDate('incident_date', $normalizedDate)
+            ->with(['teacher:id,name,email,phone', 'creator:id,name,role', 'principal:id,name'])
+            ->latest('created_at')
+            ->get();
+
+        $inquiriesByTeacher = $todayInquiries->groupBy('teacher_id');
+
+        $rows = $teachers->map(function (User $teacher) use ($entriesByTeacher, $inquiriesByTeacher) {
+            $periods = ($entriesByTeacher->get($teacher->id) ?? collect())->map(fn (TimetableEntry $e) => [
+                'id' => $e->id,
+                'period_number' => $e->period_number,
+                'subject' => $e->subject ?? '',
+                'classroom_name' => $e->classroom?->name ?? '',
+                'room' => $e->room ?? '',
+            ])->values();
+
+            $inquiries = ($inquiriesByTeacher->get($teacher->id) ?? collect())
+                ->map(fn (TeacherAbsenceInquiry $inq) => $this->serializeInquiry($inq))
+                ->values();
+
+            return [
+                'id' => $teacher->id,
+                'name' => $teacher->name,
+                'phone' => $teacher->phone ?? '',
+                'email' => $teacher->email ?? '',
+                'subject' => $teacher->teacher?->subject ?: ($teacher->teacher?->specialty ?: ''),
+                'periods' => $periods,
+                'periods_count' => $periods->count(),
+                'inquiries' => $inquiries,
+                'latest_inquiry' => $inquiries->first(),
+            ];
+        })
+            ->sortByDesc(fn ($r) => ($r['latest_inquiry'] ? 1000 : 0) + $r['periods_count'])
+            ->values();
+
+        return response()->json([
+            'date' => $normalizedDate,
+            'day_label' => $dayInfo['label'],
+            'is_weekend' => $isWeekend,
+            'stats' => [
+                'total_teachers' => $teachers->count(),
+                'teachers_with_periods' => $rows->where('periods_count', '>', 0)->count(),
+                'total_periods_today' => $totalPeriodsToday,
+                'inquiries_sent' => $todayInquiries->count(),
+                'links_opened' => $todayInquiries->whereNotNull('opened_at')->count(),
+                'excuses_received' => $todayInquiries->whereIn('status', [
+                    TeacherInquiryStatus::SUBMITTED_BY_TEACHER,
+                    TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL,
+                    TeacherInquiryStatus::APPROVED_BY_PRINCIPAL,
+                    TeacherInquiryStatus::RETURNED_TO_VP,
+                ])->count(),
+                'pending_vp_review' => $todayInquiries->whereIn('status', [
+                    TeacherInquiryStatus::SUBMITTED_BY_TEACHER,
+                    TeacherInquiryStatus::RETURNED_TO_VP,
+                ])->count(),
+            ],
+            'rows' => $rows,
         ]);
     }
 
@@ -106,8 +218,9 @@ class TeacherAbsenceInquiryController extends Controller
 
         $publicUrl = url("/absence-inquiry/{$token}");
         $periodPart = $inquiry->period_number ? "\nالحصة: {$inquiry->period_number}" : '';
+        $senderTitle = $user->isPrincipal() ? 'مدير المدرسة' : 'وكيل المدرسة';
         $messageBody = "السلام عليكم أ. {$teacher->name}\n"
-            ."إدارة {$school?->name}\n"
+            ."إدارة {$school?->name} ({$senderTitle}: {$user->name})\n"
             ."نأمل توضيح سبب ({$type->label()}) بتاريخ {$inquiry->incident_date->format('Y-m-d')}{$periodPart}.\n"
             ."يرجى كتابة العذر والتوقيع عبر الرابط التالي:\n{$publicUrl}";
 
@@ -127,7 +240,7 @@ class TeacherAbsenceInquiryController extends Controller
             ]);
         }
 
-        $inquiry->load(['teacher:id,name,email,phone', 'creator:id,name', 'principal:id,name']);
+        $inquiry->load(['teacher:id,name,email,phone', 'creator:id,name,role', 'principal:id,name']);
 
         return response()->json([
             'message' => 'تم إنشاء استفسار الغياب وإعداد رابط الرد للمعلم بنجاح.',
@@ -160,7 +273,7 @@ class TeacherAbsenceInquiryController extends Controller
             'status' => TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL,
         ]);
 
-        $inquiry->load(['teacher:id,name,email,phone', 'creator:id,name', 'principal:id,name']);
+        $inquiry->load(['teacher:id,name,email,phone', 'creator:id,name,role', 'principal:id,name']);
 
         return response()->json([
             'message' => 'تم اعتماد توصية الوكيل وتحويل الاستفسار لمدير المدرسة بنجاح.',
@@ -206,6 +319,9 @@ class TeacherAbsenceInquiryController extends Controller
             ."نأمل توضيح سبب ({$inq->inquiry_type->label()}) بتاريخ {$inq->incident_date?->format('Y-m-d')}{$periodPart}.\n"
             ."رابط كتابة العذر:\n{$publicUrl}";
 
+        $isSentByPrincipal = (bool) $inq->creator?->isPrincipal();
+        $creatorRoleLabel = $isSentByPrincipal ? 'مدير المدرسة' : 'وكيل المدرسة';
+
         return [
             'id' => $inq->id,
             'inquiry_number' => $inq->inquiry_number,
@@ -215,7 +331,10 @@ class TeacherAbsenceInquiryController extends Controller
             'teacher_id' => $inq->teacher_id,
             'teacher_name' => $inq->teacher?->name ?? 'معلم',
             'teacher_phone' => $inq->teacher_phone ?? $inq->teacher?->phone ?? '',
-            'creator_name' => $inq->creator?->name ?? 'وكيل المدرسة',
+            'creator_name' => $inq->creator?->name ?? $creatorRoleLabel,
+            'creator_role' => $isSentByPrincipal ? 'principal' : 'vice_principal',
+            'creator_role_label' => $creatorRoleLabel,
+            'sent_by_principal' => $isSentByPrincipal,
             'principal_name' => $inq->principal?->name ?? '',
             'inquiry_type' => $inq->inquiry_type->value,
             'inquiry_type_label' => $inq->inquiry_type->label(),
@@ -227,6 +346,8 @@ class TeacherAbsenceInquiryController extends Controller
             'status_label' => $inq->status->label(),
             'whatsapp_delivery_status' => $inq->whatsapp_delivery_status,
             'whatsapp_sent_at' => $inq->whatsapp_sent_at?->format('Y-m-d H:i'),
+            'opened_at' => $inq->opened_at?->format('Y-m-d H:i'),
+            'opened_count' => (int) ($inq->opened_count ?? 0),
             'teacher_excuse' => $inq->teacher_excuse ?? '',
             'attachment_url' => $inq->attachment_path ? Storage::disk('public')->url($inq->attachment_path) : null,
             'teacher_signature' => $inq->teacher_signature,

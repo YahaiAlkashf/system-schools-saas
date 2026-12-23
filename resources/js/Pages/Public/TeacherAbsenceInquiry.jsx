@@ -128,7 +128,10 @@ export default function TeacherAbsenceInquiry({ inquiry }) {
             </div>
             <div>
               <span className="text-[#5A6577] block">مُرسل الاستفسار</span>
-              <span className="font-bold text-[#1A202C]">{inquiry.creator_name}</span>
+              <span className="font-bold text-[#1A202C]">
+                {inquiry.creator_role_label ? `${inquiry.creator_role_label}: ` : ''}
+                {inquiry.creator_name}
+              </span>
             </div>
             {inquiry.period_number && (
               <div>

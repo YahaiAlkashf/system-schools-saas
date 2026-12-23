@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useMemo, useState } from 'react';
 import axios from 'axios';
 import {
@@ -66,7 +67,7 @@ export default function TrialsWorkspace({ initialData }) {
 
   const handleConvertToPaid = async (school) => {
     const price = data.default_annual_price ?? 1500;
-    if (!window.confirm(`هل تريد ترقية (${school.name}) إلى اشتراك سنوي رسمي بسعر ${price} ر.س لمدة سنة؟`)) {
+    if (!(await confirmDialog(`هل تريد ترقية (${school.name}) إلى اشتراك سنوي رسمي بسعر ${price} ر.س لمدة سنة؟`)) {
       return;
     }
     setBusyId(school.id);
@@ -84,7 +85,7 @@ export default function TrialsWorkspace({ initialData }) {
   };
 
   const handleDelete = async (school) => {
-    if (!window.confirm(`هل أنت متأكد من حذف الحساب التجريبي (${school.name}) وجميع بياناته نهائياً؟`)) {
+    if (!(await confirmDialog(`هل أنت متأكد من حذف الحساب التجريبي (${school.name}) وجميع بياناته نهائياً؟`)) {
       return;
     }
     setBusyId(school.id);

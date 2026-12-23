@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Principal;
 use App\Enums\TeacherInquiryDecision;
 use App\Enums\TeacherInquiryStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\VicePrincipal\TeacherAbsenceInquiryController as VpInquiryController;
 use App\Http\Requests\Principal\ReviewTeacherAbsenceInquiryRequest;
+use App\Http\Requests\VicePrincipal\StoreTeacherAbsenceInquiryRequest;
 use App\Models\TeacherAbsenceInquiry;
+use App\Services\GowaWhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +37,7 @@ class TeacherAbsenceInquiryController extends Controller
 
         $query = (clone $baseQuery)->with([
             'teacher:id,name,phone',
-            'creator:id,name,signature_data',
+            'creator:id,name,role,signature_data',
             'principal:id,name,signature_data',
         ]);
 
@@ -51,7 +54,9 @@ class TeacherAbsenceInquiryController extends Controller
                 'inquiry_number' => $inq->inquiry_number,
                 'teacher_name' => $inq->teacher?->name ?? 'معلم',
                 'teacher_phone' => $inq->teacher_phone ?? $inq->teacher?->phone ?? '',
-                'creator_name' => $inq->creator?->name ?? 'وكيل المدرسة',
+                'creator_name' => $inq->creator?->name ?? ($inq->creator?->isPrincipal() ? 'مدير المدرسة' : 'وكيل المدرسة'),
+                'creator_role_label' => $inq->creator?->isPrincipal() ? 'مدير المدرسة' : 'وكيل المدرسة',
+                'sent_by_principal' => (bool) $inq->creator?->isPrincipal(),
                 'principal_name' => $inq->principal?->name ?? '',
                 'inquiry_type' => $inq->inquiry_type->value,
                 'inquiry_type_label' => $inq->inquiry_type->label(),
@@ -81,6 +86,19 @@ class TeacherAbsenceInquiryController extends Controller
             'inquiries' => $inquiries,
             'counts' => $counts,
         ]);
+    }
+
+    public function dailyMonitor(Request $request, VpInquiryController $vpController): JsonResponse
+    {
+        return $vpController->dailyMonitor($request);
+    }
+
+    public function store(
+        StoreTeacherAbsenceInquiryRequest $request,
+        GowaWhatsAppService $whatsApp,
+        VpInquiryController $vpController
+    ): JsonResponse {
+        return $vpController->store($request, $whatsApp);
     }
 
     public function review(ReviewTeacherAbsenceInquiryRequest $request, TeacherAbsenceInquiry $inquiry): JsonResponse

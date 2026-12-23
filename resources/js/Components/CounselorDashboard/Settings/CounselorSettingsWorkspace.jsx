@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState } from 'react';
 import axios from 'axios';
 import { CheckCircleIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
@@ -28,7 +29,7 @@ export default function CounselorSettingsWorkspace({ signatureData: initialSig, 
   };
 
   const handleDeleteSignature = async () => {
-    if (!window.confirm('هل أنت متأكد من مسح توقيعك اليدوي المحفوظ؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من مسح توقيعك اليدوي المحفوظ؟'))) return;
     setDeleting(true);
     try {
       const res = await axios.delete('/counselor/settings/signature');

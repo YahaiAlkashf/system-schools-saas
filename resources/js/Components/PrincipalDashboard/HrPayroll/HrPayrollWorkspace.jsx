@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -153,7 +154,7 @@ export default function HrPayrollWorkspace({
   };
 
   const handleDeletePayroll = async (id) => {
-    if (!window.confirm('حذف هذا السجل من مسير الرواتب؟')) return;
+    if (!(await confirmDialog('حذف هذا السجل من مسير الرواتب؟'))) return;
     try {
       await axios.delete(`/principal/hr-payroll/payrolls/${id}`);
       showToast('تم حذف السجل.');
@@ -194,7 +195,7 @@ export default function HrPayrollWorkspace({
   };
 
   const handleDeleteLeave = async (id) => {
-    if (!window.confirm('حذف سجل الإجازة؟')) return;
+    if (!(await confirmDialog('حذف سجل الإجازة؟'))) return;
     try {
       await axios.delete(`/principal/hr-payroll/leaves/${id}`);
       fetchData();

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -155,7 +156,7 @@ export default function SchoolRadioWorkspace({
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذه الإذاعة المدرسية؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذه الإذاعة المدرسية؟'))) return;
     try {
       await axios.delete(`/principal/radio/${id}`);
       showToast('تم حذف الإذاعة بنجاح.');

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -115,7 +116,7 @@ export default function AdminTicketsWorkspace() {
   };
 
   const handleDelete = async (ticket) => {
-    if (!window.confirm(`حذف البلاغ (${ticket.ticket_number})؟`)) return;
+    if (!(await confirmDialog(`حذف البلاغ (${ticket.ticket_number})؟`))) return;
     try {
       await axios.delete(`/admin-staff/tickets/${ticket.id}`);
       showToast('تم حذف البلاغ بنجاح.');

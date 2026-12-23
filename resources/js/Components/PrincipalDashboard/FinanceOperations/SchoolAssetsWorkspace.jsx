@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import QRCode from 'qrcode';
@@ -163,7 +164,7 @@ export default function SchoolAssetsWorkspace({
   };
 
   const handleDeleteAsset = async (assetId) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذا الأصل من سجل الجرد؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذا الأصل من سجل الجرد؟'))) return;
     try {
       const { data } = await axios.delete(`/principal/finance/assets/${assetId}`);
       showToast(data.message || 'تم حذف الأصل بنجاح.');

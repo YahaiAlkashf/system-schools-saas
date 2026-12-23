@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -107,7 +108,7 @@ export default function AdminOperationalPlanWorkspace({ domains = [] }) {
   };
 
   const handleDelete = async (task) => {
-    if (!window.confirm(`حذف البند «${task.title}»؟`)) return;
+    if (!(await confirmDialog(`حذف البند «${task.title}»؟`))) return;
     try {
       await axios.delete(`/admin-staff/operational-plan/${task.id}`);
       showToast('تم حذف البند بنجاح.');

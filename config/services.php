@@ -46,4 +46,10 @@ return [
         'model' => (string) env('GEMINI_MODEL', 'gemini-2.5-flash'),
     ],
 
+    'stripe' => [
+        'key' => (string) env('STRIPE_KEY', ''),
+        'secret' => (string) env('STRIPE_SECRET', ''),
+        'currency' => strtolower((string) env('STRIPE_CURRENCY', 'sar')),
+    ],
+
 ];

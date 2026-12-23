@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState, useMemo } from 'react';
 import axios from 'axios';
 import {
@@ -130,7 +131,7 @@ export default function AcademicCalendarWorkspace({
   };
 
   const handleDeleteEvent = async (ev) => {
-    if (!window.confirm(`هل أنت متأكد من حذف فعالية «${ev.title}»؟`)) return;
+    if (!(await confirmDialog(`هل أنت متأكد من حذف فعالية «${ev.title}»؟`))) return;
     setDeletingId(ev.id);
     try {
       const res = await axios.delete(`/principal/calendar/events/${ev.id}`);

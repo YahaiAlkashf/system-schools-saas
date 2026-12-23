@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -180,7 +181,7 @@ export default function FinanceOperationsWorkspace({
   };
 
   const handleDeleteTransaction = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف هذا السند المالي؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذا السند المالي؟'))) return;
     try {
       const { data } = await axios.delete(`/principal/finance/operations/transactions/${id}`);
       showToast(data.message || 'تم حذف السند بنجاح.');
@@ -216,7 +217,7 @@ export default function FinanceOperationsWorkspace({
   };
 
   const handleDeleteVendor = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف ملف هذا المورّد؟')) return;
+    if (!(await confirmDialog('هل أنت متأكد من حذف ملف هذا المورّد؟'))) return;
     try {
       const { data } = await axios.delete(`/principal/finance/operations/vendors/${id}`);
       showToast(data.message || 'تم حذف المورّد بنجاح.');

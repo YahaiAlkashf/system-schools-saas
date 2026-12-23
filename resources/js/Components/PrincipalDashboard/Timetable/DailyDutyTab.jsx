@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useState } from 'react';
 import axios from 'axios';
 import {
@@ -66,7 +67,7 @@ export default function DailyDutyTab({
   const handleAutoDistribute = async () => {
     if (
       dailyDuties.length > 0 &&
-      !window.confirm('سيتم إعادة توزيع جدول المناوبة الأسبوعي بالكامل بعدالة على المعلمين. هل تريد المتابعة؟')
+      !await confirmDialog('سيتم إعادة توزيع جدول المناوبة الأسبوعي بالكامل بعدالة على المعلمين. هل تريد المتابعة؟')
     ) {
       return;
     }

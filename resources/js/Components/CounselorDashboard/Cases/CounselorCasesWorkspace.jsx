@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
@@ -225,7 +226,7 @@ export default function CounselorCasesWorkspace({ students = [] }) {
   };
 
   const handleDeleteSession = async (sessionId) => {
-    if (!activeCase || !window.confirm('حذف محضر هذه الجلسة؟')) return;
+    if (!activeCase || !await confirmDialog('حذف محضر هذه الجلسة؟')) return;
     try {
       await axios.delete(`/counselor/cases/${activeCase.id}/sessions/${sessionId}`);
       setActiveCase((prev) => ({
@@ -240,7 +241,7 @@ export default function CounselorCasesWorkspace({ students = [] }) {
   };
 
   const handleDeleteCase = async (item) => {
-    if (!window.confirm(`حذف ملف الحالة (${item.case_number}) للطالب «${item.student_name}»؟`)) return;
+    if (!(await confirmDialog(`حذف ملف الحالة (${item.case_number}) للطالب «${item.student_name}»؟`))) return;
     try {
       await axios.delete(`/counselor/cases/${item.id}`);
       showToast('تم حذف ملف الحالة بنجاح.');
