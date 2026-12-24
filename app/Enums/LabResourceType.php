@@ -10,6 +10,7 @@ enum LabResourceType: string
     case PHYSICS_BIOLOGY_LAB = 'physics_biology_lab';
     case ENGLISH_LAB = 'english_lab';
     case EQUIPMENT_LOAN = 'equipment_loan';
+    case OTHER = 'other';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum LabResourceType: string
             self::PHYSICS_BIOLOGY_LAB => 'مختبر الفيزياء والأحياء',
             self::ENGLISH_LAB => 'معمل اللغة الإنجليزية',
             self::EQUIPMENT_LOAN => 'استعارة أجهزة للفصل الدراسي',
+            self::OTHER => 'قاعة / مرفق آخر',
         };
     }
 

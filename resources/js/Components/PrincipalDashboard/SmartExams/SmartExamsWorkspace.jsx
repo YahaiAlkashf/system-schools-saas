@@ -1,5 +1,5 @@
 import { confirmDialog } from '../../../Context/ConfirmContext';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import QRCode from 'qrcode';
 import {
@@ -15,6 +15,7 @@ import {
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import SubjectBagsBar from './SubjectBagsBar';
 
 const OPTIONS_KEYS = ['A', 'B', 'C', 'D'];
 
@@ -28,6 +29,9 @@ export default function SmartExamsWorkspace({
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [summary, setSummary] = useState({ total_questions: 0, total_exams: 0, total_submissions: 0 });
+  const [subjects, setSubjects] = useState([]);
+  const [selectedSubject, setSelectedSubject] = useState('');
+  const [examQuestionSubjectFilter, setExamQuestionSubjectFilter] = useState('');
   const [questions, setQuestions] = useState([]);
   const [exams, setExams] = useState([]);
   const [feedback, setFeedback] = useState(null);
@@ -42,8 +46,8 @@ export default function SmartExamsWorkspace({
   const [showQModal, setShowQModal] = useState(false);
   const [savingQ, setSavingQ] = useState(false);
   const [qForm, setQForm] = useState({
-    subject_name: 'الرياضيات',
-    grade_name: 'الأول الثانوي',
+    subject_name: '',
+    grade_name: '',
     unit_name: '',
     bloom_level: bloomLevels[1]?.value || 'understanding',
     difficulty: 'medium',
@@ -58,8 +62,8 @@ export default function SmartExamsWorkspace({
   const [savingExam, setSavingExam] = useState(false);
   const [examForm, setExamForm] = useState({
     title: '',
-    subject_name: 'الرياضيات',
-    grade_name: 'الأول الثانوي',
+    subject_name: '',
+    grade_name: '',
     exam_date: new Date().toISOString().slice(0, 10),
     duration_min: 45,
     question_ids: [],
@@ -82,6 +86,7 @@ export default function SmartExamsWorkspace({
     try {
       const { data } = await axios.get('/principal/smart-exams/data');
       setSummary(data.summary || {});
+      setSubjects(data.subjects || []);
       setQuestions(data.questions || []);
       setExams(data.exams || []);
       if (!selectedExamId && data.exams?.length > 0) {
@@ -135,6 +140,44 @@ export default function SmartExamsWorkspace({
     }
   };
 
+  const allSubjectBags = useMemo(() => subjects, [subjects]);
+
+  const filteredQuestions = useMemo(() => {
+    if (!selectedSubject) return questions;
+    return questions.filter((q) => q.subject_name === selectedSubject);
+  }, [questions, selectedSubject]);
+
+  const examModalQuestions = useMemo(() => {
+    if (!examQuestionSubjectFilter) return questions;
+    return questions.filter((q) => q.subject_name === examQuestionSubjectFilter);
+  }, [questions, examQuestionSubjectFilter]);
+
+  const openQuestionModalForSubject = (subjectName = '') => {
+    const targetSubject = subjectName || selectedSubject || allSubjectBags[0]?.name || '';
+    setQForm((prev) => ({
+      ...prev,
+      subject_name: targetSubject,
+    }));
+    setShowQModal(true);
+  };
+
+  const handleAddSubjectBag = async (trimmed) => {
+    try {
+      await axios.post('/principal/curriculum-portal/subjects', { name: trimmed });
+      setSelectedSubject(trimmed);
+      showToast(`تم حفظ حقيبة مادة «${trimmed}» وربطها بمواد المدرسة.`);
+      await fetchData();
+      return true;
+    } catch (err) {
+      if (err.response?.status === 422 && allSubjectBags.some((s) => s.name === trimmed)) {
+        setSelectedSubject(trimmed);
+        return true;
+      }
+      showToast(err.response?.data?.message || 'تعذّر إضافة المادة.', 'error');
+      return false;
+    }
+  };
+
   const handleSaveQuestion = async (e) => {
     e.preventDefault();
     setSavingQ(true);
@@ -145,9 +188,9 @@ export default function SmartExamsWorkspace({
       });
       showToast(data.message || 'تم إضافة السؤال.');
       setShowQModal(false);
-      setQForm({
-        subject_name: 'الرياضيات',
-        grade_name: 'الأول الثانوي',
+      setQForm((prev) => ({
+        subject_name: selectedSubject || prev.subject_name || '',
+        grade_name: prev.grade_name || '',
         unit_name: '',
         bloom_level: bloomLevels[1]?.value || 'understanding',
         difficulty: 'medium',
@@ -155,7 +198,7 @@ export default function SmartExamsWorkspace({
         options: { A: '', B: '', C: '', D: '' },
         correct_option: 'A',
         points: 2,
-      });
+      }));
       fetchData();
     } catch (err) {
       showToast(err.response?.data?.message || 'تحقق من حقول السؤال والخيارات الأربعة.', 'error');
@@ -196,8 +239,8 @@ export default function SmartExamsWorkspace({
       setShowExamModal(false);
       setExamForm({
         title: '',
-        subject_name: 'الرياضيات',
-        grade_name: 'الأول الثانوي',
+        subject_name: selectedSubject || '',
+        grade_name: '',
         exam_date: new Date().toISOString().slice(0, 10),
         duration_min: 45,
         question_ids: [],
@@ -289,16 +332,22 @@ export default function SmartExamsWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowQModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs font-semibold"
+            onClick={() => openQuestionModalForSubject(selectedSubject)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs font-semibold cursor-pointer"
           >
             <PlusIcon className="w-4 h-4 text-[#1B5E4B]" />
-            <span>سؤال جديد</span>
+            <span>{selectedSubject ? `سؤال جديد في ${selectedSubject}` : 'سؤال جديد'}</span>
           </button>
           <button
             type="button"
-            onClick={() => setShowExamModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-semibold"
+            onClick={() => {
+              if (selectedSubject) {
+                setExamForm((prev) => ({ ...prev, subject_name: selectedSubject }));
+                setExamQuestionSubjectFilter(selectedSubject);
+              }
+              setShowExamModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-semibold cursor-pointer"
           >
             <PlusIcon className="w-4 h-4" />
             <span>إنشاء اختبار</span>
@@ -356,48 +405,72 @@ export default function SmartExamsWorkspace({
 
         {/* Tab 1: Question Bank */}
         {activeTab === 'questions' && (
-          <div className="p-5 overflow-x-auto print:hidden">
-            {loading ? (
-              <div className="py-8 text-center text-xs text-[#5A6577]">جاري التحميل...</div>
-            ) : questions.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#5A6577]">
-                بنك الأسئلة فارغ حالياً. اضغط «سؤال جديد» للبدء.
-              </div>
-            ) : (
-              <table className="w-full text-right text-xs border-collapse">
-                <thead>
-                  <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
-                    <th className="py-2.5 px-3 font-bold">المادة / الوحدة</th>
-                    <th className="py-2.5 px-3 font-bold">السؤال</th>
-                    <th className="py-2.5 px-3 font-bold">مستوى بلوم</th>
-                    <th className="py-2.5 px-3 font-bold">الصعوبة</th>
-                    <th className="py-2.5 px-3 font-bold">المفتاح</th>
-                    <th className="py-2.5 px-3 font-bold">الدرجة</th>
-                    <th className="py-2.5 px-3 font-bold text-center">إجراء</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                  {questions.map((q) => (
-                    <tr key={q.id}>
-                      <td className="py-2.5 px-3">
-                        <div className="font-bold">{q.subject_name}</div>
-                        <div className="text-[11px] text-[#5A6577]">{q.grade_name} {q.unit_name ? `• ${q.unit_name}` : ''}</div>
-                      </td>
-                      <td className="py-2.5 px-3 max-w-md">{q.question_text}</td>
-                      <td className="py-2.5 px-3">{q.bloom_label}</td>
-                      <td className="py-2.5 px-3">{q.difficulty_label}</td>
-                      <td className="py-2.5 px-3 font-mono font-extrabold text-[#1B5E4B]">{q.correct_option}</td>
-                      <td className="py-2.5 px-3 font-mono font-bold">{q.points}</td>
-                      <td className="py-2.5 px-3 text-center">
-                        <button type="button" onClick={() => handleDeleteQuestion(q.id)} className="text-rose-600 p-1">
-                          <TrashIcon className="w-4 h-4" />
-                        </button>
-                      </td>
+          <div className="p-5 space-y-4 print:hidden">
+            <SubjectBagsBar
+              subjectBags={allSubjectBags}
+              totalQuestionsCount={questions.length}
+              filteredCount={filteredQuestions.length}
+              selectedSubject={selectedSubject}
+              onSelectSubject={setSelectedSubject}
+              onAddSubjectBag={handleAddSubjectBag}
+              onAddQuestionForSubject={openQuestionModalForSubject}
+            />
+
+            <div className="overflow-x-auto">
+              {loading ? (
+                <div className="py-8 text-center text-xs text-[#5A6577]">جاري التحميل...</div>
+              ) : filteredQuestions.length === 0 ? (
+                <div className="py-10 text-center space-y-2.5">
+                  <div className="text-xs text-[#5A6577]">
+                    {selectedSubject
+                      ? `لا توجد أسئلة في حقيبة مادة «${selectedSubject}» حتى الآن.`
+                      : 'بنك الأسئلة فارغ حالياً. اضغط «سؤال جديد» للبدء.'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openQuestionModalForSubject(selectedSubject)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1B5E4B] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <PlusIcon className="w-4 h-4" />
+                    <span>{selectedSubject ? `إضافة أول سؤال في حقيبة ${selectedSubject}` : 'إضافة سؤال جديد'}</span>
+                  </button>
+                </div>
+              ) : (
+                <table className="w-full text-right text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
+                      <th className="py-2.5 px-3 font-bold">المادة / الوحدة</th>
+                      <th className="py-2.5 px-3 font-bold">السؤال</th>
+                      <th className="py-2.5 px-3 font-bold">مستوى بلوم</th>
+                      <th className="py-2.5 px-3 font-bold">الصعوبة</th>
+                      <th className="py-2.5 px-3 font-bold">المفتاح</th>
+                      <th className="py-2.5 px-3 font-bold">الدرجة</th>
+                      <th className="py-2.5 px-3 font-bold text-center">إجراء</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
+                    {filteredQuestions.map((q) => (
+                      <tr key={q.id}>
+                        <td className="py-2.5 px-3">
+                          <div className="font-bold">{q.subject_name}</div>
+                          <div className="text-[11px] text-[#5A6577]">{q.grade_name} {q.unit_name ? `• ${q.unit_name}` : ''}</div>
+                        </td>
+                        <td className="py-2.5 px-3 max-w-md">{q.question_text}</td>
+                        <td className="py-2.5 px-3">{q.bloom_label}</td>
+                        <td className="py-2.5 px-3">{q.difficulty_label}</td>
+                        <td className="py-2.5 px-3 font-mono font-extrabold text-[#1B5E4B]">{q.correct_option}</td>
+                        <td className="py-2.5 px-3 font-mono font-bold">{q.points}</td>
+                        <td className="py-2.5 px-3 text-center">
+                          <button type="button" onClick={() => handleDeleteQuestion(q.id)} className="text-rose-600 p-1 cursor-pointer">
+                            <TrashIcon className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
         )}
 
@@ -676,7 +749,22 @@ export default function SmartExamsWorkspace({
             </div>
             <form onSubmit={handleSaveQuestion} className="p-5 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input type="text" required placeholder="المادة *" value={qForm.subject_name} onChange={(e) => setQForm({ ...qForm, subject_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]" />
+                <div>
+                  <input
+                    type="text"
+                    required
+                    list="smart-exam-subjects-list"
+                    placeholder="المادة (اختر حقيبة أو اكتب) *"
+                    value={qForm.subject_name}
+                    onChange={(e) => setQForm({ ...qForm, subject_name: e.target.value })}
+                    className="w-full rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]"
+                  />
+                  <datalist id="smart-exam-subjects-list">
+                    {allSubjectBags.map((bag) => (
+                      <option key={bag.name} value={bag.name} />
+                    ))}
+                  </datalist>
+                </div>
                 <input type="text" required placeholder="الصف *" value={qForm.grade_name} onChange={(e) => setQForm({ ...qForm, grade_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]" />
                 <input type="text" placeholder="الوحدة / المهارة" value={qForm.unit_name} onChange={(e) => setQForm({ ...qForm, unit_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]" />
               </div>
@@ -729,26 +817,59 @@ export default function SmartExamsWorkspace({
             <form onSubmit={handleSaveExam} className="p-5 space-y-3 max-h-[80vh] overflow-y-auto">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input type="text" required placeholder="عنوان الاختبار *" value={examForm.title} onChange={(e) => setExamForm({ ...examForm, title: e.target.value })} className="sm:col-span-2 rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]" />
-                <input type="text" required placeholder="المادة *" value={examForm.subject_name} onChange={(e) => setExamForm({ ...examForm, subject_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]" />
+                <input
+                  type="text"
+                  required
+                  list="smart-exam-subjects-list"
+                  placeholder="المادة *"
+                  value={examForm.subject_name}
+                  onChange={(e) => {
+                    setExamForm({ ...examForm, subject_name: e.target.value });
+                    if (allSubjectBags.some((b) => b.name === e.target.value)) {
+                      setExamQuestionSubjectFilter(e.target.value);
+                    }
+                  }}
+                  className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]"
+                />
                 <input type="text" required placeholder="الصف *" value={examForm.grade_name} onChange={(e) => setExamForm({ ...examForm, grade_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#14171A]" />
               </div>
 
-              <div className="text-xs font-bold text-[#1B5E4B]">اختر الأسئلة ({examForm.question_ids.length} مختارة):</div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#1B5E4B]">اختر الأسئلة ({examForm.question_ids.length} مختارة):</div>
+                <select
+                  value={examQuestionSubjectFilter}
+                  onChange={(e) => setExamQuestionSubjectFilter(e.target.value)}
+                  className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold bg-white dark:bg-[#14171A]"
+                >
+                  <option value="">كل المواد ({questions.length})</option>
+                  {allSubjectBags.map((bag) => (
+                    <option key={bag.name} value={bag.name}>
+                      حقيبة {bag.name} ({bag.questions_count})
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="max-h-56 overflow-y-auto divide-y border rounded-lg">
-                {questions.map((q) => (
-                  <label key={q.id} className="flex items-start gap-2.5 p-2.5 text-xs cursor-pointer hover:bg-[#F9FAFB]">
-                    <input
-                      type="checkbox"
-                      checked={examForm.question_ids.includes(q.id)}
-                      onChange={() => toggleExamQuestion(q.id)}
-                      className="mt-0.5 rounded text-[#1B5E4B]"
-                    />
-                    <div className="flex-1">
-                      <div className="font-semibold">{q.question_text}</div>
-                      <div className="text-[11px] text-[#5A6577]">{q.subject_name} • {q.bloom_label} • {q.points} درجة</div>
-                    </div>
-                  </label>
-                ))}
+                {examModalQuestions.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-[#5A6577]">
+                    لا توجد أسئلة في هذه المادة بعد.
+                  </div>
+                ) : (
+                  examModalQuestions.map((q) => (
+                    <label key={q.id} className="flex items-start gap-2.5 p-2.5 text-xs cursor-pointer hover:bg-[#F9FAFB] dark:hover:bg-[#22272C]">
+                      <input
+                        type="checkbox"
+                        checked={examForm.question_ids.includes(q.id)}
+                        onChange={() => toggleExamQuestion(q.id)}
+                        className="mt-0.5 rounded text-[#1B5E4B]"
+                      />
+                      <div className="flex-1">
+                        <div className="font-semibold">{q.question_text}</div>
+                        <div className="text-[11px] text-[#5A6577]">{q.subject_name} • {q.bloom_label} • {q.points} درجة</div>
+                      </div>
+                    </label>
+                  ))
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t">

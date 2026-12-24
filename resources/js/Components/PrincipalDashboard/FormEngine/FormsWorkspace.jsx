@@ -183,6 +183,9 @@ export default function FormsWorkspace({
           useDefaultSignature: Boolean(formState.signatureMeta?.useDefaultSignature),
           issuerSignatureData: formState.signatureMeta?.issuerSignatureData || null,
           includeStamp: Boolean(formState.signatureMeta?.includeStamp),
+          stampExplicitlyDisabled:
+            !formState.signatureMeta?.includeStamp &&
+            Boolean(branding?.has_stamp || branding?.stamp_data_uri || branding?.stamp_url),
         },
       },
     };

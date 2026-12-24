@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { PrinterIcon } from '@heroicons/react/24/outline';
 import { PERIOD_LABELS, WEEK_DAYS } from './timetableConstants';
+import TimetableStampFooter from './TimetableStampFooter';
 
 export default function TeacherTimetableTab({ teachers, entries, schoolName }) {
   const [selectedTeacherId, setSelectedTeacherId] = useState(teachers[0]?.id || '');
@@ -160,6 +161,7 @@ export default function TeacherTimetableTab({ teachers, entries, schoolName }) {
             </tbody>
           </table>
         </div>
+        <TimetableStampFooter />
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ use App\Http\Requests\Principal\ReviewTeacherAbsenceInquiryRequest;
 use App\Http\Requests\VicePrincipal\StoreTeacherAbsenceInquiryRequest;
 use App\Models\TeacherAbsenceInquiry;
 use App\Services\GowaWhatsAppService;
+use App\Services\SchoolNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -130,17 +131,33 @@ class TeacherAbsenceInquiryController extends Controller
                 'status' => TeacherInquiryStatus::APPROVED_BY_PRINCIPAL,
             ]);
 
+            app(SchoolNotificationService::class)->notifyVpOfAbsenceInquiryDecision(
+                $inquiry,
+                $request->user(),
+                true,
+                $validated['principal_notes'] ?? null
+            );
+
             return response()->json([
                 'message' => 'تم اعتماد استفسار الغياب نهائياً وتوثيقه بختم وتوقيع مدير المدرسة.',
             ]);
         }
 
+        $returnNotes = trim((string) ($validated['principal_notes'] ?? '')) ?: 'يرجى استكمال المراجعة وإعادة الرفع.';
+
         $inquiry->update([
             'principal_id' => $request->user()->id,
-            'principal_notes' => trim((string) ($validated['principal_notes'] ?? '')) ?: 'يرجى استكمال المراجعة وإعادة الرفع.',
+            'principal_notes' => $returnNotes,
             'principal_decided_at' => now(),
             'status' => TeacherInquiryStatus::RETURNED_TO_VP,
         ]);
+
+        app(SchoolNotificationService::class)->notifyVpOfAbsenceInquiryDecision(
+            $inquiry,
+            $request->user(),
+            false,
+            $returnNotes
+        );
 
         return response()->json([
             'message' => 'تم إرجاع الاستفسار إلى وكيل المدرسة للمراجعة.',

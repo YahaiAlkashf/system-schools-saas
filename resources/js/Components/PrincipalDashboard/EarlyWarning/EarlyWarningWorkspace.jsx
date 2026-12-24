@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import axios from 'axios';
 import {
   BellAlertIcon,
+  HeartIcon,
   PaperAirplaneIcon,
   PlusIcon,
   ShieldExclamationIcon,
@@ -23,9 +25,10 @@ export default function EarlyWarningWorkspace({
   riskLevels = [],
   statuses = [],
 }) {
-  const [stats, setStats] = useState({ total_alerts: 0, open_alerts: 0, high_critical: 0, resolved: 0 });
+  const [stats, setStats] = useState({ total_alerts: 0, open_alerts: 0, high_critical: 0, health_alerts: 0, resolved: 0 });
   const [warnings, setWarnings] = useState([]);
   const [riskFilter, setRiskFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [scanning, setScanning] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
@@ -48,14 +51,17 @@ export default function EarlyWarningWorkspace({
   const fetchData = useCallback(async () => {
     try {
       const { data } = await axios.get('/principal/early-warning/data', {
-        params: { risk_level: riskFilter || undefined },
+        params: {
+          risk_level: riskFilter || undefined,
+          category: categoryFilter || undefined,
+        },
       });
       setStats(data.stats || {});
       setWarnings(data.warnings || []);
     } catch {
       showToast('تعذّر تحميل بيانات الإنذار المبكر.', 'error');
     }
-  }, [riskFilter]);
+  }, [riskFilter, categoryFilter]);
 
   useEffect(() => {
     fetchData();
@@ -116,19 +122,28 @@ export default function EarlyWarningWorkspace({
             نظام «نَبِّهْ AI» للإنذار المبكر والانضباط التعليمي
           </h1>
           <p className="text-xs text-[#5A6577] dark:text-[#9AA3AF] mt-1">
-            {schoolName} — رصد الطلاب المعرضين للخطر (غياب، تحصيل، سلوك)، متابعة التدخل، وإشعار ولي الأمر عبر واتساب GOWA.
+            {schoolName} — رصد الطلاب المعرضين للخطر (غياب، تحصيل، سلوك، وحالات العيادة الصحية)، متابعة التدخل، وإشعار ولي الأمر عبر واتساب GOWA.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleAutoScan}
-          disabled={scanning}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-bold disabled:opacity-60"
-        >
-          <SparklesIcon className="w-4 h-4" />
-          <span>{scanning ? 'جاري الفحص...' : 'مسح تلقائي لنتائج الاختبارات'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/principal/student-care?tab=health"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300 text-xs font-bold"
+          >
+            <HeartIcon className="w-4 h-4" />
+            <span>العيادة الصحية</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleAutoScan}
+            disabled={scanning}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-bold disabled:opacity-60"
+          >
+            <SparklesIcon className="w-4 h-4" />
+            <span>{scanning ? 'جاري الفحص...' : 'مسح تلقائي (الاختبارات والعيادة)'}</span>
+          </button>
+        </div>
       </div>
 
       {feedback && (
@@ -204,15 +219,21 @@ export default function EarlyWarningWorkspace({
 
       {/* Alerts List */}
       <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-xl p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold flex items-center gap-1.5">
             <BellAlertIcon className="w-4 h-4 text-rose-600" />
             <span>رادار الحالات المرصودة ({warnings.length})</span>
           </h2>
-          <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)} className="rounded-lg border px-3 py-1.5 text-xs bg-white dark:bg-[#14171A]">
-            <option value="">جميع مستويات الخطر</option>
-            {riskLevels.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-lg border px-3 py-1.5 text-xs bg-white dark:bg-[#14171A]">
+              <option value="">جميع التصنيفات</option>
+              {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+            <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)} className="rounded-lg border px-3 py-1.5 text-xs bg-white dark:bg-[#14171A]">
+              <option value="">جميع مستويات الخطر</option>
+              {riskLevels.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -226,8 +247,22 @@ export default function EarlyWarningWorkspace({
                     <span className="font-bold text-sm">{w.student_name}</span>
                     <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${RISK_BADGE[w.risk_level] || ''}`}>{w.risk_label}</span>
                     <span className="text-[11px] text-[#5A6577]">{w.category_label}</span>
+                    {(w.health_record_id || w.category === 'health_concern') && (
+                      <Link
+                        href="/principal/student-care?tab=health"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10px] font-bold hover:underline"
+                      >
+                        <HeartIcon className="w-3 h-3" />
+                        <span>سجل العيادة الصحية</span>
+                      </Link>
+                    )}
                   </div>
                   <div className="text-[#1A202C] dark:text-[#ECEFF4]">{w.indicator_details}</div>
+                  {w.intervention_plan && (
+                    <div className="text-[11px] text-[#4A5568] dark:text-[#9AA3AF]">
+                      <strong>خطة التدخل / الإجراء:</strong> {w.intervention_plan}
+                    </div>
+                  )}
                   {w.parent_notified_at && (
                     <div className="text-[11px] text-emerald-700 font-semibold">تم إشعار ولي الأمر بالواتساب: {w.parent_notified_at}</div>
                   )}

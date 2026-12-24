@@ -12,6 +12,7 @@ use App\Http\Requests\Principal\UpdateEarlyWarningRequest;
 use App\Models\SchoolEarlyWarning;
 use App\Models\SchoolExamSubmission;
 use App\Models\Student;
+use App\Services\EarlyWarningSyncService;
 use App\Services\GowaWhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,10 @@ use Inertia\Response;
 
 class EarlyWarningController extends Controller
 {
-    public function __construct(private readonly GowaWhatsAppService $gowa) {}
+    public function __construct(
+        private readonly GowaWhatsAppService $gowa,
+        private readonly EarlyWarningSyncService $syncService,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -58,6 +62,7 @@ class EarlyWarningController extends Controller
             'total_alerts' => $all->count(),
             'open_alerts' => $all->where('status', WarningAlertStatus::OPEN)->count(),
             'high_critical' => $all->whereIn('risk_level', [WarningRiskLevel::HIGH, WarningRiskLevel::CRITICAL])->count(),
+            'health_alerts' => $all->where('category', WarningCategory::HEALTH_CONCERN)->count(),
             'resolved' => $all->where('status', WarningAlertStatus::RESOLVED)->count(),
         ];
 
@@ -65,12 +70,16 @@ class EarlyWarningController extends Controller
         if ($risk = WarningRiskLevel::tryFrom((string) $request->input('risk_level', ''))) {
             $query->where('risk_level', $risk->value);
         }
+        if ($category = WarningCategory::tryFrom((string) $request->input('category', ''))) {
+            $query->where('category', $category->value);
+        }
         if ($status = WarningAlertStatus::tryFrom((string) $request->input('status', ''))) {
             $query->where('status', $status->value);
         }
 
         $warnings = $query->latest('id')->get()->map(fn (SchoolEarlyWarning $w) => [
             'id' => $w->id,
+            'health_record_id' => $w->health_record_id,
             'student_name' => $w->student_name,
             'classroom_name' => $w->classroom_name ?? '',
             'parent_phone' => $w->parent_phone ?? '',
@@ -92,7 +101,8 @@ class EarlyWarningController extends Controller
     }
 
     /**
-     * Auto-scan failed exam submissions (< 50%) and raise Early Warning alerts automatically.
+     * Auto-scan failed exam submissions (< 50%) and high/critical clinic health records
+     * and raise Early Warning alerts automatically without duplicates.
      */
     public function autoScan(Request $request): JsonResponse
     {
@@ -102,7 +112,7 @@ class EarlyWarningController extends Controller
             ->where('passed', false)
             ->get();
 
-        $created = 0;
+        $examsCreated = 0;
         foreach ($failedSubs as $sub) {
             $details = "تدنّي نتيجة الاختبار ({$sub->exam?->title}) بنسبة {$sub->percentage}% ({$sub->score}/{$sub->max_score}).";
             $exists = SchoolEarlyWarning::where('school_id', $user->school_id)
@@ -124,15 +134,31 @@ class EarlyWarningController extends Controller
                     'intervention_plan' => 'إحالة للخطة العلاجية ومتابعة الفاقد التعليمي مع معلم المادة.',
                     'created_by' => $user->id,
                 ]);
-                $created++;
+                $examsCreated++;
             }
         }
 
+        $healthCreated = $this->syncService->scanHealthRecordsForSchool($user->school_id, $user->id);
+        $created = $examsCreated + $healthCreated;
+
+        if ($created > 0) {
+            $parts = [];
+            if ($examsCreated > 0) {
+                $parts[] = "{$examsCreated} من نتائج الاختبارات";
+            }
+            if ($healthCreated > 0) {
+                $parts[] = "{$healthCreated} من العيادة الصحية";
+            }
+            $message = "تم رصد {$created} تنبيه إنذار مبكر تلقائياً (" . implode(' و ', $parts) . ').';
+        } else {
+            $message = 'لا توجد حالات تعثّر دراسي أو حالات صحية حرجة جديدة غير مرصودة حالياً.';
+        }
+
         return response()->json([
-            'message' => $created > 0
-                ? "تم رصد {$created} تنبيه إنذار مبكر تلقائياً من نتائج الاختبارات."
-                : 'لا توجد حالات تعثّر جديدة غير مرصودة حالياً.',
+            'message' => $message,
             'created' => $created,
+            'exams_created' => $examsCreated,
+            'health_created' => $healthCreated,
         ]);
     }
 

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Principal;
 
 use App\Enums\ProfessionalBagSection;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\StoreProfessionalBagItemRequest;
+use App\Http\Requests\Principal\UpdateProfessionalBagItemRequest;
 use App\Models\SchoolProfessionalBagItem;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,12 +18,31 @@ class ProfessionalBagController extends Controller
 {
     public function index(Request $request): Response
     {
+        $schoolId = $request->user()->school_id;
+
+        $staffOptions = User::where('school_id', $schoolId)
+            ->whereIn('role', [
+                UserRole::TEACHER->value,
+                UserRole::VICE_PRINCIPAL->value,
+                UserRole::COUNSELOR->value,
+                UserRole::ADMIN_STAFF->value,
+            ])
+            ->orderBy('name')
+            ->get(['id', 'name', 'role'])
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'role_label' => $u->role->label(),
+            ])
+            ->values();
+
         return Inertia::render('Principal/ProfessionalBag', [
             'schoolName' => $request->user()->school?->name ?? '',
             'sections' => collect(ProfessionalBagSection::cases())->map(fn (ProfessionalBagSection $s) => [
                 'value' => $s->value,
                 'label' => $s->label(),
             ])->values(),
+            'staffOptions' => $staffOptions,
         ]);
     }
 
@@ -130,6 +152,30 @@ class ProfessionalBagController extends Controller
                 ? "تم تحميل {$created} بنود معيارية للحقيبة المهنية بنجاح."
                 : 'البنود المعيارية محمّلة مسبقاً.',
             'created' => $created,
+        ]);
+    }
+
+    public function update(UpdateProfessionalBagItemRequest $request, SchoolProfessionalBagItem $item): JsonResponse
+    {
+        $v = $request->validated();
+
+        if (isset($v['title'])) {
+            $v['title'] = trim($v['title']);
+        }
+        if (array_key_exists('completion_pct', $v) && ! array_key_exists('status', $v)) {
+            $v['status'] = ((int) $v['completion_pct']) >= 100 ? 'completed' : 'in_progress';
+        }
+
+        $item->update($v);
+        $fresh = $item->fresh();
+
+        return response()->json([
+            'message' => 'تم تحديث البند ونسبة الإنجاز بنجاح.',
+            'item' => [
+                'id' => $fresh->id,
+                'completion_pct' => $fresh->completion_pct,
+                'status' => $fresh->status,
+            ],
         ]);
     }
 

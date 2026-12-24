@@ -5,7 +5,22 @@ function esc(str) {
     .replace(/>/g, '&gt;');
 }
 
-export function downloadCommitteeAsWord(template, form) {
+export function downloadCommitteeAsWord(template, form, branding = null) {
+  const stampSrc = branding?.stamp_data_uri || null;
+  const signatureSrc = branding?.signature_data || null;
+  const footerSigBlock = `
+      <table style="width:100%;margin-top:28px;border:none;text-align:center;">
+        <tr>
+          <td style="width:50%;border:none;vertical-align:top;font-weight:bold;color:#7C6F1D;">
+            الختم الرسمي
+            ${stampSrc ? `<div style="margin-top:6px;"><img src="${stampSrc}" width="84" height="84" /></div>` : ''}
+          </td>
+          <td style="width:50%;border:none;vertical-align:top;font-weight:bold;color:#7C6F1D;">
+            مدير المدرسة<br/>${esc(form.principalName)}
+            ${signatureSrc ? `<div style="margin-top:6px;"><img src="${signatureSrc}" width="120" height="48" /></div>` : ''}
+          </td>
+        </tr>
+      </table>`;
   const memberRowsNoSig = (form.members || [])
     .map(
       (m) => `
@@ -67,9 +82,7 @@ export function downloadCommitteeAsWord(template, form) {
         </thead>
         <tbody>${memberRowsWithSig}</tbody>
       </table>
-      <div style="margin-top:28px;text-align:left;padding-left:40px;font-weight:bold;color:#7C6F1D;">
-        مدير المدرسة<br/>${esc(form.principalName)}
-      </div>`
+      ${footerSigBlock}`
       : '';
 
   const html = `
@@ -112,9 +125,7 @@ export function downloadCommitteeAsWord(template, form) {
         </thead>
         <tbody>${memberRowsNoSig}</tbody>
       </table>
-      <div style="margin-top:34px;text-align:left;padding-left:40px;font-weight:bold;color:#7C6F1D;">
-        مدير المدرسة<br/>${esc(form.principalName)}
-      </div>
+      ${footerSigBlock}
 
       ${page3Html}
     </body>

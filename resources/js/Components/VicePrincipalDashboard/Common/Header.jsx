@@ -3,6 +3,7 @@ import { CalendarDaysIcon, MoonIcon, SunIcon } from '@heroicons/react/24/outline
 import { useTheme } from '../../../Context/ThemeContext';
 import { useTranslation } from '../../../hooks/useTranslation';
 import LanguageSwitcher from '../../Common/LanguageSwitcher';
+import NotificationBell from '../../Common/NotificationBell';
 
 const TRACK_LABELS = {
   academic: 'وكيل الشؤون التعليمية',
@@ -41,6 +42,7 @@ export default function Header() {
 
       <div className="flex items-center gap-3">
         <LanguageSwitcher />
+        <NotificationBell fallbackUrl="/vice-principal/approvals" />
 
         <button
           type="button"

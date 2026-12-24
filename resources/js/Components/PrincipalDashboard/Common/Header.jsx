@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { useTheme } from '../../../Context/ThemeContext';
 import { useTranslation } from '../../../hooks/useTranslation';
 import LanguageSwitcher from '../../Common/LanguageSwitcher';
+import NotificationBell from '../../Common/NotificationBell';
 
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -26,6 +27,7 @@ export default function Header() {
 
       <div className="flex items-center gap-3">
         <LanguageSwitcher />
+        <NotificationBell fallbackUrl="/principal/approvals" />
 
         <button
           type="button"

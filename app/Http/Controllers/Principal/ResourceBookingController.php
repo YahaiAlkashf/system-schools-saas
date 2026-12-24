@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\LabResourceType;
 use App\Enums\ResourceBookingStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\StoreResourceBookingRequest;
+use App\Http\Requests\Principal\StoreSchoolResourceRequest;
 use App\Http\Requests\Principal\UpdateResourceBookingRequest;
+use App\Http\Requests\Principal\UpdateSchoolResourceRequest;
 use App\Models\ResourceBooking;
 use App\Models\SchoolClassroom;
 use App\Models\SchoolResource;
@@ -23,8 +26,6 @@ class ResourceBookingController extends Controller
     {
         $user = $request->user();
         $schoolId = $user->school_id;
-
-        SchoolResource::ensureDefaultsForSchool($schoolId);
 
         $teachers = User::query()
             ->where('school_id', $schoolId)
@@ -51,16 +52,21 @@ class ResourceBookingController extends Controller
             'teachers' => $teachers,
             'classrooms' => $classrooms,
             'schoolName' => $user->school?->name ?? '',
+            'resourceTypes' => collect(LabResourceType::cases())->map(fn (LabResourceType $t) => [
+                'value' => $t->value,
+                'label' => $t->label(),
+                'default_capacity' => $t->defaultCapacity(),
+            ])->values(),
         ]);
     }
 
     public function list(Request $request): JsonResponse
     {
         $schoolId = $request->user()->school_id;
-        SchoolResource::ensureDefaultsForSchool($schoolId);
 
         $resources = SchoolResource::where('school_id', $schoolId)
             ->where('is_active', true)
+            ->withCount('bookings')
             ->orderBy('id')
             ->get()
             ->map(fn (SchoolResource $r) => [
@@ -70,6 +76,7 @@ class ResourceBookingController extends Controller
                 'name' => $r->name,
                 'capacity' => $r->capacity,
                 'location' => $r->location ?? '',
+                'bookings_count' => $r->bookings_count ?? 0,
             ]);
 
         $weekStartInput = trim((string) $request->input('week_start', ''));
@@ -248,6 +255,58 @@ class ResourceBookingController extends Controller
 
         return response()->json([
             'message' => 'تم إلغاء الحجز بنجاح.',
+        ]);
+    }
+
+    public function storeResource(StoreSchoolResourceRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $v = $request->validated();
+        $type = LabResourceType::from($v['type']);
+
+        $resource = SchoolResource::create([
+            'school_id' => $user->school_id,
+            'type' => $type,
+            'name' => $v['name'],
+            'capacity' => isset($v['capacity']) ? (int) $v['capacity'] : $type->defaultCapacity(),
+            'location' => $v['location'] ?? null,
+            'is_active' => true,
+        ]);
+
+        return response()->json([
+            'message' => "تمت إضافة «{$resource->name}» بنجاح.",
+            'resource' => [
+                'id' => $resource->id,
+                'name' => $resource->name,
+            ],
+        ], 201);
+    }
+
+    public function updateResource(UpdateSchoolResourceRequest $request, SchoolResource $resource): JsonResponse
+    {
+        $v = $request->validated();
+        $resource->update($v);
+        $resource->refresh();
+
+        return response()->json([
+            'message' => "تم تحديث بيانات «{$resource->name}» بنجاح.",
+            'resource' => [
+                'id' => $resource->id,
+                'name' => $resource->name,
+            ],
+        ]);
+    }
+
+    public function destroyResource(Request $request, SchoolResource $resource): JsonResponse
+    {
+        if ($resource->school_id !== $request->user()->school_id) {
+            abort(403, 'غير مصرح لك بحذف هذا المرفق.');
+        }
+
+        $resource->delete();
+
+        return response()->json([
+            'message' => 'تم حذف المعمل / القاعة بنجاح.',
         ]);
     }
 

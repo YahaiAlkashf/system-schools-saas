@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 
 function OfficialPageFrame({ form, children }) {
   return (
@@ -42,6 +43,10 @@ function OfficialPageFrame({ form, children }) {
 
 export default function CommitteePreviewPanel({ template, form }) {
   const [zoom, setZoom] = useState(0.72);
+  const { auth } = usePage().props;
+  const branding = auth?.branding || {};
+  const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
+  const signatureSrc = branding.signature_data || null;
   const cleanDuties = (form.duties || []).map((d) => d.trim()).filter(Boolean);
   const pagesCount = cleanDuties.length > 0 ? 3 : 2;
 
@@ -153,12 +158,29 @@ export default function CommitteePreviewPanel({ template, form }) {
                 </tbody>
               </table>
 
-              <div className="pt-10 flex justify-end pl-10">
+              <div className="pt-10 flex items-start justify-between px-10">
+                <div className="text-center space-y-1.5 min-w-[140px]">
+                  <div className="text-[13px] font-bold text-[#7C6F1D]">الختم الرسمي</div>
+                  {stampSrc && (
+                    <img
+                      src={stampSrc}
+                      alt="الختم الرسمي"
+                      className="h-20 mx-auto object-contain opacity-90"
+                    />
+                  )}
+                </div>
                 <div className="text-center space-y-1.5 min-w-[180px]">
                   <div className="text-[15px] font-bold text-[#7C6F1D]">مدير المدرسة</div>
                   <div className="text-[13px] font-semibold text-[#111827]">
                     {form.principalName || '................................'}
                   </div>
+                  {signatureSrc && (
+                    <img
+                      src={signatureSrc}
+                      alt="توقيع مدير المدرسة"
+                      className="h-14 mx-auto object-contain"
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -207,12 +229,29 @@ export default function CommitteePreviewPanel({ template, form }) {
                   </tbody>
                 </table>
 
-                <div className="pt-6 flex justify-end pl-10">
+                <div className="pt-6 flex items-start justify-between px-10">
+                  <div className="text-center space-y-1 min-w-[140px]">
+                    <div className="text-[13px] font-bold text-[#7C6F1D]">الختم الرسمي</div>
+                    {stampSrc && (
+                      <img
+                        src={stampSrc}
+                        alt="الختم الرسمي"
+                        className="h-20 mx-auto object-contain opacity-90"
+                      />
+                    )}
+                  </div>
                   <div className="text-center space-y-1 min-w-[180px]">
                     <div className="text-[14px] font-bold text-[#7C6F1D]">مدير المدرسة</div>
                     <div className="text-[13px] font-semibold text-[#111827]">
                       {form.principalName || '................................'}
                     </div>
+                    {signatureSrc && (
+                      <img
+                        src={signatureSrc}
+                        alt="توقيع مدير المدرسة"
+                        className="h-14 mx-auto object-contain"
+                      />
+                    )}
                   </div>
                 </div>
               </div>

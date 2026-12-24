@@ -12,6 +12,7 @@ use App\Models\Student;
 use App\Models\StudentHealthRecord;
 use App\Models\StudentIepPlan;
 use App\Models\StudentVolunteerHour;
+use App\Services\EarlyWarningSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,6 +20,7 @@ use Inertia\Response;
 
 class StudentCareController extends Controller
 {
+    public function __construct(private readonly EarlyWarningSyncService $earlyWarningSync) {}
     public function index(Request $request): Response
     {
         $schoolId = $request->user()->school_id;
@@ -53,7 +55,8 @@ class StudentCareController extends Controller
 
         $totalsByStudent = $volunteers->groupBy('student_name')->map(fn ($g) => (int) $g->sum('hours'));
 
-        $health = StudentHealthRecord::where('school_id', $schoolId)
+        $health = StudentHealthRecord::with('latestEarlyWarning')
+            ->where('school_id', $schoolId)
             ->latest('id')
             ->get();
 
@@ -67,6 +70,7 @@ class StudentCareController extends Controller
                 'completed_40h_students' => $totalsByStudent->filter(fn ($h) => $h >= 40)->count(),
                 'health_cases' => $health->count(),
                 'critical_health_cases' => $health->whereIn('severity', [HealthConditionSeverity::HIGH, HealthConditionSeverity::CRITICAL])->count(),
+                'nabbih_linked_health_cases' => $health->filter(fn (StudentHealthRecord $h) => $h->latestEarlyWarning !== null)->count(),
                 'active_ieps' => $ieps->where('status', IepPlanStatus::ACTIVE)->count(),
             ],
             'volunteers' => $volunteers->map(fn (StudentVolunteerHour $v) => [
@@ -80,17 +84,26 @@ class StudentCareController extends Controller
                 'activity_date' => $v->activity_date?->toDateString(),
                 'certificate_code' => $v->certificate_code ?? '',
             ]),
-            'health_records' => $health->map(fn (StudentHealthRecord $h) => [
-                'id' => $h->id,
-                'student_name' => $h->student_name,
-                'classroom_name' => $h->classroom_name ?? '',
-                'condition_name' => $h->condition_name,
-                'severity' => $h->severity->value,
-                'severity_label' => $h->severity->label(),
-                'emergency_protocol' => $h->emergency_protocol ?? '',
-                'emergency_phone' => $h->emergency_phone ?? '',
-                'last_visit_date' => $h->last_visit_date?->toDateString(),
-            ]),
+            'health_records' => $health->map(function (StudentHealthRecord $h) {
+                $warning = $h->latestEarlyWarning;
+
+                return [
+                    'id' => $h->id,
+                    'student_name' => $h->student_name,
+                    'classroom_name' => $h->classroom_name ?? '',
+                    'condition_name' => $h->condition_name,
+                    'severity' => $h->severity->value,
+                    'severity_label' => $h->severity->label(),
+                    'emergency_protocol' => $h->emergency_protocol ?? '',
+                    'emergency_phone' => $h->emergency_phone ?? '',
+                    'last_visit_date' => $h->last_visit_date?->toDateString(),
+                    'in_nabbih' => $warning !== null,
+                    'nabbih_warning_id' => $warning?->id,
+                    'nabbih_status' => $warning?->status?->value,
+                    'nabbih_status_label' => $warning?->status?->label(),
+                    'nabbih_risk_label' => $warning?->risk_level?->label(),
+                ];
+            }),
             'iep_plans' => $ieps->map(fn (StudentIepPlan $p) => [
                 'id' => $p->id,
                 'student_name' => $p->student_name,
@@ -162,9 +175,38 @@ class StudentCareController extends Controller
             'created_by' => $user->id,
         ]);
 
+        $warning = null;
+        if ($this->earlyWarningSync->isAutoEscalatable($row->severity)) {
+            $warning = $this->earlyWarningSync->createFromHealthRecord($row, $user->id);
+        }
+
         return response()->json([
-            'message' => 'تم حفظ الحالة الصحية في سجل العيادة المدرسية.',
+            'message' => $warning
+                ? 'تم حفظ الحالة الصحية في العيادة ورفع تنبيه تلقائي في نظام «نَبِّهْ» للإنذار المبكر.'
+                : 'تم حفظ الحالة الصحية في سجل العيادة المدرسية.',
             'health' => ['id' => $row->id],
+            'auto_escalated_to_nabbih' => $warning !== null,
+            'nabbih_warning_id' => $warning?->id,
+        ], 201);
+    }
+
+    public function escalateHealthToNabbih(Request $request, StudentHealthRecord $health): JsonResponse
+    {
+        if ($health->school_id !== $request->user()->school_id) {
+            abort(403);
+        }
+
+        $warning = $this->earlyWarningSync->createFromHealthRecord($health, $request->user()->id);
+
+        if (! $warning) {
+            return response()->json([
+                'message' => 'هذه الحالة الصحية مرتبطة بالفعل بتنبيه في نظام «نَبِّهْ».',
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'تم تحويل الحالة الصحية إلى نظام «نَبِّهْ» للإنذار المبكر بنجاح.',
+            'warning_id' => $warning->id,
         ], 201);
     }
 

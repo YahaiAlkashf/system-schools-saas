@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { PrinterIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { PERIOD_LABELS, WEEK_DAYS } from './timetableConstants';
+import TimetableStampFooter from './TimetableStampFooter';
 
 export default function MasterTimetableTab({ classrooms, entries, schoolName, onClickSlot }) {
   const [selectedDay, setSelectedDay] = useState(0);
@@ -159,6 +160,7 @@ export default function MasterTimetableTab({ classrooms, entries, schoolName, on
               </tbody>
             </table>
           </div>
+          <TimetableStampFooter />
         </div>
       ))}
     </div>

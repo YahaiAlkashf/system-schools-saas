@@ -8,11 +8,12 @@ import {
   CheckCircleIcon,
   PlusIcon,
   PrinterIcon,
-  SparklesIcon,
   Squares2X2Icon,
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import SchoolSubjectsCard from './SchoolSubjectsCard';
+import SubjectAutocompleteInput from './SubjectAutocompleteInput';
 
 const DEFAULT_WEEKS = [
   { week_no: 1, topic: '', objective: '', completed: false },
@@ -22,9 +23,9 @@ const DEFAULT_WEEKS = [
 
 export default function CurriculumPortalWorkspace({ schoolName = '', tracks = [] }) {
   const [plans, setPlans] = useState([]);
+  const [subjects, setSubjects] = useState([]);
   const [stats, setStats] = useState({ total_plans: 0, total_weeks: 0, avg_completion: 0, tracks_covered: 0 });
   const [loading, setLoading] = useState(true);
-  const [seeding, setSeeding] = useState(false);
   const [trackFilter, setTrackFilter] = useState('');
   const [termFilter, setTermFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -62,6 +63,9 @@ export default function CurriculumPortalWorkspace({ schoolName = '', tracks = []
       });
       setPlans(data.plans || []);
       setStats(data.stats || {});
+      if (Array.isArray(data.subjects)) {
+        setSubjects(data.subjects);
+      }
     } catch {
       showToast('تعذّر تحميل الخطط الفصلية.', 'error');
     } finally {
@@ -74,16 +78,30 @@ export default function CurriculumPortalWorkspace({ schoolName = '', tracks = []
     return () => clearTimeout(t);
   }, [fetchPlans]);
 
-  const handleSeedDefaults = async () => {
-    setSeeding(true);
+  const handleAddSubject = async ({ name, code }) => {
     try {
-      const { data } = await axios.post('/principal/curriculum-portal/seed-defaults');
-      showToast(data.message || 'تم تحميل الخطط النموذجية بنجاح.');
-      fetchPlans();
+      const { data } = await axios.post('/principal/curriculum-portal/subjects', { name, code });
+      showToast(data.message || 'تمت إضافة المادة بنجاح.');
+      if (data.subject) {
+        setSubjects((prev) =>
+          [...prev, data.subject].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+        );
+      }
+      return true;
+    } catch (err) {
+      showToast(err.response?.data?.message || 'تعذّر إضافة المادة.', 'error');
+      return false;
+    }
+  };
+
+  const handleDeleteSubject = async (subject) => {
+    if (!(await confirmDialog(`هل أنت متأكد من حذف المادة «${subject.name}» من قائمة مواد المدرسة؟`))) return;
+    try {
+      await axios.delete(`/principal/curriculum-portal/subjects/${subject.id}`);
+      setSubjects((prev) => prev.filter((s) => s.id !== subject.id));
+      showToast('تم حذف المادة من القائمة.');
     } catch {
-      showToast('تعذّر تحميل الخطط النموذجية.', 'error');
-    } finally {
-      setSeeding(false);
+      showToast('تعذّر حذف المادة.', 'error');
     }
   };
 
@@ -217,6 +235,12 @@ export default function CurriculumPortalWorkspace({ schoolName = '', tracks = []
         </div>
       </div>
 
+      <SchoolSubjectsCard
+        subjects={subjects}
+        onAddSubject={handleAddSubject}
+        onDeleteSubject={handleDeleteSubject}
+      />
+
       {/* Filters & Cards */}
       <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-xl p-5 space-y-4 print:hidden">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -251,7 +275,7 @@ export default function CurriculumPortalWorkspace({ schoolName = '', tracks = []
           <div className="py-8 text-center text-xs text-[#5A6577]">جاري تحميل الخطط...</div>
         ) : plans.length === 0 ? (
           <div className="py-10 text-center text-xs text-[#5A6577] space-y-2">
-            <div>لا توجد خطط فصلية بعد. يمكنك تحميل الخطط النموذجية بضغطة زر.</div>
+            <div>لا توجد خطط فصلية بعد. اضغط «خطة مقرر جديدة» لإضافة أول خطة.</div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -373,7 +397,12 @@ export default function CurriculumPortalWorkspace({ schoolName = '', tracks = []
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold mb-1">اسم المقرر *</label>
-                  <input type="text" required value={form.subject_name} onChange={(e) => setForm({ ...form, subject_name: e.target.value })} className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
+                  <SubjectAutocompleteInput
+                    required
+                    value={form.subject_name}
+                    onChange={(val) => setForm((prev) => ({ ...prev, subject_name: val }))}
+                    subjects={subjects}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">الصف الدراسي *</label>

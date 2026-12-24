@@ -14,6 +14,7 @@ use App\Models\TeacherAbsenceInquiry;
 use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Services\GowaWhatsAppService;
+use App\Services\SchoolNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -272,6 +273,8 @@ class TeacherAbsenceInquiryController extends Controller
             'vp_forwarded_at' => now(),
             'status' => TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL,
         ]);
+
+        app(SchoolNotificationService::class)->notifyPrincipalsOfAbsenceInquiry($inquiry, $request->user());
 
         $inquiry->load(['teacher:id,name,email,phone', 'creator:id,name,role', 'principal:id,name']);
 

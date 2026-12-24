@@ -12,6 +12,7 @@ import {
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import ResourcesManagerTab from './ResourcesManagerTab';
 
 const DAYS = [
   { offset: 0, label: 'الأحد' },
@@ -40,9 +41,10 @@ export default function LabsResourcesWorkspace({
   teachers = [],
   classrooms = [],
   schoolName = '',
+  resourceTypes = [],
   apiBase = '/principal/labs-resources',
 }) {
-  const [activeTab, setActiveTab] = useState('grid'); // 'grid' | 'bookings' | 'analytics'
+  const [activeTab, setActiveTab] = useState('grid'); // 'grid' | 'bookings' | 'analytics' | 'resources'
   const [resources, setResources] = useState([]);
   const [weekStart, setWeekStart] = useState('');
   const [selectedResourceId, setSelectedResourceId] = useState('');
@@ -249,6 +251,7 @@ export default function LabsResourcesWorkspace({
         {[
           { id: 'grid', label: 'الجدول الأسبوعي التفاعلي', Icon: CalendarDaysIcon },
           { id: 'bookings', label: `سجل الحجوزات والتقارير (${counts.all})`, Icon: ClipboardDocumentListIcon },
+          { id: 'resources', label: `إدارة المعامل والقاعات (${resources.length})`, Icon: BeakerIcon },
           { id: 'analytics', label: 'تقارير التفعيل والإنجاز', Icon: ChartBarIcon },
         ].map((tab) => (
           <button
@@ -266,6 +269,22 @@ export default function LabsResourcesWorkspace({
           </button>
         ))}
       </div>
+
+      {/* Tab: Manage School Labs & Rooms */}
+      {activeTab === 'resources' && (
+        <ResourcesManagerTab
+          resources={resources}
+          resourceTypes={resourceTypes}
+          apiBase={apiBase}
+          onNotify={showToast}
+          onChanged={(deletedId) => {
+            if (deletedId && String(selectedResourceId) === String(deletedId)) {
+              setSelectedResourceId('');
+            }
+            fetchData();
+          }}
+        />
+      )}
 
       {/* Tab 1: Weekly Interactive Grid */}
       {activeTab === 'grid' && (

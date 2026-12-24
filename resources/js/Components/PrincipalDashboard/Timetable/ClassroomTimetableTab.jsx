@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { PlusIcon, PrinterIcon } from '@heroicons/react/24/outline';
 import { PERIOD_LABELS, WEEK_DAYS } from './timetableConstants';
+import TimetableStampFooter from './TimetableStampFooter';
 
 export default function ClassroomTimetableTab({
   classrooms,
@@ -130,6 +131,7 @@ export default function ClassroomTimetableTab({
             </tbody>
           </table>
         </div>
+        <TimetableStampFooter />
       </div>
     </div>
   );

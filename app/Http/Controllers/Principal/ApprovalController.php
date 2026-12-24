@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\ApproveFormRecordRequest;
 use App\Http\Requests\Principal\ReturnFormRecordRequest;
 use App\Models\SchoolFormRecord;
+use App\Services\SchoolNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -141,6 +142,13 @@ class ApprovalController extends Controller
             'review_notes' => $validated['review_notes'] ?? null,
         ]);
 
+        app(SchoolNotificationService::class)->notifySubmitterOfFormDecision(
+            $schoolFormRecord,
+            $principal,
+            true,
+            $validated['review_notes'] ?? null
+        );
+
         return response()->json([
             'message' => 'تم اعتماد المعاملة نهائياً وإضافة توقيع المدير والختم الرسمي بنجاح.',
             'record' => [
@@ -170,6 +178,13 @@ class ApprovalController extends Controller
             'approved_by' => $principal->id,
             'review_notes' => $validated['review_notes'],
         ]);
+
+        app(SchoolNotificationService::class)->notifySubmitterOfFormDecision(
+            $schoolFormRecord,
+            $principal,
+            false,
+            $validated['review_notes'] ?? null
+        );
 
         return response()->json([
             'message' => 'تمت إعادة المعاملة للوكيل للتعديل مع الملاحظة.',

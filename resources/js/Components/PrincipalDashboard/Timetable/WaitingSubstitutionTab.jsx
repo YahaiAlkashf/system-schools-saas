@@ -21,6 +21,7 @@ export default function WaitingSubstitutionTab({
 }) {
   const { auth } = usePage().props;
   const branding = auth?.branding || {};
+  const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
 
   const [absentTeacherId, setAbsentTeacherId] = useState('');
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
@@ -369,9 +370,9 @@ export default function WaitingSubstitutionTab({
         <div className="p-4 border-t border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between gap-4">
           <div className="text-center min-w-[140px]">
             <div className="text-[11px] font-bold text-[#4A5568] dark:text-[#CBD5E1] mb-1">الختم الرسمي</div>
-            {branding.official_stamp_url ? (
+            {stampSrc ? (
               <img
-                src={branding.official_stamp_url}
+                src={stampSrc}
                 alt="الختم الرسمي"
                 className="h-16 mx-auto object-contain"
               />

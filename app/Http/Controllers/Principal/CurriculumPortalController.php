@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Principal;
 use App\Enums\EducationTrackType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\StoreCurriculumPlanRequest;
+use App\Http\Requests\Principal\StoreSchoolSubjectRequest;
 use App\Http\Requests\Principal\UpdateCurriculumPlanRequest;
 use App\Models\SchoolCurriculumPlan;
+use App\Models\SchoolSubject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -73,10 +75,54 @@ class CurriculumPortalController extends Controller
             'notes' => $p->notes ?? '',
         ]);
 
+        $subjects = SchoolSubject::where('school_id', $schoolId)
+            ->orderBy('name')
+            ->get(['id', 'name', 'code', 'stage']);
+
         return response()->json([
             'plans' => $plans,
             'stats' => $stats,
+            'subjects' => $subjects,
         ]);
+    }
+
+    public function listSubjects(Request $request): JsonResponse
+    {
+        $subjects = SchoolSubject::where('school_id', $request->user()->school_id)
+            ->orderBy('name')
+            ->get(['id', 'name', 'code', 'stage']);
+
+        return response()->json(['subjects' => $subjects]);
+    }
+
+    public function storeSubject(StoreSchoolSubjectRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validated();
+
+        $subject = SchoolSubject::create([
+            'school_id' => $user->school_id,
+            'name' => $validated['name'],
+            'code' => $validated['code'] ?? null,
+            'stage' => $validated['stage'] ?? null,
+            'created_by' => $user->id,
+        ]);
+
+        return response()->json([
+            'message' => "تمت إضافة المادة «{$subject->name}» بنجاح.",
+            'subject' => $subject->only(['id', 'name', 'code', 'stage']),
+        ], 201);
+    }
+
+    public function destroySubject(Request $request, SchoolSubject $subject): JsonResponse
+    {
+        if ($subject->school_id !== $request->user()->school_id) {
+            abort(403, 'غير مصرح لك بحذف هذه المادة.');
+        }
+
+        $subject->delete();
+
+        return response()->json(['message' => 'تم حذف المادة من قائمة المواد المقررة.']);
     }
 
     public function seedDefaults(Request $request): JsonResponse
@@ -154,6 +200,13 @@ class CurriculumPortalController extends Controller
         $user = $request->user();
         $v = $request->validated();
 
+        $subjectName = trim($v['subject_name']);
+
+        SchoolSubject::firstOrCreate(
+            ['school_id' => $user->school_id, 'name' => $subjectName],
+            ['stage' => trim($v['stage']) ?: null, 'created_by' => $user->id]
+        );
+
         $plan = SchoolCurriculumPlan::create([
             'school_id' => $user->school_id,
             'academic_year' => $v['academic_year'] ?? '1447-1448',
@@ -161,7 +214,7 @@ class CurriculumPortalController extends Controller
             'education_track' => $v['education_track'],
             'stage' => trim($v['stage']),
             'grade_name' => trim($v['grade_name']),
-            'subject_name' => trim($v['subject_name']),
+            'subject_name' => $subjectName,
             'teacher_name' => $v['teacher_name'] ?? null,
             'weeks' => $v['weeks'],
             'notes' => $v['notes'] ?? null,

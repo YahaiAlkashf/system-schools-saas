@@ -12,6 +12,7 @@ import {
   UsersIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import TrainingCertificateModal from './TrainingCertificateModal';
 
 const STATUS_BADGE = {
   upcoming: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-300',
@@ -391,54 +392,12 @@ export default function TrainingHallWorkspace({
         </div>
       )}
 
-      {/* Printable Certificate Modal */}
-      {certPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-2xl rounded-xl bg-white text-[#1A202C] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-[#E2E6EC] print:hidden">
-              <h3 className="text-sm font-bold">شهادة حضور برنامج تدريبي</h3>
-              <button type="button" onClick={() => setCertPreview(null)}><XMarkIcon className="w-5 h-5 text-[#5A6577]" /></button>
-            </div>
-            <div className="p-8">
-              <div className="border-4 border-double border-[#1B5E4B] rounded-xl p-8 text-center space-y-4">
-                <div className="text-sm font-bold text-[#1B5E4B]">{schoolName}</div>
-                <h2 className="text-2xl font-extrabold text-[#1A202C]">شهادة حضور وتطوير مهني</h2>
-                <p className="text-sm text-[#4A5568]">تشهد إدارة المدرسة بأن الأستاذ / الأستاذة:</p>
-                <div className="text-xl font-extrabold text-[#1B5E4B]">{certPreview.attendee.attendee_name}</div>
-                <p className="text-sm leading-relaxed text-[#4A5568]">
-                  قد حضر/ت البرنامج التدريبي بعنوان: <strong>«{certPreview.workshop.title}»</strong>
-                  <br />
-                  بإجمالي <strong>{certPreview.workshop.hours} ساعات تدريبية</strong> بتاريخ <span className="font-mono">{certPreview.workshop.workshop_date}</span>،
-                  <br />
-                  وقد مُنح/ت <strong>{certPreview.attendee.badge_title}</strong>.
-                </p>
-
-                <div className="flex items-center justify-between pt-6 border-t border-[#E2E6EC] text-xs">
-                  <div>
-                    <div className="text-[#5A6577]">المدرب</div>
-                    <div className="font-bold mt-1">{certPreview.workshop.trainer_name}</div>
-                  </div>
-                  <div className="font-mono text-[11px] bg-[#EEF5F2] text-[#1B5E4B] px-3 py-1 rounded-md font-bold">
-                    {certPreview.attendee.certificate_code}
-                  </div>
-                  <div>
-                    <div className="text-[#5A6577]">مدير المدرسة</div>
-                    <div className="font-bold mt-1">{principalName || 'إدارة المدرسة'}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 mt-5 print:hidden">
-                <button type="button" onClick={() => setCertPreview(null)} className="px-4 py-2 rounded-lg border text-xs font-semibold">إغلاق</button>
-                <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1B5E4B] text-white text-xs font-semibold">
-                  <PrinterIcon className="w-4 h-4" />
-                  <span>طباعة الشهادة A4</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <TrainingCertificateModal
+        certPreview={certPreview}
+        schoolName={schoolName}
+        principalName={principalName}
+        onClose={() => setCertPreview(null)}
+      />
     </div>
   );
 }

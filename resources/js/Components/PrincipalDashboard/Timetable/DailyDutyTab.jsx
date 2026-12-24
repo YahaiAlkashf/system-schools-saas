@@ -8,6 +8,7 @@ import {
   SparklesIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import TimetableStampFooter from './TimetableStampFooter';
 
 const DAYS = [
   { key: 0, label: 'الأحد' },
@@ -266,6 +267,7 @@ export default function DailyDutyTab({
             </tbody>
           </table>
         </div>
+        <TimetableStampFooter />
       </div>
     </div>
   );

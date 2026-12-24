@@ -1,0 +1,124 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap');
+
+/* Isolated Landing Page Scope — never leaks into dashboard or internal portals */
+.midrak-landing {
+  --md-surface: #F7F8F5;
+  --md-surface-lowest: #FFFFFF;
+  --md-surface-low: #F1F3EE;
+  --md-surface-container: #EBF0EC;
+  --md-primary: #0F4C35;
+  --md-primary-container: #E6F0EC;
+  --md-on-surface: #14211C;
+  --md-on-surface-variant: #526059;
+  --md-outline: #85948D;
+  --md-outline-variant: #DCE3DE;
+  --md-accent: #B98B2E;
+  --md-accent-container: #FBF5E8;
+  --md-on-accent-container: #5E4200;
+  --md-error: #BA1A1A;
+  --md-error-container: #FFEDEA;
+  --md-on-error-container: #690005;
+
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  background-color: var(--md-surface);
+  color: var(--md-on-surface);
+  color-scheme: light;
+}
+
+.midrak-landing .font-midrak-mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.midrak-landing .paper-shadow-lg {
+  box-shadow: 0 20px 40px -12px rgba(20, 33, 28, 0.10), 0 4px 12px -2px rgba(20, 33, 28, 0.05);
+}
+
+.midrak-landing .paper-shadow-md {
+  box-shadow: 0 12px 24px -8px rgba(20, 33, 28, 0.08), 0 2px 6px -1px rgba(20, 33, 28, 0.04);
+}
+
+/* Scroll-Driven 3D Hero Deck (Desktop >= 1024px) */
+.midrak-landing .iso-deck-stage {
+  --hero-p: 0;
+  perspective: 1400px;
+}
+
+.midrak-landing .iso-card-layer {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  .midrak-landing .iso-card-front {
+    transform:
+      rotateX(calc(10deg * (1 - var(--hero-p))))
+      rotateY(calc(14deg * (1 - var(--hero-p))))
+      rotateZ(calc(-1.5deg * (1 - var(--hero-p))))
+      translate3d(calc(-14px * var(--hero-p)), calc(-18px * var(--hero-p)), calc(36px * var(--hero-p)));
+  }
+
+  .midrak-landing .iso-card-mid {
+    transform:
+      rotateX(calc(10deg * (1 - var(--hero-p) * 0.85)))
+      rotateY(calc(14deg * (1 - var(--hero-p) * 0.85)))
+      rotateZ(calc(-1.5deg * (1 - var(--hero-p) * 0.85)))
+      translate3d(calc(18px * var(--hero-p)), calc(-34px * var(--hero-p)), calc(12px * var(--hero-p)));
+  }
+
+  .midrak-landing .iso-card-back {
+    transform:
+      rotateX(calc(10deg * (1 - var(--hero-p) * 0.7)))
+      rotateY(calc(14deg * (1 - var(--hero-p) * 0.7)))
+      rotateZ(calc(-1.5deg * (1 - var(--hero-p) * 0.7)))
+      translate3d(calc(40px * var(--hero-p)), calc(-52px * var(--hero-p)), calc(-18px * var(--hero-p)));
+  }
+}
+
+/* Mobile (< 1024px): crisp flat stack, zero heavy 3D transforms */
+@media (max-width: 1023px) {
+  .midrak-landing .iso-card-layer {
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
+/* Scroll-Driven 3D Story Stage Cards */
+.midrak-landing .story-3d-stage {
+  perspective: 1200px;
+}
+
+.midrak-landing .story-3d-card {
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease-out;
+}
+
+@media (min-width: 1024px) {
+  .midrak-landing .story-3d-card[data-state='active'] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    pointer-events: auto;
+  }
+
+  .midrak-landing .story-3d-card[data-state='before'] {
+    opacity: 0;
+    transform: translate3d(0, -28px, -40px) rotateX(10deg) scale(0.97);
+    pointer-events: none;
+  }
+
+  .midrak-landing .story-3d-card[data-state='after'] {
+    opacity: 0;
+    transform: translate3d(0, 28px, -40px) rotateX(-10deg) scale(0.97);
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .midrak-landing .iso-card-layer,
+  .midrak-landing .story-3d-card {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+}

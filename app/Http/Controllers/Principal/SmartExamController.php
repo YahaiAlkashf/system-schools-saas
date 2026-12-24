@@ -12,6 +12,7 @@ use App\Http\Requests\Principal\StoreSmartExamRequest;
 use App\Models\SchoolExamSubmission;
 use App\Models\SchoolQuestion;
 use App\Models\SchoolSmartExam;
+use App\Models\SchoolSubject;
 use App\Models\Student;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -89,12 +90,33 @@ class SmartExamController extends Controller
                 'submissions_count' => $e->submissions_count ?? 0,
             ]);
 
+        $questionCountsBySubject = $questions
+            ->groupBy('subject_name')
+            ->map(fn ($group) => $group->count());
+
+        $schoolSubjects = SchoolSubject::where('school_id', $schoolId)
+            ->orderBy('name')
+            ->pluck('name');
+
+        $subjects = $schoolSubjects
+            ->merge($questions->pluck('subject_name'))
+            ->merge($exams->pluck('subject_name'))
+            ->map(fn ($s) => trim((string) $s))
+            ->filter()
+            ->unique()
+            ->values()
+            ->map(fn (string $name) => [
+                'name' => $name,
+                'questions_count' => (int) ($questionCountsBySubject->get($name) ?? 0),
+            ]);
+
         return response()->json([
             'summary' => [
                 'total_questions' => $questions->count(),
                 'total_exams' => $exams->count(),
                 'total_submissions' => (int) $exams->sum('submissions_count'),
             ],
+            'subjects' => $subjects,
             'questions' => $questions,
             'exams' => $exams,
         ]);
@@ -156,9 +178,16 @@ class SmartExamController extends Controller
         $user = $request->user();
         $v = $request->validated();
 
+        $subjectName = trim($v['subject_name']);
+
+        SchoolSubject::firstOrCreate(
+            ['school_id' => $user->school_id, 'name' => $subjectName],
+            ['created_by' => $user->id]
+        );
+
         $q = SchoolQuestion::create([
             'school_id' => $user->school_id,
-            'subject_name' => trim($v['subject_name']),
+            'subject_name' => $subjectName,
             'grade_name' => trim($v['grade_name']),
             'unit_name' => $v['unit_name'] ?? null,
             'bloom_level' => $v['bloom_level'],

@@ -36,7 +36,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user()?->loadMissing('school:id,name,stage,city,education_type,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region');
+        $user = $request->user()?->loadMissing('school:id,name,stage,city,education_type,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region,updated_at');
         if ($user?->isVicePrincipal()) {
             $user->loadMissing('vicePrincipal:id,user_id,vp_track');
         }
@@ -89,9 +89,9 @@ class HandleInertiaRequests extends Middleware
             $accessibleToolkits = app(ToolkitPermissionService::class)->accessibleKeysForUser($user);
         }
 
-        $unreadSuperAdminNotifications = 0;
-        if ($user && $user->isSuperAdmin() && Schema::hasTable('notifications')) {
-            $unreadSuperAdminNotifications = $user->unreadNotifications()->count();
+        $unreadNotificationsCount = 0;
+        if ($user && Schema::hasTable('notifications')) {
+            $unreadNotificationsCount = $user->unreadNotifications()->count();
         }
 
         $activeLocale = AppLocale::tryFrom(app()->getLocale()) ?? AppLocale::AR;
@@ -106,7 +106,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'accessibleToolkits' => $accessibleToolkits,
-                'unreadNotificationsCount' => $unreadSuperAdminNotifications,
+                'unreadNotificationsCount' => $unreadNotificationsCount,
                 'branding' => $user ? [
                     'has_stamp' => $hasStamp,
                     'stamp_url' => $hasStamp && $user->isPrincipal()

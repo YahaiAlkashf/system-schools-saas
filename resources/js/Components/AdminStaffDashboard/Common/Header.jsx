@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react';
 import { BriefcaseIcon, MoonIcon, SunIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from '../../../hooks/useTranslation';
 import LanguageSwitcher from '../../Common/LanguageSwitcher';
+import NotificationBell from '../../Common/NotificationBell';
 
 export default function Header() {
   const { t } = useTranslation();
@@ -52,6 +53,7 @@ export default function Header() {
 
       <div className="flex items-center gap-3">
         <LanguageSwitcher />
+        <NotificationBell fallbackUrl="/admin-staff/approvals" />
         <button
           type="button"
           onClick={toggleDarkMode}

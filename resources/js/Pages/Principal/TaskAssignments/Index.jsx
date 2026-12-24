@@ -41,6 +41,7 @@ function getTodayHijriDefaults() {
 export default function TaskAssignmentsIndex() {
   const { props } = usePage();
   const user = props.auth?.user;
+  const branding = props.auth?.branding;
 
   const buildInitialForm = useCallback(
     (template) => {
@@ -231,7 +232,7 @@ export default function TaskAssignmentsIndex() {
 
   const handleDownloadWord = () => {
     if (!selectedTemplate) return;
-    downloadAssignmentAsWord(selectedTemplate, form);
+    downloadAssignmentAsWord(selectedTemplate, form, branding);
   };
 
   return (

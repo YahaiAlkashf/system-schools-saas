@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\HealthConditionSeverity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class StudentHealthRecord extends Model
@@ -33,5 +35,20 @@ class StudentHealthRecord extends Model
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
+    }
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function earlyWarnings(): HasMany
+    {
+        return $this->hasMany(SchoolEarlyWarning::class, 'health_record_id');
+    }
+
+    public function latestEarlyWarning(): HasOne
+    {
+        return $this->hasOne(SchoolEarlyWarning::class, 'health_record_id')->latestOfMany('id');
     }
 }

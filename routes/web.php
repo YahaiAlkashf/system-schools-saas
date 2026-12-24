@@ -66,6 +66,7 @@ use App\Http\Controllers\Principal\VicePrincipalController;
 use App\Http\Controllers\Principal\WaitingAssignmentController;
 use App\Http\Controllers\Principal\WhatsAppHubController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\NotificationController as UserNotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\ExternalWhatsAppPortalController;
 use App\Http\Controllers\Public\SchoolContractSignController;
@@ -114,6 +115,7 @@ Route::get('/', function () {
                 return [
                     'id' => $p->id,
                     'name' => $p->name,
+                    'billing_cycle' => $p->billing_cycle instanceof \BackedEnum ? $p->billing_cycle->value : (string) $p->billing_cycle,
                     'billing_cycle_label' => $snap['billing_cycle_label'],
                     'price_before_discount' => (float) $snap['price_before_discount'],
                     'discount_percent' => (float) $snap['discount_percent'],
@@ -139,7 +141,15 @@ Route::get('/', function () {
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
         'plans' => $plans,
+        'landingConfig' => config('landing'),
     ]);
+});
+
+// Shared Authenticated Notifications API (للمدير، الوكيل، المرشد، الإداري، والسوبر أدمن)
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [UserNotificationController::class, 'index'])->name('index');
+    Route::post('/mark-all-read', [UserNotificationController::class, 'markAllRead'])->name('mark-all-read');
+    Route::post('/{id}/read', [UserNotificationController::class, 'markRead'])->name('read');
 });
 
 // Self-Service School Subscription Wizard + Stripe Checkout (يتطلب تسجيل الدخول / إنشاء حساب أولاً)
@@ -384,6 +394,9 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('labs-resources')->name('labs-resources.')->group(function () {
         Route::get('/', [ResourceBookingController::class, 'index'])->name('index');
         Route::get('/records', [ResourceBookingController::class, 'list'])->name('list');
+        Route::post('/resources', [ResourceBookingController::class, 'storeResource'])->name('resources.store');
+        Route::put('/resources/{resource}', [ResourceBookingController::class, 'updateResource'])->name('resources.update');
+        Route::delete('/resources/{resource}', [ResourceBookingController::class, 'destroyResource'])->name('resources.destroy');
         Route::post('/bookings', [ResourceBookingController::class, 'store'])->name('bookings.store');
         Route::put('/bookings/{booking}', [ResourceBookingController::class, 'update'])->name('bookings.update');
         Route::delete('/bookings/{booking}', [ResourceBookingController::class, 'destroy'])->name('bookings.destroy');
@@ -517,7 +530,10 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('radio')->name('radio.')->group(function () {
         Route::get('/', [SchoolRadioController::class, 'index'])->name('index');
         Route::get('/records', [SchoolRadioController::class, 'list'])->name('list');
+        Route::post('/templates', [SchoolRadioController::class, 'storeTemplate'])->name('templates.store');
+        Route::delete('/templates/{template}', [SchoolRadioController::class, 'destroyTemplate'])->name('templates.destroy');
         Route::post('/', [SchoolRadioController::class, 'store'])->name('store');
+        Route::post('/{broadcast}/save-to-library', [SchoolRadioController::class, 'saveToLibrary'])->name('save-to-library');
         Route::put('/{broadcast}', [SchoolRadioController::class, 'update'])->name('update');
         Route::delete('/{broadcast}', [SchoolRadioController::class, 'destroy'])->name('destroy');
     });
@@ -526,6 +542,9 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('curriculum-portal')->name('curriculum-portal.')->group(function () {
         Route::get('/', [CurriculumPortalController::class, 'index'])->name('index');
         Route::get('/records', [CurriculumPortalController::class, 'list'])->name('list');
+        Route::get('/subjects', [CurriculumPortalController::class, 'listSubjects'])->name('subjects.index');
+        Route::post('/subjects', [CurriculumPortalController::class, 'storeSubject'])->name('subjects.store');
+        Route::delete('/subjects/{subject}', [CurriculumPortalController::class, 'destroySubject'])->name('subjects.destroy');
         Route::get('/export', [CurriculumPortalController::class, 'exportCsv'])->name('export');
         Route::post('/seed-defaults', [CurriculumPortalController::class, 'seedDefaults'])->name('seed-defaults');
         Route::post('/', [CurriculumPortalController::class, 'store'])->name('store');
@@ -611,6 +630,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::post('/volunteers', [StudentCareController::class, 'storeVolunteer'])->name('volunteers.store');
         Route::delete('/volunteers/{volunteer}', [StudentCareController::class, 'destroyVolunteer'])->name('volunteers.destroy');
         Route::post('/health', [StudentCareController::class, 'storeHealth'])->name('health.store');
+        Route::post('/health/{health}/escalate-nabbih', [StudentCareController::class, 'escalateHealthToNabbih'])->name('health.escalate-nabbih');
         Route::delete('/health/{health}', [StudentCareController::class, 'destroyHealth'])->name('health.destroy');
         Route::post('/ieps', [StudentCareController::class, 'storeIep'])->name('ieps.store');
         Route::delete('/ieps/{iep}', [StudentCareController::class, 'destroyIep'])->name('ieps.destroy');
@@ -682,7 +702,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::get('/', [ProfessionalBagController::class, 'index'])->name('index');
         Route::get('/records', [ProfessionalBagController::class, 'list'])->name('list');
         Route::post('/', [ProfessionalBagController::class, 'store'])->name('store');
-        Route::post('/seed-defaults', [ProfessionalBagController::class, 'seedDefaults'])->name('seed-defaults');
+        Route::put('/{item}', [ProfessionalBagController::class, 'update'])->name('update');
         Route::delete('/{item}', [ProfessionalBagController::class, 'destroy'])->name('destroy');
     });
 
@@ -832,6 +852,9 @@ Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal
     Route::prefix('labs-resources')->name('labs-resources.')->group(function () {
         Route::get('/', [ResourceBookingController::class, 'index'])->name('index');
         Route::get('/records', [ResourceBookingController::class, 'list'])->name('list');
+        Route::post('/resources', [ResourceBookingController::class, 'storeResource'])->name('resources.store');
+        Route::put('/resources/{resource}', [ResourceBookingController::class, 'updateResource'])->name('resources.update');
+        Route::delete('/resources/{resource}', [ResourceBookingController::class, 'destroyResource'])->name('resources.destroy');
         Route::post('/bookings', [ResourceBookingController::class, 'store'])->name('bookings.store');
         Route::put('/bookings/{booking}', [ResourceBookingController::class, 'update'])->name('bookings.update');
         Route::delete('/bookings/{booking}', [ResourceBookingController::class, 'destroy'])->name('bookings.destroy');

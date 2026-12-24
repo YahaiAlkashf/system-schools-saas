@@ -6,7 +6,9 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-export function downloadAssignmentAsWord(template, form) {
+export function downloadAssignmentAsWord(template, form, branding = null) {
+  const stampSrc = branding?.stamp_data_uri || null;
+  const signatureSrc = branding?.signature_data || null;
   const schoolName = escapeHtml(form.schoolName || 'اسم المدرسة');
   const regionName = escapeHtml(form.regionName || 'اسم المنطقة');
   const principalName = escapeHtml(form.principalName || '');
@@ -80,8 +82,14 @@ export function downloadAssignmentAsWord(template, form) {
     </div>
     <table style="width:100%; margin-top:22px; font-size:11pt; text-align:center;">
       <tr>
-        <td style="width:50%;"><strong>الختم</strong></td>
-        <td style="width:50%;"><strong>مدير المدرسة</strong><br/>${principalName}</td>
+        <td style="width:50%; vertical-align:top;">
+          <strong>الختم</strong>
+          ${stampSrc ? `<div style="margin-top:6px;"><img src="${stampSrc}" width="84" height="84" /></div>` : ''}
+        </td>
+        <td style="width:50%; vertical-align:top;">
+          <strong>مدير المدرسة</strong><br/>${principalName}
+          ${signatureSrc ? `<div style="margin-top:6px;"><img src="${signatureSrc}" width="120" height="48" /></div>` : ''}
+        </td>
       </tr>
     </table>
     <div style="margin-top:24px; font-size:10.5pt;">

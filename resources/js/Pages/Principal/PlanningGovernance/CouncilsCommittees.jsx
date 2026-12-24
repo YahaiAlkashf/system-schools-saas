@@ -25,6 +25,7 @@ function getHijriYear() {
 export default function CouncilsCommittees() {
   const { props } = usePage();
   const user = props.auth?.user;
+  const branding = props.auth?.branding;
 
   const buildInitialForm = useCallback(
     (tpl) => {
@@ -216,7 +217,7 @@ export default function CouncilsCommittees() {
 
   const handleDownloadWord = () => {
     if (!selectedTemplate) return;
-    downloadCommitteeAsWord(selectedTemplate, form);
+    downloadCommitteeAsWord(selectedTemplate, form, branding);
   };
 
   return (

@@ -43,10 +43,18 @@ export default function CustomFormBuilder({
     [draft]
   );
 
-  const previewFormState = useMemo(
-    () => buildInitialFormState(previewSchema, user, branding),
-    [previewSchema, user, branding]
-  );
+  const previewFormState = useMemo(() => {
+    const base = buildInitialFormState(previewSchema, user, branding);
+    return {
+      ...base,
+      signatureMeta: {
+        ...base.signatureMeta,
+        includeStamp: Boolean(
+          draft.show_seal && (base.signatureMeta?.stampDataUri || base.signatureMeta?.stampUrl)
+        ),
+      },
+    };
+  }, [previewSchema, user, branding, draft.show_seal]);
 
   const addSection = (type) => {
     const uid = `sec_${Date.now()}_${Math.floor(Math.random() * 1000)}`;

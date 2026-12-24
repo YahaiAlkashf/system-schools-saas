@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import DocumentPageShell from './DocumentPageShell';
 
 function renderHighlightedValue(row) {
@@ -32,6 +33,10 @@ function renderHighlightedValue(row) {
 
 export default function AssignmentPreviewPanel({ template, form }) {
   const [zoom, setZoom] = useState(0.68);
+  const { auth } = usePage().props;
+  const branding = auth?.branding || {};
+  const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
+  const signatureSrc = branding.signature_data || null;
 
   return (
     <div className="bg-[#EAEEF3] dark:bg-[#181C20] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg flex flex-col h-full overflow-hidden">
@@ -156,13 +161,27 @@ export default function AssignmentPreviewPanel({ template, form }) {
             </div>
 
             {/* Stamp & Principal Signature */}
-            <div className="mt-8 grid grid-cols-2 text-center text-sm font-bold text-[#183642]">
-              <div>
+            <div className="mt-8 grid grid-cols-2 text-center text-sm font-bold text-[#183642] items-start">
+              <div className="space-y-1.5">
                 <p>الختم</p>
+                {stampSrc && (
+                  <img
+                    src={stampSrc}
+                    alt="الختم الرسمي"
+                    className="h-20 mx-auto object-contain opacity-90"
+                  />
+                )}
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <p>مدير المدرسة</p>
                 <p className="font-extrabold">{form.principalName || ''}</p>
+                {signatureSrc && (
+                  <img
+                    src={signatureSrc}
+                    alt="توقيع مدير المدرسة"
+                    className="h-14 mx-auto object-contain"
+                  />
+                )}
               </div>
             </div>
 

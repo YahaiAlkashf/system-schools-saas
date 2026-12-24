@@ -231,7 +231,11 @@ export function hydrateFormStateFromRecord(schema, record, user, branding = null
       useDefaultSignature: useDefaultSig,
       issuerSignatureData: resolvedIssuerSig,
       includeStamp:
-        savedSigMeta.includeStamp ?? Boolean(branding?.stamp_data_uri || branding?.stamp_url),
+        savedSigMeta.stampExplicitlyDisabled === true
+          ? false
+          : savedSigMeta.includeStamp === true
+            ? true
+            : Boolean(branding?.stamp_data_uri || branding?.stamp_url),
       stampDataUri: branding?.stamp_data_uri || savedSigMeta.stampDataUri || null,
       stampUrl: branding?.stamp_url || savedSigMeta.stampUrl || null,
     },

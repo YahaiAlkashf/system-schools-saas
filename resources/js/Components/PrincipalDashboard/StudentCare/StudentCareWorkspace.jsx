@@ -9,6 +9,13 @@ import {
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import HealthClinicTab from './HealthClinicTab';
+
+function getInitialTab() {
+  if (typeof window === 'undefined') return 'volunteers';
+  const tab = new URLSearchParams(window.location.search).get('tab');
+  return ['volunteers', 'health', 'iep'].includes(tab) ? tab : 'volunteers';
+}
 
 export default function StudentCareWorkspace({
   schoolName = '',
@@ -17,7 +24,8 @@ export default function StudentCareWorkspace({
   severities = [],
   iepStatuses = [],
 }) {
-  const [activeTab, setActiveTab] = useState('volunteers');
+  const [activeTab, setActiveTab] = useState(getInitialTab);
+  const [escalatingId, setEscalatingId] = useState(null);
   const [summary, setSummary] = useState({
     total_volunteer_hours: 0,
     completed_40h_students: 0,
@@ -126,6 +134,28 @@ export default function StudentCareWorkspace({
       fetchData();
     } catch (err) {
       showToast(err.response?.data?.message || 'تحقق من بيانات الحالة الصحية.', 'error');
+    }
+  };
+
+  const handleEscalateToNabbih = async (healthId) => {
+    setEscalatingId(healthId);
+    try {
+      const { data } = await axios.post(`/principal/student-care/health/${healthId}/escalate-nabbih`);
+      showToast(data.message);
+      fetchData();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'تعذّر تحويل الحالة إلى نظام نَبِّهْ.', 'error');
+    } finally {
+      setEscalatingId(null);
+    }
+  };
+
+  const handleDeleteHealth = async (healthId) => {
+    try {
+      await axios.delete(`/principal/student-care/health/${healthId}`);
+      fetchData();
+    } catch {
+      showToast('تعذّر حذف السجل الصحي.', 'error');
     }
   };
 
@@ -261,37 +291,18 @@ export default function StudentCareWorkspace({
 
         {/* Tab 2: School Clinic & Health */}
         {activeTab === 'health' && (
-          <div className="p-5 space-y-5">
-            <form onSubmit={handleSaveHealth} className="rounded-xl border p-4 bg-[#FAFBFC] dark:bg-[#14171A] space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select onChange={(e) => pickStudent(setHealthForm, e.target.value)} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]">
-                  <option value="">— اختر طالباً —</option>
-                  {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-                <input type="text" required placeholder="اسم الطالب *" value={healthForm.student_name} onChange={(e) => setHealthForm({ ...healthForm, student_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]" />
-                <input type="text" required placeholder="الحالة الصحية (ربو، سكري، حساسية...) *" value={healthForm.condition_name} onChange={(e) => setHealthForm({ ...healthForm, condition_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]" />
-                <select value={healthForm.severity} onChange={(e) => setHealthForm({ ...healthForm, severity: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]">
-                  {severities.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </select>
-                <input type="text" placeholder="جوال الطوارئ (ولي الأمر)" value={healthForm.emergency_phone} onChange={(e) => setHealthForm({ ...healthForm, emergency_phone: e.target.value })} className="rounded-lg border px-3 py-2 text-xs font-mono bg-white dark:bg-[#1C2024]" />
-                <input type="text" placeholder="الإجراء الإسعافي السريع" value={healthForm.emergency_protocol} onChange={(e) => setHealthForm({ ...healthForm, emergency_protocol: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]" />
-              </div>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#1B5E4B] text-white text-xs font-bold">+ حفظ في سجل العيادة</button>
-            </form>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {healthRecords.map((h) => (
-                <div key={h.id} className="rounded-xl border p-4 bg-[#FAFBFC] dark:bg-[#14171A] flex justify-between items-start gap-3 text-xs">
-                  <div className="space-y-1">
-                    <div className="font-bold text-sm">{h.student_name} — <span className="text-rose-700">{h.condition_name}</span></div>
-                    <div>الخطورة: <strong>{h.severity_label}</strong> {h.emergency_phone ? `• طوارئ: ${h.emergency_phone}` : ''}</div>
-                    {h.emergency_protocol && <div className="text-[#5A6577]">الإجراء الإسعافي: {h.emergency_protocol}</div>}
-                  </div>
-                  <button type="button" onClick={async () => { await axios.delete(`/principal/student-care/health/${h.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <HealthClinicTab
+            students={students}
+            severities={severities}
+            healthRecords={healthRecords}
+            healthForm={healthForm}
+            setHealthForm={setHealthForm}
+            pickStudent={pickStudent}
+            onSaveHealth={handleSaveHealth}
+            onEscalateToNabbih={handleEscalateToNabbih}
+            onDeleteHealth={handleDeleteHealth}
+            escalatingId={escalatingId}
+          />
         )}
 
         {/* Tab 3: Special Education IEP */}

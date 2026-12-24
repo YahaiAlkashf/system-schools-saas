@@ -11,6 +11,7 @@ use App\Http\Requests\Principal\SaveSchoolFormRecordRequest;
 use App\Models\SchoolFormRecord;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\SchoolNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -199,6 +200,10 @@ class FormRecordController extends Controller
             'submitter_signature' => $isSubmitting ? $user->signature_data : null,
         ]);
 
+        if ($isSubmitting) {
+            app(SchoolNotificationService::class)->notifyPrincipalsOfFormSubmission($record, $user);
+        }
+
         return response()->json([
             'message' => $isSubmitting
                 ? 'تم رفع السجل الإداري للاعتماد من مدير المدرسة بنجاح.'
@@ -247,6 +252,10 @@ class FormRecordController extends Controller
             'submitted_at' => $isSubmitting ? now() : $schoolFormRecord->submitted_at,
             'submitter_signature' => $isSubmitting ? ($user->signature_data ?: $schoolFormRecord->submitter_signature) : $schoolFormRecord->submitter_signature,
         ]);
+
+        if ($isSubmitting) {
+            app(SchoolNotificationService::class)->notifyPrincipalsOfFormSubmission($schoolFormRecord, $user);
+        }
 
         return response()->json([
             'message' => $isSubmitting

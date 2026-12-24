@@ -16,6 +16,7 @@ class SchoolEarlyWarning extends Model
     protected $fillable = [
         'school_id',
         'student_id',
+        'health_record_id',
         'student_name',
         'classroom_name',
         'parent_phone',
@@ -38,5 +39,10 @@ class SchoolEarlyWarning extends Model
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
+    }
+
+    public function healthRecord(): BelongsTo
+    {
+        return $this->belongsTo(StudentHealthRecord::class, 'health_record_id');
     }
 }

@@ -6,8 +6,10 @@ use App\Enums\RadioBroadcastStatus;
 use App\Enums\RadioThemeCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\StoreRadioBroadcastRequest;
+use App\Http\Requests\Principal\StoreRadioTemplateRequest;
 use App\Http\Requests\Principal\UpdateRadioBroadcastRequest;
 use App\Models\SchoolRadioBroadcast;
+use App\Models\SchoolRadioTemplate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,7 +29,7 @@ class SchoolRadioController extends Controller
                 'value' => $s->value,
                 'label' => $s->label(),
             ])->values(),
-            'templates' => $this->readyTemplates(),
+            'templates' => $this->allTemplatesForSchool($request->user()->school_id),
         ]);
     }
 
@@ -64,24 +66,42 @@ class SchoolRadioController extends Controller
             });
         }
 
-        $broadcasts = $query->latest('broadcast_date')->latest('id')->get()->map(fn (SchoolRadioBroadcast $b) => [
-            'id' => $b->id,
-            'academic_year' => $b->academic_year,
-            'title' => $b->title,
-            'theme_category' => $b->theme_category->value,
-            'theme_category_label' => $b->theme_category->label(),
-            'broadcast_date' => $b->broadcast_date?->toDateString(),
-            'supervisor_name' => $b->supervisor_name ?? '',
-            'classroom_name' => $b->classroom_name ?? '',
-            'status' => $b->status->value,
-            'status_label' => $b->status->label(),
-            'segments' => $b->segments ?? [],
-            'notes' => $b->notes ?? '',
-        ]);
+        $templates = $this->allTemplatesForSchool($schoolId);
+        $libraryHashes = [];
+        foreach ($templates as $tpl) {
+            $hash = $this->templateContentHash(
+                (string) ($tpl['title'] ?? ''),
+                (string) ($tpl['theme_category'] ?? ''),
+                is_array($tpl['segments'] ?? null) ? $tpl['segments'] : []
+            );
+            $libraryHashes[$hash] = true;
+        }
+
+        $broadcasts = $query->latest('broadcast_date')->latest('id')->get()->map(function (SchoolRadioBroadcast $b) use ($libraryHashes) {
+            $segments = is_array($b->segments) ? $b->segments : [];
+            $hash = $this->templateContentHash($b->title, $b->theme_category->value, $segments);
+
+            return [
+                'id' => $b->id,
+                'academic_year' => $b->academic_year,
+                'title' => $b->title,
+                'theme_category' => $b->theme_category->value,
+                'theme_category_label' => $b->theme_category->label(),
+                'broadcast_date' => $b->broadcast_date?->toDateString(),
+                'supervisor_name' => $b->supervisor_name ?? '',
+                'classroom_name' => $b->classroom_name ?? '',
+                'status' => $b->status->value,
+                'status_label' => $b->status->label(),
+                'segments' => $segments,
+                'notes' => $b->notes ?? '',
+                'in_library' => isset($libraryHashes[$hash]),
+            ];
+        });
 
         return response()->json([
             'broadcasts' => $broadcasts,
             'stats' => $stats,
+            'templates' => $templates,
         ]);
     }
 
@@ -132,6 +152,133 @@ class SchoolRadioController extends Controller
         $broadcast->delete();
 
         return response()->json(['message' => 'تم حذف الإذاعة المدرسية بنجاح.']);
+    }
+
+    public function storeTemplate(StoreRadioTemplateRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $v = $request->validated();
+
+        $template = SchoolRadioTemplate::create([
+            'school_id' => $user->school_id,
+            'title' => $v['title'],
+            'theme_category' => $v['theme_category'],
+            'segments' => $v['segments'],
+            'created_by' => $user->id,
+        ]);
+
+        return response()->json([
+            'message' => 'تمت إضافة الإذاعة إلى مكتبة الإذاعات الجاهزة بنجاح.',
+            'template' => $this->formatCustomTemplate($template),
+        ], 201);
+    }
+
+    public function saveToLibrary(Request $request, SchoolRadioBroadcast $broadcast): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($broadcast->school_id !== $user->school_id) {
+            abort(403, 'غير مصرح لك بإضافة هذه الإذاعة إلى المكتبة.');
+        }
+
+        $segments = collect($broadcast->segments ?? [])->map(fn ($seg) => [
+            'title' => $seg['title'] ?? 'فقرة',
+            'content' => $seg['content'] ?? '',
+            'student_name' => '',
+            'duration_min' => (int) ($seg['duration_min'] ?? 2),
+        ])->values()->all();
+
+        $targetHash = $this->templateContentHash(
+            $broadcast->title,
+            $broadcast->theme_category->value,
+            $segments
+        );
+
+        foreach ($this->allTemplatesForSchool($user->school_id) as $tpl) {
+            $existingHash = $this->templateContentHash(
+                (string) ($tpl['title'] ?? ''),
+                (string) ($tpl['theme_category'] ?? ''),
+                is_array($tpl['segments'] ?? null) ? $tpl['segments'] : []
+            );
+            if ($existingHash === $targetHash) {
+                return response()->json([
+                    'message' => 'هذه الإذاعة مضافة بالفعل في مكتبة الإذاعات الجاهزة.',
+                    'already_in_library' => true,
+                ], 422);
+            }
+        }
+
+        $template = SchoolRadioTemplate::create([
+            'school_id' => $user->school_id,
+            'title' => $broadcast->title,
+            'theme_category' => $broadcast->theme_category,
+            'segments' => $segments,
+            'created_by' => $user->id,
+        ]);
+
+        return response()->json([
+            'message' => 'تم حفظ الإذاعة في مكتبة الإذاعات الجاهزة بنجاح.',
+            'template' => $this->formatCustomTemplate($template),
+        ], 201);
+    }
+
+    public function destroyTemplate(Request $request, SchoolRadioTemplate $template): JsonResponse
+    {
+        if ($template->school_id !== $request->user()->school_id) {
+            abort(403, 'غير مصرح لك بحذف هذه الإذاعة من المكتبة.');
+        }
+
+        $template->delete();
+
+        return response()->json(['message' => 'تم حذف الإذاعة من مكتبة المدرسة بنجاح.']);
+    }
+
+    private function allTemplatesForSchool(int $schoolId): array
+    {
+        $custom = SchoolRadioTemplate::where('school_id', $schoolId)
+            ->latest('id')
+            ->get()
+            ->map(fn (SchoolRadioTemplate $t) => $this->formatCustomTemplate($t))
+            ->all();
+
+        $builtIn = array_map(
+            fn (array $tpl) => array_merge($tpl, ['is_custom' => false]),
+            $this->readyTemplates()
+        );
+
+        return array_merge($custom, $builtIn);
+    }
+
+    private function formatCustomTemplate(SchoolRadioTemplate $t): array
+    {
+        return [
+            'id' => 'custom_'.$t->id,
+            'template_id' => $t->id,
+            'is_custom' => true,
+            'title' => $t->title,
+            'theme_category' => $t->theme_category->value,
+            'theme_category_label' => $t->theme_category->label(),
+            'segments' => $t->segments ?? [],
+        ];
+    }
+
+    /**
+     * Build a normalized fingerprint for a broadcast/template (ignoring per-run student names)
+     * so unchanged broadcasts are recognized as already saved in the library.
+     */
+    private function templateContentHash(string $title, string $themeCategory, array $segments): string
+    {
+        $normalizedSegments = array_values(array_map(fn ($seg) => [
+            'title' => trim((string) ($seg['title'] ?? '')),
+            'content' => trim((string) ($seg['content'] ?? '')),
+            'duration_min' => (int) ($seg['duration_min'] ?? 2),
+        ], $segments));
+
+        return md5(json_encode([
+            'title' => trim($title),
+            'theme_category' => trim($themeCategory),
+            'segments' => $normalizedSegments,
+        ], JSON_UNESCAPED_UNICODE));
     }
 
     private function readyTemplates(): array

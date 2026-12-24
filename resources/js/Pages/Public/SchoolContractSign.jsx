@@ -13,27 +13,40 @@ export default function SchoolContractSign({ contract: initialContract, isExpire
     const drawingRef = useRef(false);
 
     const getPos = (e) => {
-        const rect = canvasRef.current.getBoundingClientRect();
+        const canvas = canvasRef.current;
+        const rect = canvas.getBoundingClientRect();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return { x: clientX - rect.left, y: clientY - rect.top };
+        const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
+        const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
+        return {
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY,
+        };
     };
 
     const startDraw = (e) => {
+        if (e.cancelable) e.preventDefault();
         drawingRef.current = true;
         const ctx = canvasRef.current.getContext('2d');
         const { x, y } = getPos(e);
         ctx.beginPath();
         ctx.moveTo(x, y);
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#1B5E4B';
         setHasDrawn(true);
     };
 
     const draw = (e) => {
         if (!drawingRef.current) return;
+        if (e.cancelable) e.preventDefault();
         const ctx = canvasRef.current.getContext('2d');
         const { x, y } = getPos(e);
         ctx.lineWidth = 2.5;
         ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.strokeStyle = '#1B5E4B';
         ctx.lineTo(x, y);
         ctx.stroke();
