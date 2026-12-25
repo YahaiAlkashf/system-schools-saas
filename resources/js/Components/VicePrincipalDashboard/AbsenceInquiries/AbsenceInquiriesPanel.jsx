@@ -296,9 +296,15 @@ export default function AbsenceInquiriesPanel() {
 
       {/* VP Review & Forward Modal */}
       {activeReview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" dir="rtl">
-          <div className="w-full max-w-lg rounded-xl bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] shadow-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#14171A]">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+          dir="rtl"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveReview(null);
+          }}
+        >
+          <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-xl bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] shadow-xl overflow-hidden">
+            <div className="shrink-0 px-5 py-3.5 border-b border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#14171A]">
               <h3 className="text-sm font-extrabold text-[#1A202C] dark:text-[#ECEFF4]">
                 مراجعة عذر المعلم وتحويله لمدير المدرسة
               </h3>
@@ -307,7 +313,7 @@ export default function AbsenceInquiriesPanel() {
               </p>
             </div>
 
-            <form onSubmit={handleForward} className="p-5 space-y-4">
+            <form onSubmit={handleForward} className="flex-1 overflow-y-auto p-5 space-y-4">
               <div className="p-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036] space-y-2 text-xs">
                 <div className="font-bold text-[#1B5E4B] dark:text-[#7AC7AE]">عذر المعلم:</div>
                 <p className="text-[#1A202C] dark:text-[#ECEFF4] whitespace-pre-wrap leading-relaxed">

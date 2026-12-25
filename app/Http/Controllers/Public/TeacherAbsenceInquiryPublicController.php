@@ -6,6 +6,7 @@ use App\Enums\TeacherInquiryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\SubmitTeacherAbsenceExcuseRequest;
 use App\Models\TeacherAbsenceInquiry;
+use App\Services\SchoolNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -13,6 +14,7 @@ use Inertia\Response;
 
 class TeacherAbsenceInquiryPublicController extends Controller
 {
+    public function __construct(private readonly SchoolNotificationService $notifications) {}
     public function show(string $token): Response
     {
         $inquiry = TeacherAbsenceInquiry::with(['school:id,name,city,stage', 'teacher:id,name', 'creator:id,name,role'])
@@ -84,6 +86,8 @@ class TeacherAbsenceInquiryPublicController extends Controller
                 ? TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL
                 : TeacherInquiryStatus::SUBMITTED_BY_TEACHER,
         ]);
+
+        $this->notifications->notifySenderOfTeacherAbsenceReply($inquiry);
 
         return response()->json([
             'message' => $sentByPrincipal

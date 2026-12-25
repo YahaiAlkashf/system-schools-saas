@@ -78,6 +78,33 @@ class MeetingRoomTest extends TestCase
         ]);
 
         $this->actingAs($principalB)->postJson("/principal/meetings-room/{$meeting->id}/vote", ['poll_index' => 0, 'choice' => 'yes'])->assertForbidden();
+        $this->actingAs($principalB)->postJson("/principal/meetings-room/{$meeting->id}/auto-attend", ['attendee_name' => 'متسلل'])->assertForbidden();
         $this->actingAs($principalB)->deleteJson("/principal/meetings-room/{$meeting->id}")->assertForbidden();
+    }
+
+    public function test_auto_attendance_records_unique_participants_and_ignores_duplicates(): void
+    {
+        [$school, $principal] = $this->createPrincipalWithSchool();
+
+        $meeting = SchoolMeetingSession::create([
+            'school_id' => $school->id,
+            'title' => 'اجتماع الحضور التلقائي',
+            'meeting_date' => '2026-12-10',
+            'status' => MeetingRoomStatus::IN_PROGRESS,
+            'attendees' => ['مدير المدرسة'],
+        ]);
+
+        $this->actingAs($principal)
+            ->postJson("/principal/meetings-room/{$meeting->id}/auto-attend", ['attendee_name' => 'أ. محمد القحطاني'])
+            ->assertOk()
+            ->assertJsonPath('recorded', true);
+
+        // Duplicate should not be added again
+        $this->actingAs($principal)
+            ->postJson("/principal/meetings-room/{$meeting->id}/auto-attend", ['attendee_name' => 'أ. محمد القحطاني'])
+            ->assertOk()
+            ->assertJsonPath('recorded', false);
+
+        $this->assertCount(2, $meeting->fresh()->attendees);
     }
 }

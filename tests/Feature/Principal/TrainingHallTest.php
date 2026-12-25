@@ -79,5 +79,49 @@ class TrainingHallTest extends TestCase
 
         $this->actingAs($principalB)->deleteJson("/principal/training-hall/{$workshop->id}")->assertForbidden();
         $this->actingAs($principalB)->postJson("/principal/training-hall/{$workshop->id}/attendees", ['attendee_name' => 'متسلل'])->assertForbidden();
+        $this->actingAs($principalB)->postJson("/principal/training-hall/{$workshop->id}/auto-attend", ['attendee_name' => 'متسلل'])->assertForbidden();
+    }
+
+    public function test_auto_attendance_marks_existing_and_creates_new_attendees_with_certificate(): void
+    {
+        [$school, $principal] = $this->createPrincipalWithSchool();
+        $teacher = User::factory()->create([
+            'school_id' => $school->id,
+            'role' => UserRole::TEACHER,
+            'name' => 'أ. سارة الدوسري',
+        ]);
+
+        $workshop = SchoolTrainingWorkshop::create([
+            'school_id' => $school->id,
+            'title' => 'ورشة عن بعد',
+            'trainer_name' => 'د. فهد',
+            'delivery_mode' => TrainingDeliveryMode::ONLINE,
+            'workshop_date' => '2026-12-12',
+            'hours' => 3,
+            'status' => TrainingWorkshopStatus::ONGOING,
+        ]);
+
+        // First join creates attendee, links to school user, and issues certificate
+        $first = $this->actingAs($principal)
+            ->postJson("/principal/training-hall/{$workshop->id}/auto-attend", [
+                'attendee_name' => 'أ. سارة الدوسري',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('recorded', true);
+
+        $this->assertStringStartsWith("CERT-{$school->id}-", $first->json('attendee.certificate_code'));
+
+        // Second join is deduplicated
+        $this->actingAs($principal)
+            ->postJson("/principal/training-hall/{$workshop->id}/auto-attend", [
+                'attendee_name' => 'أ. سارة الدوسري',
+                'user_id' => $teacher->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('recorded', false)
+            ->assertJsonPath('already_attended', true);
+
+        $this->assertEquals(1, $workshop->attendees()->count());
+        $this->assertEquals($teacher->id, $workshop->attendees()->first()->user_id);
     }
 }

@@ -1,5 +1,6 @@
-import { usePage } from '@inertiajs/react';
 import { PrinterIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { useSchoolStampSelector } from '../../../hooks/useSchoolStampSelector';
+import SchoolStampSelector from '../../Common/SchoolStampSelector';
 
 export default function ProfessionalBagPrintModal({
     open,
@@ -9,10 +10,14 @@ export default function ProfessionalBagPrintModal({
     sectionLabel = 'جميع المحاور الثلاثة',
     onClose,
 }) {
-    const { auth } = usePage().props;
-    const branding = auth?.branding || {};
-    const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
-    const signatureSrc = branding.signature_data || null;
+    const {
+        schoolOptions,
+        selectedKey,
+        setSelectedKey,
+        activeSchoolName,
+        activeStampSrc: stampSrc,
+        signatureSrc,
+    } = useSchoolStampSelector(schoolName);
 
     if (!open) return null;
 
@@ -20,21 +25,29 @@ export default function ProfessionalBagPrintModal({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4 print:static print:bg-transparent print:p-0">
             <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-2xl print:max-h-none print:border-0 print:shadow-none print:overflow-visible">
                 {/* Fixed Header */}
-                <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5 print:hidden">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 print:hidden">
                     <h3 className="text-sm font-bold">معاينة وطباعة تقرير حقيبة بداية العام والتطوير (A4)</h3>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-md p-1 text-slate-500 hover:bg-slate-100 cursor-pointer"
-                    >
-                        <XMarkIcon className="h-5 w-5" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <SchoolStampSelector
+                            compact
+                            schoolOptions={schoolOptions}
+                            selectedKey={selectedKey}
+                            onChange={(key) => setSelectedKey(key)}
+                        />
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 cursor-pointer"
+                        >
+                            <XMarkIcon className="h-5 w-5" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Scrollable A4 Body */}
                 <div className="min-h-0 flex-1 overflow-y-auto p-6 space-y-5 print:overflow-visible print:p-0">
                     <div className="border-b-2 border-[#1B5E4B] pb-4 text-center">
-                        <div className="text-xs font-bold text-[#1B5E4B]">{schoolName}</div>
+                        <div className="text-xs font-bold text-[#1B5E4B]">{activeSchoolName}</div>
                         <h2 className="mt-1 text-lg font-extrabold">
                             تقرير حقيبة بداية العام والانضباط الوظيفي والتطوير المهني
                         </h2>

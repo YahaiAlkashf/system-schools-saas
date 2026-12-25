@@ -200,13 +200,19 @@ export default function PrincipalAbsenceInquiriesSection({ onPendingCountChange 
 
       {/* Review & Printable Official Modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto" dir="rtl">
-          <div className="w-full max-w-2xl rounded-xl bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] shadow-xl overflow-hidden my-8">
-            <div className="no-print flex items-center justify-between px-5 py-3.5 border-b border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#14171A]">
-              <h3 className="text-sm font-extrabold text-[#1A202C] dark:text-[#ECEFF4]">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4 print:static print:bg-white print:p-0"
+          dir="rtl"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelected(null);
+          }}
+        >
+          <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] shadow-xl overflow-hidden print:max-h-none print:shadow-none print:border-0">
+            <div className="no-print shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F8FA] dark:bg-[#14171A]">
+              <h3 className="text-sm font-extrabold text-[#1A202C] dark:text-[#ECEFF4] truncate">
                 نموذج استفسار غياب / تأخر معلم — {selected.inquiry_number}
               </h3>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -218,14 +224,14 @@ export default function PrincipalAbsenceInquiriesSection({ onPendingCountChange 
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="p-1 rounded hover:bg-[#E2E6EC] cursor-pointer"
+                  className="p-1 rounded hover:bg-[#E2E6EC] dark:hover:bg-[#2B3036] cursor-pointer"
                 >
                   <XMarkIcon className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="p-6 space-y-5 text-xs">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs print:overflow-visible print:p-0">
               {/* Printable Official Header */}
               <div className="text-center border-b border-[#E2E6EC] pb-3">
                 <h2 className="text-base font-extrabold text-[#1A202C] dark:text-[#ECEFF4]">{schoolName}</h2>

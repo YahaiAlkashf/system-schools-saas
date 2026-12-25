@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { usePage } from '@inertiajs/react';
+import { useSchoolStampSelector } from '../../../../hooks/useSchoolStampSelector';
+import SchoolStampSelector from '../../../Common/SchoolStampSelector';
 
 function OfficialPageFrame({ form, children }) {
   return (
@@ -43,22 +44,34 @@ function OfficialPageFrame({ form, children }) {
 
 export default function CommitteePreviewPanel({ template, form }) {
   const [zoom, setZoom] = useState(0.72);
-  const { auth } = usePage().props;
-  const branding = auth?.branding || {};
-  const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
-  const signatureSrc = branding.signature_data || null;
+  const {
+    schoolOptions,
+    selectedKey,
+    setSelectedKey,
+    activeSchoolName,
+    activeStampSrc: stampSrc,
+    signatureSrc,
+  } = useSchoolStampSelector(form.schoolName);
+  const effectiveForm = schoolOptions.length > 1 ? { ...form, schoolName: activeSchoolName } : form;
   const cleanDuties = (form.duties || []).map((d) => d.trim()).filter(Boolean);
   const pagesCount = cleanDuties.length > 0 ? 3 : 2;
 
   return (
     <div className="bg-[#EEF0F3] dark:bg-[#101316] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg flex flex-col h-full overflow-hidden">
       {/* Preview Toolbar */}
-      <div className="no-print px-4 py-2.5 bg-white dark:bg-[#1C2024] border-b border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between gap-3 shrink-0">
+      <div className="no-print px-4 py-2.5 bg-white dark:bg-[#1C2024] border-b border-[#E2E6EC] dark:border-[#2B3036] flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#1A202C] dark:text-[#ECEFF4]">
           <span className="material-symbols-outlined text-[18px] text-[#1B5E4B] dark:text-[#7AC7AE]">preview</span>
           <span>معاينة سجل اللجنة (A4)</span>
           <span className="text-[11px] font-normal text-[#5A6577] dark:text-[#9AA3AF]">— {pagesCount} صفحات</span>
         </div>
+
+        <SchoolStampSelector
+          compact
+          schoolOptions={schoolOptions}
+          selectedKey={selectedKey}
+          onChange={(key) => setSelectedKey(key)}
+        />
 
         <div className="flex items-center gap-1.5">
           <button
@@ -88,7 +101,7 @@ export default function CommitteePreviewPanel({ template, form }) {
           style={{ zoom }}
         >
           {/* PAGE 1: Official Cover */}
-          <OfficialPageFrame form={form}>
+          <OfficialPageFrame form={effectiveForm}>
             <div className="h-full flex flex-col items-center justify-between py-14 text-center">
               <div className="space-y-3">
                 <h1 className="text-[36px] font-extrabold text-[#9A7B1C] drop-shadow-sm">
@@ -118,7 +131,7 @@ export default function CommitteePreviewPanel({ template, form }) {
           </OfficialPageFrame>
 
           {/* PAGE 2: Formation Decision & Members Table */}
-          <OfficialPageFrame form={form}>
+          <OfficialPageFrame form={effectiveForm}>
             <div className="space-y-5">
               <h2 className="text-center text-[22px] font-bold text-[#1D6FA5]">
                 {template.title}
@@ -188,7 +201,7 @@ export default function CommitteePreviewPanel({ template, form }) {
 
           {/* PAGE 3: Duties & Signatures Table */}
           {cleanDuties.length > 0 && (
-            <OfficialPageFrame form={form}>
+            <OfficialPageFrame form={effectiveForm}>
               <div className="space-y-4">
                 <h3 className="text-[15px] font-bold text-[#1B5E4B] underline underline-offset-4">
                   {template.dutiesHeading}

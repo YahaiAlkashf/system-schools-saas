@@ -17,6 +17,11 @@ class StartStripeSubscriptionRequest extends FormRequest
     {
         return [
             'school_name' => ['required', 'string', 'max:200'],
+            'ministry_code' => ['nullable', 'string', 'max:40'],
+            'is_complex' => ['nullable', 'boolean'],
+            'branches' => ['nullable', 'array'],
+            'branches.*.name' => ['required_with:branches', 'string', 'max:255'],
+            'branches.*.ministry_code' => ['nullable', 'string', 'max:40'],
             'education_type' => ['required', 'string', Rule::enum(EducationType::class)],
             'stage' => ['required', 'string', 'max:100'],
             'city' => ['required', 'string', 'max:100'],

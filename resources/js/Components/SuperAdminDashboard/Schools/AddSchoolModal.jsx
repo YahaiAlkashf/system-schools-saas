@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import axios from 'axios';
+import ComplexBranchesInput from '../../Common/ComplexBranchesInput';
 
 export default function AddSchoolModal({ isOpen, onClose, onSuccess }) {
   const [name, setName] = useState('');
+  const [ministryCode, setMinistryCode] = useState('');
+  const [isComplex, setIsComplex] = useState(false);
+  const [branches, setBranches] = useState([]);
   const [stage, setStage] = useState('مجمع كامل');
   const [city, setCity] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
@@ -25,6 +29,10 @@ export default function AddSchoolModal({ isOpen, onClose, onSuccess }) {
 
       await axios.post('/super-admin/schools', {
         name: name.trim(),
+        ministry_code: ministryCode.trim() || null,
+        is_complex: isComplex,
+        branches: isComplex ? branches.filter((b) => String(b.name || '').trim() !== '') : [],
+        education_type: 'government',
         stage,
         city: city.trim() || 'الرياض',
         admin_email: adminEmail.trim() || null,
@@ -32,6 +40,9 @@ export default function AddSchoolModal({ isOpen, onClose, onSuccess }) {
       });
 
       setName('');
+      setMinistryCode('');
+      setIsComplex(false);
+      setBranches([]);
       setStage('مجمع كامل');
       setCity('');
       setAdminEmail('');
@@ -78,19 +89,41 @@ export default function AddSchoolModal({ isOpen, onClose, onSuccess }) {
             </div>
           )}
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              اسم المدرسة الكامل <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="مثال: مدارس الرياض النموذجية"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1B5E4B]/60 focus:ring-1 focus:ring-[#1B5E4B]/40"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                اسم المدرسة الأساسي <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="مثال: مدارس الرياض النموذجية"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1B5E4B]/60 focus:ring-1 focus:ring-[#1B5E4B]/40"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">الرقم الوزاري</label>
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="مثال: 441205"
+                value={ministryCode}
+                onChange={(e) => setMinistryCode(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm font-mono text-right text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1B5E4B]/60"
+              />
+            </div>
           </div>
+
+          <ComplexBranchesInput
+            idPrefix="add_school"
+            isComplex={isComplex}
+            onToggleComplex={setIsComplex}
+            branches={branches}
+            onChangeBranches={setBranches}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">

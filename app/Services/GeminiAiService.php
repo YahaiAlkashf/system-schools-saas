@@ -2,28 +2,35 @@
 
 namespace App\Services;
 
+use App\Enums\AiBillingScope;
 use App\Enums\AiToolType;
 use App\Models\School;
 use App\Models\SchoolAiGeneration;
-use Illuminate\Support\Facades\Http;
-use Throwable;
 
 class GeminiAiService
 {
+    public function __construct(private readonly AiGatewayService $gateway) {}
+
     public function isConfigured(): bool
     {
-        return ! empty(config('services.gemini.api_key'));
+        return $this->gateway->isPlatformConfigured();
     }
 
     /**
-     * Resolve monthly AI quota for a school (0 = unlimited).
+     * Resolve monthly platform AI quota for a school (0 = unlimited).
+     * Counts only 'platform' key_source requests so school BYOK usage never consumes platform quota.
      */
     public function getQuotaSummary(School $school): array
     {
-        $school = School::with('subscriptionPlan')->find($school->id) ?? $school;
+        $school = School::with(['subscriptionPlan', 'aiSetting'])->find($school->id) ?? $school;
         $month = now()->format('Y-m');
         $used = SchoolAiGeneration::where('school_id', $school->id)
             ->where('usage_month', $month)
+            ->where('key_source', 'platform')
+            ->count();
+        $schoolKeyUsed = SchoolAiGeneration::where('school_id', $school->id)
+            ->where('usage_month', $month)
+            ->where('key_source', 'school')
             ->count();
         $tokensThisMonth = (int) SchoolAiGeneration::where('school_id', $school->id)
             ->where('usage_month', $month)
@@ -48,62 +55,56 @@ class GeminiAiService
         $remaining = $isUnlimited ? null : max(0, $limit - $used);
         $exceeded = ! $isUnlimited && $used >= $limit;
 
+        $setting = $school->aiSetting;
+        $hasSchoolKey = $setting !== null && $setting->isUsable();
+        $schoolFallbackActive = $exceeded && $hasSchoolKey && (bool) $setting->use_when_quota_exceeded;
+
         return [
             'usage_month' => $month,
             'used' => $used,
+            'school_key_used' => $schoolKeyUsed,
             'limit' => $limit,
             'is_unlimited' => $isUnlimited,
             'remaining' => $remaining,
             'exceeded' => $exceeded,
+            'can_continue_with_school_key' => $schoolFallbackActive,
+            'has_school_ai_key' => $hasSchoolKey,
+            'school_ai_provider' => $hasSchoolKey ? $setting->provider?->label() : null,
+            'school_ai_model' => $hasSchoolKey ? $setting->resolvedModel() : null,
             'tokens_this_month' => $tokensThisMonth,
             'plan_source' => $source,
         ];
     }
 
     /**
-     * Generate educational Arabic content via Gemini API (or structured fallback if unconfigured).
+     * Generate educational Arabic content via AiGatewayService (supports platform quota + school BYOK fallback).
      */
     public function generate(
         School $school,
         int $userId,
         AiToolType $toolType,
         string $title,
-        string $details
+        string $details,
+        AiBillingScope $scope = AiBillingScope::PLATFORM_WITH_SCHOOL_FALLBACK,
+        ?array $resolvedRoute = null
     ): SchoolAiGeneration {
         $prompt = $this->buildPrompt($school->name ?? 'المدرسة', $toolType, $title, $details);
+        $quota = $this->getQuotaSummary($school);
+        $route = $resolvedRoute ?? $this->gateway->resolveRoute($school, $scope, (bool) $quota['exceeded']);
+
+        $keySource = $route['key_source'] ?? 'platform';
         $outputText = '';
         $tokensUsed = 0;
         $providerMode = 'fallback';
+        $modelUsed = $route['model'] ?? null;
 
-        if ($this->isConfigured()) {
-            $apiKey = config('services.gemini.api_key');
-            $model = config('services.gemini.model', 'gemini-2.5-flash');
-            $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
-
-            try {
-                $response = Http::timeout(45)->post($endpoint, [
-                    'contents' => [
-                        [
-                            'role' => 'user',
-                            'parts' => [['text' => $prompt]],
-                        ],
-                    ],
-                    'generationConfig' => [
-                        'temperature' => 0.7,
-                        'maxOutputTokens' => 1500,
-                    ],
-                ]);
-
-                if ($response->successful()) {
-                    $text = $response->json('candidates.0.content.parts.0.text');
-                    if (is_string($text) && trim($text) !== '') {
-                        $outputText = trim($text);
-                        $tokensUsed = (int) ($response->json('usageMetadata.totalTokenCount') ?? 0);
-                        $providerMode = 'gemini';
-                    }
-                }
-            } catch (Throwable) {
-                // Gracefully fall back below
+        if (! empty($route['allowed']) && ! empty($route['api_key'])) {
+            $result = $this->gateway->completePrompt($route, $prompt, 1500, 0.7);
+            if ($result['ok'] && $result['text'] !== '') {
+                $outputText = $result['text'];
+                $tokensUsed = $result['tokens_used'];
+                $providerMode = $result['provider_mode'];
+                $modelUsed = $result['model_used'];
             }
         }
 
@@ -123,6 +124,8 @@ class GeminiAiService
             'tokens_used' => $tokensUsed,
             'usage_month' => now()->format('Y-m'),
             'provider_mode' => $providerMode,
+            'key_source' => $keySource,
+            'model_used' => $modelUsed,
         ]);
     }
 

@@ -165,4 +165,39 @@ class SchoolNotificationService
             $recipient->notify($notification);
         }
     }
+
+    public function notifySenderOfTeacherAbsenceReply(TeacherAbsenceInquiry $inquiry): void
+    {
+        if (! Schema::hasTable('notifications')) {
+            return;
+        }
+
+        $inquiry->loadMissing(['teacher:id,name', 'creator:id,name,role']);
+        $teacherName = $inquiry->teacher?->name ?? 'معلم';
+        $typeLabel = $inquiry->inquiry_type?->label() ?? 'استفسار غياب/تأخر';
+
+        $recipients = collect();
+        if ($inquiry->creator) {
+            $recipients->push($inquiry->creator);
+        } else {
+            $recipients = User::where('school_id', $inquiry->school_id)
+                ->where('role', UserRole::VICE_PRINCIPAL->value)
+                ->get();
+        }
+
+        foreach ($recipients as $recipient) {
+            $url = $recipient->isPrincipal()
+                ? '/principal/approvals'
+                : '/vice-principal/school-affairs/attendance-inquiries';
+
+            $recipient->notify(new SchoolWorkflowNotification(
+                type: PlatformNotificationType::ABSENCE_INQUIRY_TEACHER_SUBMITTED,
+                title: "ردّ المعلم أ. {$teacherName} على {$typeLabel}",
+                body: "قام المعلم بتعبئة العذر والتوقيع الإلكتروني على الاستفسار ({$inquiry->inquiry_number}) بانتظار المراجعة والاعتماد.",
+                url: $url,
+                schoolId: $inquiry->school_id,
+                actorName: $teacherName,
+            ));
+        }
+    }
 }

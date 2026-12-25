@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import ComplexBranchesInput from '../../Common/ComplexBranchesInput';
 
 export default function EditSchoolModal({ school, isOpen, onClose, onSuccess }) {
   const [name, setName] = useState('');
+  const [ministryCode, setMinistryCode] = useState('');
+  const [isComplex, setIsComplex] = useState(false);
+  const [branches, setBranches] = useState([]);
   const [stage, setStage] = useState('مجمع كامل');
   const [city, setCity] = useState('');
   const [isActive, setIsActive] = useState(true);
@@ -12,6 +16,9 @@ export default function EditSchoolModal({ school, isOpen, onClose, onSuccess }) 
   useEffect(() => {
     if (school) {
       setName(school.name || '');
+      setMinistryCode(school.ministry_code || '');
+      setIsComplex(Boolean(school.is_complex));
+      setBranches(Array.isArray(school.branches) ? school.branches : []);
       setStage(school.stage || 'مجمع كامل');
       setCity(school.city || 'الرياض');
       setIsActive(Boolean(school.is_active));
@@ -34,6 +41,9 @@ export default function EditSchoolModal({ school, isOpen, onClose, onSuccess }) 
 
       await axios.put(`/super-admin/schools/${school.id}`, {
         name: name.trim(),
+        ministry_code: ministryCode.trim() || null,
+        is_complex: isComplex,
+        branches: isComplex ? branches.filter((b) => String(b.name || '').trim() !== '') : [],
         stage,
         city: city.trim(),
         is_active: isActive,
@@ -72,18 +82,40 @@ export default function EditSchoolModal({ school, isOpen, onClose, onSuccess }) 
             </div>
           )}
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              اسم المدرسة <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1B5E4B]/60"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                اسم المدرسة الأساسي <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1B5E4B]/60"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">الرقم الوزاري</label>
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="مثال: 441205"
+                value={ministryCode}
+                onChange={(e) => setMinistryCode(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-[#0d1526] border border-slate-200 dark:border-[#2B3036] rounded-lg px-3.5 py-2.5 text-sm font-mono text-right text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1B5E4B]/60"
+              />
+            </div>
           </div>
+
+          <ComplexBranchesInput
+            idPrefix="edit_school"
+            isComplex={isComplex}
+            onToggleComplex={setIsComplex}
+            branches={branches}
+            onChangeBranches={setBranches}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">

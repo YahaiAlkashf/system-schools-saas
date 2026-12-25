@@ -32,7 +32,7 @@ class SchoolController extends Controller
      */
     public function index(Request $request): Response|JsonResponse
     {
-        $query = School::query()->withCount([
+        $query = School::query()->with('branches')->withCount([
             'users',
             'students',
             'teachers',
@@ -79,6 +79,13 @@ class SchoolController extends Controller
                 'id' => $school->id,
                 'code' => '#SCH-' . str_pad($school->id, 4, '0', STR_PAD_LEFT),
                 'name' => $school->name,
+                'ministry_code' => $school->ministry_code ?? '',
+                'is_complex' => (bool) $school->is_complex,
+                'branches' => $school->branches->map(fn ($b) => [
+                    'id' => $b->id,
+                    'name' => $b->name,
+                    'ministry_code' => $b->ministry_code ?? '',
+                ])->values(),
                 'initial' => mb_substr($school->name, 0, 1, 'UTF-8'),
                 'stage' => $school->stage ?? 'مجمع كامل',
                 'education_type' => $school->education_type?->value ?? (string) $school->education_type,
@@ -164,13 +171,20 @@ class SchoolController extends Controller
         $validated = $request->validated();
 
         $school = DB::transaction(function () use ($validated, $request) {
+            $isComplex = $request->boolean('is_complex', false);
             $school = School::create([
                 'name' => $validated['name'],
+                'ministry_code' => ! empty($validated['ministry_code']) ? trim((string) $validated['ministry_code']) : null,
+                'is_complex' => $isComplex,
                 'education_type' => $validated['education_type'],
                 'stage' => $validated['stage'] ?? 'مجمع كامل',
                 'city' => $validated['city'] ?? 'الرياض',
                 'is_active' => $request->boolean('is_active', true),
             ]);
+
+            if ($isComplex && ! empty($validated['branches'])) {
+                $this->syncSchoolBranches($school, $validated['branches']);
+            }
 
             // If an admin email was provided, create a principal user for this school
             if (! empty($validated['admin_email'])) {
@@ -252,13 +266,27 @@ class SchoolController extends Controller
     {
         $validated = $request->validated();
 
+        $isComplex = $request->has('is_complex') ? $request->boolean('is_complex') : (bool) $school->is_complex;
+
         $school->update([
             'name' => $validated['name'],
+            'ministry_code' => array_key_exists('ministry_code', $validated)
+                ? (! empty($validated['ministry_code']) ? trim((string) $validated['ministry_code']) : null)
+                : $school->ministry_code,
+            'is_complex' => $isComplex,
             'education_type' => $validated['education_type'] ?? ($school->education_type?->value ?? 'government'),
             'stage' => $validated['stage'] ?? $school->stage,
             'city' => $validated['city'] ?? $school->city,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $school->is_active,
         ]);
+
+        if ($request->has('branches')) {
+            if ($isComplex) {
+                $this->syncSchoolBranches($school, $validated['branches'] ?? []);
+            } else {
+                $school->branches()->delete();
+            }
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -410,8 +438,11 @@ class SchoolController extends Controller
         $autoActivate = $request->boolean('auto_activate_on_sign', true);
 
         [$school, $contract] = DB::transaction(function () use ($v, $plan, $autoActivate, $request, $contractService, $principalEmail, $principalNationalId) {
+            $isComplex = $request->boolean('is_complex', false);
             $school = School::create([
                 'name' => trim($v['name']),
+                'ministry_code' => ! empty($v['ministry_code']) ? trim((string) $v['ministry_code']) : null,
+                'is_complex' => $isComplex,
                 'education_type' => $v['education_type'],
                 'stage' => ! empty($v['stage']) ? trim($v['stage']) : 'مجمع كامل',
                 'city' => ! empty($v['city']) ? trim($v['city']) : 'الرياض',
@@ -419,6 +450,10 @@ class SchoolController extends Controller
                 'pending_payment_activation' => false,
                 'subscription_plan_id' => $plan->id,
             ]);
+
+            if ($isComplex && ! empty($v['branches'])) {
+                $this->syncSchoolBranches($school, $v['branches']);
+            }
 
             $snapshot = PlanPricingCalculator::buildPlanSnapshot($plan, $school);
             $school->update([
@@ -477,5 +512,47 @@ class SchoolController extends Controller
                 'principal_phone' => $contract->principal_phone ?? '',
             ],
         ], 201);
+    }
+
+    /**
+     * Sync complex sub-school branches while preserving existing stamps when branch IDs are kept.
+     *
+     * @param  array<int, array<string, mixed>>  $branches
+     */
+    private function syncSchoolBranches(School $school, array $branches): void
+    {
+        $keptIds = [];
+        $order = 1;
+
+        foreach ($branches as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $ministryCode = ! empty($row['ministry_code']) ? trim((string) $row['ministry_code']) : null;
+            $branchId = ! empty($row['id']) ? (int) $row['id'] : null;
+
+            if ($branchId) {
+                $existing = $school->branches()->where('id', $branchId)->first();
+                if ($existing) {
+                    $existing->update([
+                        'name' => $name,
+                        'ministry_code' => $ministryCode,
+                        'sort_order' => $order++,
+                    ]);
+                    $keptIds[] = $existing->id;
+                    continue;
+                }
+            }
+
+            $created = $school->branches()->create([
+                'name' => $name,
+                'ministry_code' => $ministryCode,
+                'sort_order' => $order++,
+            ]);
+            $keptIds[] = $created->id;
+        }
+
+        $school->branches()->whereNotIn('id', $keptIds)->delete();
     }
 }

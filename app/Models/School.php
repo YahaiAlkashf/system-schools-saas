@@ -15,12 +15,14 @@ class School extends Model
     protected $attributes = [
         'is_active' => true,
         'is_trial' => false,
+        'is_complex' => false,
         'education_type' => 'government',
         'pending_payment_activation' => false,
     ];
 
     protected $fillable = [
         'name',
+        'is_complex',
         'is_active',
         'pending_payment_activation',
         'is_trial',
@@ -54,6 +56,7 @@ class School extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_complex' => 'boolean',
             'pending_payment_activation' => 'boolean',
             'is_trial' => 'boolean',
             'education_type' => EducationType::class,
@@ -94,6 +97,66 @@ class School extends Model
     public function schoolContracts(): HasMany
     {
         return $this->hasMany(SchoolContract::class);
+    }
+
+    public function aiSetting(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(SchoolAiSetting::class);
+    }
+
+    /**
+     * Sub-schools / branches belonging to this school complex.
+     */
+    public function branches(): HasMany
+    {
+        return $this->hasMany(SchoolBranch::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Return all selectable school identities (primary + complex branches) with their stamps.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getStampOptions(): array
+    {
+        $options = [
+            [
+                'key' => 'primary',
+                'branch_id' => null,
+                'name' => $this->name,
+                'ministry_code' => $this->ministry_code ?? '',
+                'is_primary' => true,
+                'has_stamp' => (bool) $this->official_stamp_path,
+                'stamp_url' => $this->official_stamp_path
+                    ? route('principal.settings.stamp', ['v' => $this->updated_at?->timestamp ?? 1])
+                    : null,
+                'stamp_data_uri' => $this->getOfficialStampDataUri(),
+            ],
+        ];
+
+        $branches = $this->relationLoaded('branches')
+            ? $this->branches
+            : $this->branches()->get();
+
+        foreach ($branches as $branch) {
+            $options[] = [
+                'key' => 'branch-' . $branch->id,
+                'branch_id' => $branch->id,
+                'name' => $branch->name,
+                'ministry_code' => $branch->ministry_code ?? '',
+                'is_primary' => false,
+                'has_stamp' => (bool) $branch->official_stamp_path,
+                'stamp_url' => $branch->official_stamp_path
+                    ? route('principal.settings.branches.stamp', [
+                        'branch' => $branch->id,
+                        'v' => $branch->updated_at?->timestamp ?? 1,
+                    ])
+                    : null,
+                'stamp_data_uri' => $branch->getOfficialStampDataUri(),
+            ];
+        }
+
+        return $options;
     }
 
     public function subscriptionPlan(): \Illuminate\Database\Eloquent\Relations\BelongsTo

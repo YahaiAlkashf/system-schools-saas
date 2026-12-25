@@ -1,5 +1,6 @@
-import { usePage } from '@inertiajs/react';
 import { PrinterIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { useSchoolStampSelector } from '../../../hooks/useSchoolStampSelector';
+import SchoolStampSelector from '../../Common/SchoolStampSelector';
 
 export default function TrainingCertificateModal({
   certPreview,
@@ -7,10 +8,14 @@ export default function TrainingCertificateModal({
   principalName = '',
   onClose,
 }) {
-  const { auth } = usePage().props;
-  const branding = auth?.branding || {};
-  const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
-  const signatureSrc = branding.signature_data || null;
+  const {
+    schoolOptions,
+    selectedKey,
+    setSelectedKey,
+    activeSchoolName,
+    activeStampSrc: stampSrc,
+    signatureSrc,
+  } = useSchoolStampSelector(schoolName);
 
   if (!certPreview) return null;
 
@@ -18,21 +23,29 @@ export default function TrainingCertificateModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 print:static print:bg-transparent print:p-0">
       <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl bg-white text-[#1A202C] shadow-2xl overflow-hidden print:max-h-none print:shadow-none print:overflow-visible">
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between px-5 py-3 border-b border-[#E2E6EC] print:hidden">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-[#E2E6EC] print:hidden">
           <h3 className="text-sm font-bold">شهادة حضور برنامج تدريبي</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md hover:bg-slate-100 cursor-pointer"
-          >
-            <XMarkIcon className="w-5 h-5 text-[#5A6577]" />
-          </button>
+          <div className="flex items-center gap-2">
+            <SchoolStampSelector
+              compact
+              schoolOptions={schoolOptions}
+              selectedKey={selectedKey}
+              onChange={(key) => setSelectedKey(key)}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-md hover:bg-slate-100 cursor-pointer"
+            >
+              <XMarkIcon className="w-5 h-5 text-[#5A6577]" />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
         <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 print:overflow-visible print:p-0">
           <div className="border-4 border-double border-[#1B5E4B] rounded-xl p-6 sm:p-8 text-center space-y-4">
-            <div className="text-sm font-bold text-[#1B5E4B]">{schoolName}</div>
+            <div className="text-sm font-bold text-[#1B5E4B]">{activeSchoolName}</div>
             <h2 className="text-2xl font-extrabold text-[#1A202C]">شهادة حضور وتطوير مهني</h2>
             <p className="text-sm text-[#4A5568]">تشهد إدارة المدرسة بأن الأستاذ / الأستاذة:</p>
             <div className="text-xl font-extrabold text-[#1B5E4B]">

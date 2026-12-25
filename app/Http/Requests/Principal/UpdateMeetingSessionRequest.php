@@ -22,6 +22,7 @@ class UpdateMeetingSessionRequest extends FormRequest
         return [
             'title' => ['sometimes', 'required', 'string', 'max:200'],
             'status' => ['sometimes', 'required', Rule::enum(MeetingRoomStatus::class)],
+            'meeting_link' => ['sometimes', 'nullable', 'url', 'max:500'],
             'agenda_items' => ['sometimes', 'array'],
             'polls' => ['sometimes', 'array'],
             'attendees' => ['sometimes', 'array'],

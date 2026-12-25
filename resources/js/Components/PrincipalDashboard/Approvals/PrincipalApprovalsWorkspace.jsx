@@ -19,6 +19,8 @@ import { ALL_VP_SCHEMAS } from '../../VicePrincipalDashboard/Forms/vpOperational
 import { ALL_COUNSELOR_SCHEMAS } from '../../CounselorDashboard/Forms/counselorSchemas';
 import { ALL_ADMIN_STAFF_SCHEMAS } from '../../AdminStaffDashboard/Forms/adminStaffSchemas';
 import PrincipalAbsenceInquiriesSection from './PrincipalAbsenceInquiriesSection';
+import { useSchoolStampSelector } from '../../../hooks/useSchoolStampSelector';
+import SchoolStampSelector from '../../Common/SchoolStampSelector';
 
 const ALL_APPROVABLE_SCHEMAS = [
   ...ALL_VP_SCHEMAS,
@@ -37,6 +39,12 @@ export default function PrincipalApprovalsWorkspace() {
   const { props } = usePage();
   const user = props.auth?.user;
   const branding = props.auth?.branding;
+  const {
+    schoolOptions,
+    selectedKey: selectedSchoolKey,
+    setSelectedKey: setSelectedSchoolKey,
+    activeStampSrc,
+  } = useSchoolStampSelector();
 
   const [records, setRecords] = useState([]);
   const [counts, setCounts] = useState({ all: 0, pending_approval: 0, returned: 0, issued: 0 });
@@ -174,7 +182,7 @@ export default function PrincipalApprovalsWorkspace() {
         submitterSignature: selectedRecord.submitter_signature,
         approverName: selectedRecord.approver_name || user?.name,
         approverSignature: selectedRecord.approver_signature || branding?.signature_data,
-        stampDataUri: branding?.stamp_data_uri || branding?.stamp_url,
+        stampDataUri: activeStampSrc || branding?.stamp_data_uri || branding?.stamp_url,
       }
     : null;
 
@@ -379,6 +387,32 @@ export default function PrincipalApprovalsWorkspace() {
                 <ArrowRightIcon className="w-4 h-4" />
                 <span>العودة للطلبات</span>
               </button>
+              <SchoolStampSelector
+                compact
+                schoolOptions={schoolOptions}
+                selectedKey={selectedSchoolKey}
+                onChange={(key, schoolOpt) => {
+                  setSelectedSchoolKey(key);
+                  setFormState((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          headerMeta: {
+                            ...(prev.headerMeta || {}),
+                            schoolName: schoolOpt?.name || prev.headerMeta?.schoolName || '',
+                          },
+                          signatureMeta: {
+                            ...(prev.signatureMeta || {}),
+                            selectedSchoolKey: key,
+                            stampDataUri: schoolOpt?.stamp_data_uri || null,
+                            stampUrl: schoolOpt?.stamp_url || null,
+                            includeStamp: Boolean(schoolOpt?.stamp_data_uri || schoolOpt?.stamp_url),
+                          },
+                        }
+                      : prev
+                  );
+                }}
+              />
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-base font-bold text-[#1A202C] dark:text-[#ECEFF4]">

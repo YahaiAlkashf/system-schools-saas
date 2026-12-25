@@ -13,6 +13,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useTranslation } from '../../hooks/useTranslation';
 import LanguageSwitcher from '../../Components/Common/LanguageSwitcher';
+import ComplexBranchesInput from '../../Components/Common/ComplexBranchesInput';
 
 const STAGES = ['روضة', 'ابتدائي', 'متوسط', 'ثانوي', 'مجمع تعليمي (ابتدائي + متوسط + ثانوي)'];
 
@@ -36,6 +37,9 @@ export default function SubscribeWizard({
 
   const [step, setStep] = useState(1);
   const [schoolName, setSchoolName] = useState('');
+  const [ministryCode, setMinistryCode] = useState('');
+  const [isComplex, setIsComplex] = useState(false);
+  const [branches, setBranches] = useState([]);
   const [educationType, setEducationType] = useState('government');
   const [stage, setStage] = useState('ابتدائي');
   const [city, setCity] = useState('');
@@ -153,6 +157,9 @@ export default function SubscribeWizard({
     try {
       const { data } = await axios.post('/subscribe/checkout', {
         school_name: schoolName,
+        ministry_code: ministryCode.trim() || null,
+        is_complex: isComplex,
+        branches: isComplex ? branches.filter((b) => String(b.name || '').trim() !== '') : [],
         education_type: educationType,
         stage,
         city,
@@ -245,8 +252,8 @@ export default function SubscribeWizard({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="sm:col-span-2">
-                  <label className="block font-bold mb-1">اسم المدرسة الكامل *</label>
+                <div>
+                  <label className="block font-bold mb-1">اسم المدرسة الأساسي *</label>
                   <input
                     type="text"
                     required
@@ -254,6 +261,28 @@ export default function SubscribeWizard({
                     onChange={(e) => setSchoolName(e.target.value)}
                     placeholder="مثال: متوسطة وثانوية الرواد الأهلية"
                     className="w-full rounded-xl border border-[#D4DAE2] dark:border-[#323840] bg-[#F7F9FB] dark:bg-[#14171A] px-3.5 py-2.5"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold mb-1">الرقم الوزاري للمدرسة</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={ministryCode}
+                    onChange={(e) => setMinistryCode(e.target.value)}
+                    placeholder="مثال: 441205"
+                    className="w-full rounded-xl border border-[#D4DAE2] dark:border-[#323840] bg-[#F7F9FB] dark:bg-[#14171A] px-3.5 py-2.5 font-mono text-right"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <ComplexBranchesInput
+                    idPrefix="subscribe"
+                    isComplex={isComplex}
+                    onToggleComplex={setIsComplex}
+                    branches={branches}
+                    onChangeBranches={setBranches}
                   />
                 </div>
 

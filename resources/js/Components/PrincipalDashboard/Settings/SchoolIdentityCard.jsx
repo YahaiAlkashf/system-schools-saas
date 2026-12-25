@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from '@inertiajs/react';
 import axios from 'axios';
 import { SwatchIcon } from '@heroicons/react/24/outline';
 
@@ -13,7 +14,11 @@ export default function SchoolIdentityCard({
   school,
   educationTracks = [],
   schoolSectors = [],
+  isComplex = false,
+  onToggleComplex,
 }) {
+  const [schoolName, setSchoolName] = useState(school?.name || '');
+  const [city, setCity] = useState(school?.city || '');
   const [educationTrack, setEducationTrack] = useState(school?.education_track || 'public');
   const [sector, setSector] = useState(school?.sector || 'boys');
   const [brandColor, setBrandColor] = useState(school?.brand_color || '#1B5E4B');
@@ -27,14 +32,18 @@ export default function SchoolIdentityCard({
     setMessage(null);
     try {
       const { data } = await axios.put('/principal/settings/identity', {
+        name: schoolName.trim(),
+        city: city.trim() || null,
+        is_complex: Boolean(isComplex),
         education_track: educationTrack,
         sector,
         brand_color: brandColor,
         ministry_code: ministryCode.trim() || null,
       });
-      setMessage({ type: 'success', text: data.message || 'تم حفظ هوية المدرسة بنجاح.' });
+      setMessage({ type: 'success', text: data.message || 'تم حفظ بيانات وهوية المدرسة بنجاح.' });
+      router.reload({ only: ['auth'] });
     } catch (err) {
-      setMessage({ type: 'error', text: err.response?.data?.message || 'تعذّر حفظ الهوية.' });
+      setMessage({ type: 'error', text: err.response?.data?.message || 'تعذّر حفظ البيانات.' });
     } finally {
       setSaving(false);
     }
@@ -61,6 +70,47 @@ export default function SchoolIdentityCard({
       )}
 
       <form onSubmit={handleSave} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-[#4A5568] dark:text-[#CBD5E1] mb-1">اسم المدرسة الأساسي *</label>
+            <input
+              type="text"
+              required
+              value={schoolName}
+              onChange={(e) => setSchoolName(e.target.value)}
+              className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#4A5568] dark:text-[#CBD5E1] mb-1">المدينة / المنطقة</label>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="مثال: الرياض"
+              className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2"
+            />
+          </div>
+        </div>
+
+        <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#F7F9FB] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={Boolean(isComplex)}
+            onChange={(e) => onToggleComplex?.(e.target.checked)}
+            className="w-4 h-4 rounded border-slate-300 text-[#1B5E4B] focus:ring-[#1B5E4B] cursor-pointer"
+          />
+          <div>
+            <span className="text-xs font-bold text-[#1A202C] dark:text-[#ECEFF4]">
+              مجمع مدارس (تفعيل إضافة أكثر من اسم مدرسة وختم ورقم وزاري)
+            </span>
+            <p className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">
+              عند التفعيل يمكنك إضافة المدارس الفرعية ورفع الختم الرسمي لكل مدرسة من القسم بالأسفل.
+            </p>
+          </div>
+        </label>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-semibold text-[#4A5568] dark:text-[#CBD5E1] mb-1">نوع التعليم *</label>

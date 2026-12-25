@@ -75,14 +75,18 @@ export function createEmptyTableRow(columns = [], includeMemberSignature = false
 
 export function buildDefaultSignatureMeta(branding) {
   const defaultSig = branding?.signature_data || null;
-  const stampDataUri = branding?.stamp_data_uri || null;
-  const stampUrl = branding?.stamp_url || null;
+  const primaryOption = Array.isArray(branding?.school_options) && branding.school_options.length > 0
+    ? branding.school_options[0]
+    : null;
+  const stampDataUri = primaryOption?.stamp_data_uri || branding?.stamp_data_uri || null;
+  const stampUrl = primaryOption?.stamp_url || branding?.stamp_url || null;
 
   return {
     includeIssuerSignature: Boolean(defaultSig),
     useDefaultSignature: true,
     issuerSignatureData: defaultSig,
     includeStamp: Boolean(stampDataUri || stampUrl),
+    selectedSchoolKey: primaryOption?.key || 'primary',
     stampDataUri,
     stampUrl,
   };
@@ -225,20 +229,32 @@ export function hydrateFormStateFromRecord(schema, record, user, branding = null
     tables: mergedTables,
     textareas: { ...base.textareas, ...(payload.textareas || {}) },
     signatures: { ...base.signatures, ...(payload.signatures || {}) },
-    signatureMeta: {
-      includeIssuerSignature:
-        savedSigMeta.includeIssuerSignature ?? Boolean(resolvedIssuerSig),
-      useDefaultSignature: useDefaultSig,
-      issuerSignatureData: resolvedIssuerSig,
-      includeStamp:
-        savedSigMeta.stampExplicitlyDisabled === true
-          ? false
-          : savedSigMeta.includeStamp === true
-            ? true
-            : Boolean(branding?.stamp_data_uri || branding?.stamp_url),
-      stampDataUri: branding?.stamp_data_uri || savedSigMeta.stampDataUri || null,
-      stampUrl: branding?.stamp_url || savedSigMeta.stampUrl || null,
-    },
+    signatureMeta: (() => {
+      const selectedKey = savedSigMeta.selectedSchoolKey || 'primary';
+      const matchedOpt = Array.isArray(branding?.school_options)
+        ? branding.school_options.find((o) => o.key === selectedKey) || branding.school_options[0]
+        : null;
+      const resolvedStampDataUri =
+        matchedOpt?.stamp_data_uri || savedSigMeta.stampDataUri || branding?.stamp_data_uri || null;
+      const resolvedStampUrl =
+        matchedOpt?.stamp_url || savedSigMeta.stampUrl || branding?.stamp_url || null;
+
+      return {
+        includeIssuerSignature:
+          savedSigMeta.includeIssuerSignature ?? Boolean(resolvedIssuerSig),
+        useDefaultSignature: useDefaultSig,
+        issuerSignatureData: resolvedIssuerSig,
+        selectedSchoolKey: matchedOpt?.key || selectedKey,
+        includeStamp:
+          savedSigMeta.stampExplicitlyDisabled === true
+            ? false
+            : savedSigMeta.includeStamp === true
+              ? true
+              : Boolean(resolvedStampDataUri || resolvedStampUrl),
+        stampDataUri: resolvedStampDataUri,
+        stampUrl: resolvedStampUrl,
+      };
+    })(),
   };
 }
 

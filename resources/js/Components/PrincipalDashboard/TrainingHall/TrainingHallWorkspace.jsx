@@ -1,18 +1,29 @@
 import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import axios from 'axios';
 import {
   AcademicCapIcon,
   CheckBadgeIcon,
+  ClipboardDocumentCheckIcon,
+  ClipboardDocumentIcon,
   ClockIcon,
   PlusIcon,
   PrinterIcon,
+  SparklesIcon,
   TrashIcon,
   UserPlusIcon,
   UsersIcon,
+  VideoCameraIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import TrainingCertificateModal from './TrainingCertificateModal';
+import EmbeddedMeetingModal from '../../Common/EmbeddedMeetingModal';
+import { generateJitsiRoomUrl } from '../../../utils/jitsi';
+
+function isHttpUrl(val) {
+  return /^https?:\/\//i.test(String(val || '').trim());
+}
 
 const STATUS_BADGE = {
   upcoming: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-300',
@@ -28,11 +39,15 @@ export default function TrainingHallWorkspace({
   deliveryModes = [],
   statuses = [],
 }) {
+  const { props } = usePage();
+  const jitsiConfig = props?.jitsi || { domain: 'meet.jit.si', room_prefix: 'saad-school' };
+
   const [workshops, setWorkshops] = useState([]);
   const [stats, setStats] = useState({ total_workshops: 0, total_hours: 0, total_attendees: 0, total_certificates: 0 });
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -50,6 +65,9 @@ export default function TrainingHallWorkspace({
   const [attendeeName, setAttendeeName] = useState('');
   const [attendeeUserId, setAttendeeUserId] = useState('');
   const [certPreview, setCertPreview] = useState(null);
+  const [activeMeetingEmbed, setActiveMeetingEmbed] = useState(null);
+  const [editingLink, setEditingLink] = useState('');
+  const [savingLink, setSavingLink] = useState(false);
 
   const showToast = (text, kind = 'success') => {
     setFeedback({ text, kind });
@@ -77,6 +95,86 @@ export default function TrainingHallWorkspace({
   useEffect(() => {
     fetchWorkshops();
   }, [fetchWorkshops]);
+
+  useEffect(() => {
+    setEditingLink(selected?.location_or_link || '');
+  }, [selected?.id, selected?.location_or_link]);
+
+  const handleSaveWorkshopLink = async (e) => {
+    e.preventDefault();
+    if (!selected) return;
+    setSavingLink(true);
+    try {
+      await axios.put(`/principal/training-hall/${selected.id}`, {
+        location_or_link: editingLink.trim() || null,
+      });
+      showToast('تم حفظ رابط الاجتماع بنجاح.');
+      fetchWorkshops();
+    } catch {
+      showToast('تعذّر حفظ رابط الاجتماع.', 'error');
+    } finally {
+      setSavingLink(false);
+    }
+  };
+
+  const handleGenerateJitsiForForm = () => {
+    const url = generateJitsiRoomUrl({
+      domain: jitsiConfig.domain,
+      prefix: jitsiConfig.room_prefix,
+      type: 'training',
+    });
+    setForm((prev) => ({ ...prev, location_or_link: url }));
+  };
+
+  const handleGenerateAndSaveJitsiForSelected = async () => {
+    if (!selected) return;
+    const url = generateJitsiRoomUrl({
+      domain: jitsiConfig.domain,
+      prefix: jitsiConfig.room_prefix,
+      type: 'training',
+    });
+    setEditingLink(url);
+    setSavingLink(true);
+    try {
+      await axios.put(`/principal/training-hall/${selected.id}`, {
+        location_or_link: url,
+      });
+      showToast('تم إنشاء غرفة التدريب الداخلية (Jitsi) وحفظ الرابط بنجاح.');
+      fetchWorkshops();
+    } catch {
+      showToast('تعذّر حفظ رابط الغرفة.', 'error');
+    } finally {
+      setSavingLink(false);
+    }
+  };
+
+  const handleAutoAttendWorkshop = useCallback(
+    async ({ displayName, userId }) => {
+      if (!activeMeetingEmbed?.workshopId || !displayName) return { recorded: false };
+      const { data } = await axios.post(
+        `/principal/training-hall/${activeMeetingEmbed.workshopId}/auto-attend`,
+        { attendee_name: displayName, user_id: userId || null }
+      );
+      if (data?.recorded) {
+        showToast(`تم تسجيل حضور المتدرب «${displayName}» وإصدار الشهادة تلقائياً.`);
+        fetchWorkshops();
+      }
+      return data;
+    },
+    [activeMeetingEmbed?.workshopId, fetchWorkshops]
+  );
+
+  const handleCopyWorkshopLink = async (link) => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedLink(true);
+      showToast('تم نسخ رابط التدريب لمشاركته مع المتدربين.');
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      showToast('تعذّر نسخ الرابط.', 'error');
+    }
+  };
 
   const handleSaveWorkshop = async (e) => {
     e.preventDefault();
@@ -271,12 +369,80 @@ export default function TrainingHallWorkspace({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="border-b border-[#E2E6EC] dark:border-[#2B3036] pb-3">
-                <h2 className="text-base font-extrabold text-[#1A202C] dark:text-[#ECEFF4]">{selected.title}</h2>
-                <div className="text-xs text-[#5A6577] mt-1">
-                  المدرب: <strong>{selected.trainer_name}</strong> • التاريخ: <span className="tabular-nums">{selected.workshop_date}</span> • {selected.hours} ساعات تدريبية
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E6EC] dark:border-[#2B3036] pb-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-[#1A202C] dark:text-[#ECEFF4]">{selected.title}</h2>
+                  <div className="text-xs text-[#5A6577] mt-1">
+                    المدرب: <strong>{selected.trainer_name}</strong> • التاريخ: <span className="tabular-nums">{selected.workshop_date}</span> • {selected.hours} ساعات تدريبية • {selected.delivery_mode_label}
+                  </div>
+                  {selected.location_or_link && !isHttpUrl(selected.location_or_link) && (
+                    <div className="text-[11px] text-[#5A6577] mt-0.5">المقر: {selected.location_or_link}</div>
+                  )}
                 </div>
+
+                {isHttpUrl(selected.location_or_link) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveMeetingEmbed({
+                        workshopId: selected.id,
+                        url: selected.location_or_link,
+                        title: selected.title,
+                        subtitle: `المدرب: ${selected.trainer_name} — ${selected.workshop_date}`,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                  >
+                    <VideoCameraIcon className="w-4 h-4" />
+                    <span>الانضمام للميتنج</span>
+                  </button>
+                )}
               </div>
+
+              {/* Quick Meeting Link Editor for Online / Hybrid Workshops */}
+              {(selected.delivery_mode === 'online' || selected.delivery_mode === 'hybrid') && (
+                <form onSubmit={handleSaveWorkshopLink} className="flex flex-wrap items-center gap-2 rounded-lg bg-[#F7F8FA] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036] p-2.5">
+                  <VideoCameraIcon className="w-4 h-4 text-sky-600 shrink-0" />
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={editingLink}
+                    onChange={(e) => setEditingLink(e.target.value)}
+                    placeholder={`https://${jitsiConfig.domain}/...`}
+                    className="flex-1 min-w-[200px] rounded-md border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#1C2024] text-xs px-2.5 py-1.5"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingLink}
+                    onClick={handleGenerateAndSaveJitsiForSelected}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    <SparklesIcon className="w-3.5 h-3.5" />
+                    <span>إنشاء غرفة Jitsi</span>
+                  </button>
+                  {isHttpUrl(selected.location_or_link) && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyWorkshopLink(selected.location_or_link)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#1C2024] hover:bg-[#F3F5F7] text-[11px] font-bold text-[#374151] dark:text-[#D1D5DB] cursor-pointer"
+                    >
+                      {copiedLink ? (
+                        <ClipboardDocumentCheckIcon className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <ClipboardDocumentIcon className="w-3.5 h-3.5" />
+                      )}
+                      <span>{copiedLink ? 'تم النسخ' : 'نسخ'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={savingLink}
+                    className="px-3 py-1.5 rounded-md bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {savingLink ? 'حفظ...' : 'حفظ الرابط'}
+                  </button>
+                </form>
+              )}
 
               {/* Add Attendee Form */}
               <form onSubmit={handleAddAttendee} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -380,6 +546,46 @@ export default function TrainingHallWorkspace({
                   <label className="block text-xs font-semibold mb-1">الساعات المعتمدة *</label>
                   <input type="number" min="1" max="100" required value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2 font-mono" />
                 </div>
+                <div className="sm:col-span-2">
+                  {form.delivery_mode === 'online' || form.delivery_mode === 'hybrid' ? (
+                    <>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label className="block text-xs font-semibold">
+                          رابط الميتنج (غرفة Jitsi داخلية أو رابط خارجي)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleGenerateJitsiForForm}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-900/30 text-[#1B5E4B] dark:text-[#7AC7AE] hover:bg-emerald-100 text-[11px] font-bold cursor-pointer"
+                        >
+                          <SparklesIcon className="w-3.5 h-3.5" />
+                          <span>إنشاء غرفة Jitsi تلقائياً</span>
+                        </button>
+                      </div>
+                      <input
+                        type="url"
+                        dir="ltr"
+                        value={form.location_or_link}
+                        onChange={(e) => setForm({ ...form, location_or_link: e.target.value })}
+                        placeholder={`https://${jitsiConfig.domain}/...`}
+                        className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <label className="block text-xs font-semibold mb-1">
+                        مقر / قاعة التدريب (اختياري)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.location_or_link}
+                        onChange={(e) => setForm({ ...form, location_or_link: e.target.value })}
+                        placeholder="مثال: قاعة مصادر التعلم"
+                        className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2"
+                      />
+                    </>
+                  )}
+                </div>
               </div>
               <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E6EC] dark:border-[#2B3036]">
                 <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg border text-xs font-semibold">إلغاء</button>
@@ -397,6 +603,15 @@ export default function TrainingHallWorkspace({
         schoolName={schoolName}
         principalName={principalName}
         onClose={() => setCertPreview(null)}
+      />
+
+      <EmbeddedMeetingModal
+        open={Boolean(activeMeetingEmbed)}
+        url={activeMeetingEmbed?.url || ''}
+        title={activeMeetingEmbed?.title || ''}
+        subtitle={activeMeetingEmbed?.subtitle || ''}
+        onParticipantJoin={handleAutoAttendWorkshop}
+        onClose={() => setActiveMeetingEmbed(null)}
       />
     </div>
   );

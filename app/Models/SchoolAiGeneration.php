@@ -21,6 +21,8 @@ class SchoolAiGeneration extends Model
         'tokens_used',
         'usage_month',
         'provider_mode',
+        'key_source',
+        'model_used',
     ];
 
     protected $casts = [

@@ -1,5 +1,6 @@
 import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import axios from 'axios';
 import {
   ClipboardDocumentIcon,
@@ -97,6 +98,7 @@ export default function AiAssistantWorkspace({
   };
 
   const pct = quota.is_unlimited || !quota.limit ? 0 : Math.min(100, Math.round((quota.used / quota.limit) * 100));
+  const blockedByQuota = Boolean(quota.exceeded) && !Boolean(quota.can_continue_with_school_key);
 
   return (
     <div className="space-y-6">
@@ -145,6 +147,27 @@ export default function AiAssistantWorkspace({
             />
           </div>
         )}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          {quota.can_continue_with_school_key ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold">
+              التحويل التلقائي مفعل — يعمل الآن على مفتاح المدرسة ({quota.school_ai_provider}: {quota.school_ai_model})
+            </span>
+          ) : quota.has_school_ai_key ? (
+            <span className="text-[#5A6577] dark:text-[#9AA3AF]">
+              مفتاح المدرسة الخاص مرتبط ({quota.school_ai_provider}) وسيعمل تلقائياً عند انتهاء حصة الباقة.
+            </span>
+          ) : (
+            <span className="text-[#5A6577] dark:text-[#9AA3AF]">
+              يمكنك ربط مفتاح AI خاص بمدرستك (Gemini / ChatGPT / Claude) للاستمرار بعد انتهاء حصة الباقة.
+            </span>
+          )}
+          <Link
+            href="/principal/settings"
+            className="font-bold text-[#1B5E4B] dark:text-[#7AC7AE] hover:underline"
+          >
+            إعدادات مفتاح AI الخاص ←
+          </Link>
+        </div>
       </div>
 
       {feedback && (
@@ -198,11 +221,19 @@ export default function AiAssistantWorkspace({
 
           <button
             type="submit"
-            disabled={generating || quota.exceeded}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-bold disabled:opacity-50"
+            disabled={generating || blockedByQuota}
+            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
           >
             <SparklesIcon className="w-4 h-4" />
-            <span>{generating ? 'جاري التوليد عبر Gemini...' : quota.exceeded ? 'بلغت الحد الشهري للباقة' : 'توليد المحتوى الآن'}</span>
+            <span>
+              {generating
+                ? 'جاري التوليد...'
+                : blockedByQuota
+                  ? 'بلغت الحد الشهري — اربط مفتاحك من الإعدادات'
+                  : quota.can_continue_with_school_key
+                    ? `توليد بمفتاح المدرسة (${quota.school_ai_provider || 'AI'})`
+                    : 'توليد المحتوى الآن'}
+            </span>
           </button>
         </form>
 

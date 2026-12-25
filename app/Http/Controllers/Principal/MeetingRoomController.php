@@ -133,6 +133,49 @@ class MeetingRoomController extends Controller
         ]);
     }
 
+    public function recordAutoAttendance(Request $request, SchoolMeetingSession $meeting): JsonResponse
+    {
+        if ($meeting->school_id !== $request->user()->school_id) {
+            abort(403, 'غير مصرح لك بتسجيل الحضور في هذا الاجتماع.');
+        }
+
+        $validated = $request->validate([
+            'attendee_name' => ['required', 'string', 'max:120'],
+        ]);
+
+        $name = trim($validated['attendee_name']);
+        if ($name === '' || mb_strtolower($name) === 'fellow jitster') {
+            return response()->json([
+                'recorded' => false,
+                'attendees' => $meeting->attendees ?? [],
+            ]);
+        }
+
+        $attendees = array_values(array_filter(
+            array_map(fn ($item) => trim((string) $item), $meeting->attendees ?? []),
+            fn ($item) => $item !== ''
+        ));
+
+        $normalizedTarget = mb_strtolower($name);
+        $alreadyExists = collect($attendees)->contains(
+            fn (string $existing) => mb_strtolower($existing) === $normalizedTarget
+        );
+
+        if (! $alreadyExists) {
+            $attendees[] = $name;
+            $meeting->update(['attendees' => $attendees]);
+        }
+
+        return response()->json([
+            'recorded' => ! $alreadyExists,
+            'attendee_name' => $name,
+            'attendees' => $attendees,
+            'message' => $alreadyExists
+                ? 'المشارك مسجل مسبقاً في قائمة الحضور.'
+                : 'تم تسجيل حضور المشارك تلقائياً.',
+        ]);
+    }
+
     public function destroy(Request $request, SchoolMeetingSession $meeting): JsonResponse
     {
         if ($meeting->school_id !== $request->user()->school_id) {

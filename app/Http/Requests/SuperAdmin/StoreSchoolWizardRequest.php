@@ -17,6 +17,11 @@ class StoreSchoolWizardRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255', 'unique:schools,name'],
+            'ministry_code' => ['nullable', 'string', 'max:40'],
+            'is_complex' => ['nullable', 'boolean'],
+            'branches' => ['nullable', 'array'],
+            'branches.*.name' => ['required_with:branches', 'string', 'max:255'],
+            'branches.*.ministry_code' => ['nullable', 'string', 'max:40'],
             'education_type' => ['required', Rule::enum(EducationType::class)],
             'stage' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],

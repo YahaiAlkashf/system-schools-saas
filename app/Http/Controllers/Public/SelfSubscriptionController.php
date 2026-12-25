@@ -137,8 +137,11 @@ class SelfSubscriptionController extends Controller
         ], $snapshot);
 
         [$school, $contract] = DB::transaction(function () use ($user, $v, $plan, $snapshot, $eduType, $template, $rendered, $request) {
+            $isComplex = $request->boolean('is_complex', false);
             $school = School::create([
                 'name' => trim($v['school_name']),
+                'ministry_code' => ! empty($v['ministry_code']) ? trim((string) $v['ministry_code']) : null,
+                'is_complex' => $isComplex,
                 'email' => $user->email,
                 'phone' => $v['phone'] ?? $user->phone,
                 'stage' => $v['stage'],
@@ -152,6 +155,21 @@ class SelfSubscriptionController extends Controller
                 'subscription_price' => (float) ($snapshot['gross_amount'] ?? 0),
                 'ai_monthly_limit' => $snapshot['ai_monthly_limit'] ?? null,
             ]);
+
+            if ($isComplex && ! empty($v['branches'])) {
+                $order = 1;
+                foreach ($v['branches'] as $branch) {
+                    $branchName = trim((string) ($branch['name'] ?? ''));
+                    if ($branchName === '') {
+                        continue;
+                    }
+                    $school->branches()->create([
+                        'name' => $branchName,
+                        'ministry_code' => ! empty($branch['ministry_code']) ? trim((string) $branch['ministry_code']) : null,
+                        'sort_order' => $order++,
+                    ]);
+                }
+            }
 
             $contract = SchoolContract::create([
                 'school_id' => $school->id,

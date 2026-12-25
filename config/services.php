@@ -52,4 +52,9 @@ return [
         'currency' => strtolower((string) env('STRIPE_CURRENCY', 'sar')),
     ],
 
+    'jitsi' => [
+        'domain' => trim(preg_replace('#^https?://#i', '', (string) env('JITSI_DOMAIN', 'meet.jit.si')), '/'),
+        'room_prefix' => trim((string) env('JITSI_ROOM_PREFIX', 'saad-school'), '-'),
+    ],
+
 ];

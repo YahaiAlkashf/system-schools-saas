@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import SignaturePad from '../Common/SignaturePad';
+import SchoolStampSelector from '../../Common/SchoolStampSelector';
 import {
   createDefaultMemberSignature,
   createEmptyTableRow,
@@ -596,6 +597,32 @@ export default function DynamicFormPanel({
 
           {/* Auto-attach Signature & Stamp Controls */}
           <div className="p-2.5 rounded-md bg-[#F7F8FA] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036] space-y-2.5">
+            {Array.isArray(branding?.school_options) && branding.school_options.length > 1 && (
+              <SchoolStampSelector
+                schoolOptions={branding.school_options}
+                selectedKey={formState.signatureMeta?.selectedSchoolKey || 'primary'}
+                label="المدرسة والختم:"
+                onChange={(key, schoolOpt) => {
+                  const nextStampDataUri = schoolOpt?.stamp_data_uri || null;
+                  const nextStampUrl = schoolOpt?.stamp_url || null;
+                  onChange((prev) => ({
+                    ...prev,
+                    headerMeta: {
+                      ...(prev.headerMeta || {}),
+                      schoolName: schoolOpt?.name || prev.headerMeta?.schoolName || '',
+                    },
+                    signatureMeta: {
+                      ...(prev.signatureMeta || {}),
+                      selectedSchoolKey: key,
+                      stampDataUri: nextStampDataUri,
+                      stampUrl: nextStampUrl,
+                      includeStamp: Boolean(nextStampDataUri || nextStampUrl),
+                    },
+                  }));
+                }}
+              />
+            )}
+
             <div className="flex flex-wrap items-center gap-3 text-[11px]">
               <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[#1A202C] dark:text-[#ECEFF4]">
                 <input

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { confirmDialog } from '../../../Context/ConfirmContext';
 import {
   CheckCircleIcon,
+  ClipboardDocumentCheckIcon,
+  ClipboardDocumentIcon,
   ClockIcon,
   HandThumbDownIcon,
   HandThumbUpIcon,
@@ -10,10 +13,13 @@ import {
   PlayIcon,
   PlusIcon,
   PrinterIcon,
+  SparklesIcon,
   TrashIcon,
   VideoCameraIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import EmbeddedMeetingModal from '../../Common/EmbeddedMeetingModal';
+import { generateJitsiRoomUrl } from '../../../utils/jitsi';
 
 const STATUS_BADGE = {
   scheduled: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-300',
@@ -29,11 +35,15 @@ function formatTimer(seconds) {
 }
 
 export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }) {
+  const { props } = usePage();
+  const jitsiConfig = props?.jitsi || { domain: 'meet.jit.si', room_prefix: 'saad-school' };
+
   const [meetings, setMeetings] = useState([]);
   const [stats, setStats] = useState({ total_meetings: 0, scheduled: 0, in_progress: 0, completed: 0 });
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Live agenda countdown timer
   const [timerRunning, setTimerRunning] = useState(false);
@@ -57,6 +67,7 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [activeMeetingEmbed, setActiveMeetingEmbed] = useState(null);
 
   const showToast = (text, kind = 'success') => {
     setFeedback({ text, kind });
@@ -190,6 +201,53 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
     }
   };
 
+  const handleGenerateJitsiForForm = () => {
+    const url = generateJitsiRoomUrl({
+      domain: jitsiConfig.domain,
+      prefix: jitsiConfig.room_prefix,
+      type: 'meeting',
+    });
+    setForm((prev) => ({ ...prev, meeting_link: url }));
+  };
+
+  const handleCreateInternalRoomForSelected = async () => {
+    if (!selected) return;
+    const url = generateJitsiRoomUrl({
+      domain: jitsiConfig.domain,
+      prefix: jitsiConfig.room_prefix,
+      type: 'meeting',
+    });
+    await handleUpdateSelected({ meeting_link: url });
+  };
+
+  const handleAutoAttendMeeting = useCallback(
+    async ({ displayName }) => {
+      if (!activeMeetingEmbed?.meetingId || !displayName) return { recorded: false };
+      const { data } = await axios.post(
+        `/principal/meetings-room/${activeMeetingEmbed.meetingId}/auto-attend`,
+        { attendee_name: displayName }
+      );
+      if (data?.recorded) {
+        showToast(`تم تسجيل حضور «${displayName}» في الاجتماع تلقائياً.`);
+        fetchMeetings();
+      }
+      return data;
+    },
+    [activeMeetingEmbed?.meetingId, fetchMeetings]
+  );
+
+  const handleCopyMeetingLink = async (link) => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedLink(true);
+      showToast('تم نسخ رابط الاجتماع لمشاركته مع الحضور.');
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      showToast('تعذّر نسخ الرابط.', 'error');
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!(await confirmDialog({
       title: 'حذف الاجتماع',
@@ -315,16 +373,46 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
-                  {selected.meeting_link && (
-                    <a
-                      href={selected.meeting_link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold"
+                  {selected.meeting_link ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveMeetingEmbed({
+                            meetingId: selected.id,
+                            url: selected.meeting_link,
+                            title: selected.title,
+                            subtitle: `${selected.committee_name || schoolName} — ${selected.meeting_date}${selected.start_time ? ` (${selected.start_time})` : ''}`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <VideoCameraIcon className="w-4 h-4" />
+                        <span>الانضمام للميتنج</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyMeetingLink(selected.meeting_link)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] hover:bg-[#F3F5F7] text-xs font-semibold text-[#374151] dark:text-[#D1D5DB] cursor-pointer"
+                        title="نسخ رابط الدعوة"
+                      >
+                        {copiedLink ? (
+                          <ClipboardDocumentCheckIcon className="w-4 h-4 text-emerald-600" />
+                        ) : (
+                          <ClipboardDocumentIcon className="w-4 h-4" />
+                        )}
+                        <span>{copiedLink ? 'تم النسخ' : 'نسخ الرابط'}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleCreateInternalRoomForSelected}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
                     >
-                      <VideoCameraIcon className="w-4 h-4" />
-                      <span>انضمام للبث</span>
-                    </a>
+                      <SparklesIcon className="w-4 h-4" />
+                      <span>إنشاء غرفة اجتماع داخلية</span>
+                    </button>
                   )}
                   <select
                     value={selected.status}
@@ -484,9 +572,19 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
                   <label className="block text-xs font-semibold mb-1">وقت البدء</label>
                   <input type="time" value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">رابط البث (Teams / Zoom)</label>
-                  <input type="url" value={form.meeting_link} onChange={(e) => setForm({ ...form, meeting_link: e.target.value })} placeholder="https://..." className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" />
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-semibold">رابط الميتنج (غرفة Jitsi داخلية أو رابط خارجي)</label>
+                    <button
+                      type="button"
+                      onClick={handleGenerateJitsiForForm}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-900/30 text-[#1B5E4B] dark:text-[#7AC7AE] hover:bg-emerald-100 text-[11px] font-bold cursor-pointer"
+                    >
+                      <SparklesIcon className="w-3.5 h-3.5" />
+                      <span>إنشاء غرفة Jitsi تلقائياً</span>
+                    </button>
+                  </div>
+                  <input type="url" value={form.meeting_link} onChange={(e) => setForm({ ...form, meeting_link: e.target.value })} placeholder={`https://${jitsiConfig.domain}/...`} className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2" dir="ltr" />
                 </div>
               </div>
 
@@ -562,6 +660,15 @@ export default function MeetingsRoomWorkspace({ schoolName = '', statuses = [] }
           </div>
         </div>
       )}
+
+      <EmbeddedMeetingModal
+        open={Boolean(activeMeetingEmbed)}
+        url={activeMeetingEmbed?.url || ''}
+        title={activeMeetingEmbed?.title || ''}
+        subtitle={activeMeetingEmbed?.subtitle || ''}
+        onParticipantJoin={handleAutoAttendMeeting}
+        onClose={() => setActiveMeetingEmbed(null)}
+      />
     </div>
   );
 }

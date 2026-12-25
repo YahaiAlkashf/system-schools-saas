@@ -201,6 +201,108 @@ class TrainingHallController extends Controller
         ]);
     }
 
+    public function recordAutoAttendance(Request $request, SchoolTrainingWorkshop $workshop): JsonResponse
+    {
+        $user = $request->user();
+        if ($workshop->school_id !== $user->school_id) {
+            abort(403, 'غير مصرح لك بتسجيل الحضور في هذه الورشة.');
+        }
+
+        $validated = $request->validate([
+            'attendee_name' => ['required', 'string', 'max:120'],
+            'user_id' => ['nullable', 'integer'],
+        ]);
+
+        $name = trim($validated['attendee_name']);
+        if ($name === '' || mb_strtolower($name) === 'fellow jitster') {
+            return response()->json(['recorded' => false]);
+        }
+
+        $schoolId = $user->school_id;
+        $matchedUser = null;
+
+        if (! empty($validated['user_id'])) {
+            $matchedUser = User::where('school_id', $schoolId)
+                ->where('id', (int) $validated['user_id'])
+                ->first();
+        }
+
+        if (! $matchedUser) {
+            $matchedUser = User::where('school_id', $schoolId)
+                ->where('name', $name)
+                ->first();
+        }
+
+        $existing = SchoolTrainingAttendee::where('workshop_id', $workshop->id)
+            ->where(function ($q) use ($matchedUser, $name) {
+                if ($matchedUser) {
+                    $q->where('user_id', $matchedUser->id)
+                        ->orWhereRaw('LOWER(TRIM(attendee_name)) = ?', [mb_strtolower($name)]);
+                } else {
+                    $q->whereRaw('LOWER(TRIM(attendee_name)) = ?', [mb_strtolower($name)]);
+                }
+            })
+            ->first();
+
+        if ($existing) {
+            if ($existing->attended && $existing->certificate_code) {
+                return response()->json([
+                    'recorded' => false,
+                    'already_attended' => true,
+                    'attendee_name' => $existing->attendee_name,
+                ]);
+            }
+
+            $certCode = $existing->certificate_code;
+            if (! $certCode) {
+                $seq = SchoolTrainingAttendee::where('school_id', $schoolId)->count() + 1;
+                $certCode = sprintf('CERT-%d-%s-%04d', $schoolId, now()->format('Y'), $seq);
+            }
+
+            $existing->update([
+                'user_id' => $existing->user_id ?? $matchedUser?->id,
+                'attended' => true,
+                'certificate_code' => $certCode,
+            ]);
+
+            return response()->json([
+                'recorded' => true,
+                'updated' => true,
+                'attendee' => [
+                    'id' => $existing->id,
+                    'attendee_name' => $existing->attendee_name,
+                    'certificate_code' => $certCode,
+                ],
+                'message' => 'تم تأكيد حضور المتدرب وإصدار الشهادة تلقائياً.',
+            ]);
+        }
+
+        $seq = SchoolTrainingAttendee::where('school_id', $schoolId)->count() + 1;
+        $certCode = sprintf('CERT-%d-%s-%04d', $schoolId, now()->format('Y'), $seq);
+
+        $attendee = SchoolTrainingAttendee::create([
+            'school_id' => $schoolId,
+            'workshop_id' => $workshop->id,
+            'user_id' => $matchedUser?->id,
+            'attendee_name' => $matchedUser?->name ?? $name,
+            'attendee_role' => $matchedUser ? 'منسوب المدرسة' : 'مشارك خارجي',
+            'attended' => true,
+            'certificate_code' => $certCode,
+            'badge_title' => 'شارة التطوير المهني',
+        ]);
+
+        return response()->json([
+            'recorded' => true,
+            'created' => true,
+            'attendee' => [
+                'id' => $attendee->id,
+                'attendee_name' => $attendee->attendee_name,
+                'certificate_code' => $attendee->certificate_code,
+            ],
+            'message' => 'تم تسجيل حضور المتدرب وإصدار الشهادة الرقمية تلقائياً.',
+        ], 201);
+    }
+
     public function removeAttendee(Request $request, SchoolTrainingAttendee $attendee): JsonResponse
     {
         if ($attendee->school_id !== $request->user()->school_id) {

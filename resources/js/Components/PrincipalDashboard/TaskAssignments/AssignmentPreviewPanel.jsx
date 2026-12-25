@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { usePage } from '@inertiajs/react';
 import DocumentPageShell from './DocumentPageShell';
+import { useSchoolStampSelector } from '../../../hooks/useSchoolStampSelector';
+import SchoolStampSelector from '../../Common/SchoolStampSelector';
 
 function renderHighlightedValue(row) {
   if (Array.isArray(row.value)) {
@@ -33,21 +34,33 @@ function renderHighlightedValue(row) {
 
 export default function AssignmentPreviewPanel({ template, form }) {
   const [zoom, setZoom] = useState(0.68);
-  const { auth } = usePage().props;
-  const branding = auth?.branding || {};
-  const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
-  const signatureSrc = branding.signature_data || null;
+  const {
+    schoolOptions,
+    selectedKey,
+    setSelectedKey,
+    activeSchoolName,
+    activeStampSrc: stampSrc,
+    signatureSrc,
+  } = useSchoolStampSelector(form.schoolName);
+  const effectiveSchoolName = schoolOptions.length > 1 ? activeSchoolName : form.schoolName;
 
   return (
     <div className="bg-[#EAEEF3] dark:bg-[#181C20] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg flex flex-col h-full overflow-hidden">
       {/* Preview Toolbar */}
-      <div className="px-4 py-3 bg-white dark:bg-[#1C2024] border-b border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between gap-3">
+      <div className="px-4 py-3 bg-white dark:bg-[#1C2024] border-b border-[#E2E6EC] dark:border-[#2B3036] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[18px] text-[#1B5E4B] dark:text-[#7AC7AE]">visibility</span>
           <span className="text-xs font-bold text-[#1A202C] dark:text-[#ECEFF4]">
             معاينة حية ({template.pagesCount} صفحات A4)
           </span>
         </div>
+
+        <SchoolStampSelector
+          compact
+          schoolOptions={schoolOptions}
+          selectedKey={selectedKey}
+          onChange={(key) => setSelectedKey(key)}
+        />
 
         <div className="flex items-center gap-1">
           {[
@@ -82,7 +95,7 @@ export default function AssignmentPreviewPanel({ template, form }) {
           }}
         >
           {/* ================= PAGE 1: DECISION PAGE ================= */}
-          <DocumentPageShell schoolName={form.schoolName} regionName={form.regionName}>
+          <DocumentPageShell schoolName={effectiveSchoolName} regionName={form.regionName}>
             {/* Decision Title Banner */}
             <div className="flex justify-center mb-6">
               <div className="bg-[#C5E0B4] border border-[#183642] px-10 py-2 min-w-[490px] text-center">

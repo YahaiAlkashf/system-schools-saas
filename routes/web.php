@@ -357,6 +357,15 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::post('/signature', [SettingsController::class, 'updateSignature'])->name('signature.update');
         Route::delete('/signature', [SettingsController::class, 'deleteSignature'])->name('signature.delete');
         Route::put('/identity', [SettingsController::class, 'updateIdentity'])->name('identity.update');
+        Route::post('/branches', [SettingsController::class, 'storeBranch'])->name('branches.store');
+        Route::put('/branches/{branch}', [SettingsController::class, 'updateBranch'])->name('branches.update');
+        Route::delete('/branches/{branch}', [SettingsController::class, 'deleteBranch'])->name('branches.delete');
+        Route::get('/branches/{branch}/stamp', [SettingsController::class, 'showBranchStamp'])->name('branches.stamp');
+        Route::post('/branches/{branch}/stamp', [SettingsController::class, 'uploadBranchStamp'])->name('branches.stamp.upload');
+        Route::delete('/branches/{branch}/stamp', [SettingsController::class, 'deleteBranchStamp'])->name('branches.stamp.delete');
+        Route::put('/ai', [SettingsController::class, 'updateAiSettings'])->name('ai.update');
+        Route::post('/ai/test', [SettingsController::class, 'testAiConnection'])->name('ai.test');
+        Route::delete('/ai/key', [SettingsController::class, 'deleteAiKey'])->name('ai.key.delete');
     });
 
     // Academic Calendar (التقويم الدراسي والمزامنة من fawazhs.sa)
@@ -559,6 +568,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::post('/', [MeetingRoomController::class, 'store'])->name('store');
         Route::put('/{meeting}', [MeetingRoomController::class, 'update'])->name('update');
         Route::post('/{meeting}/vote', [MeetingRoomController::class, 'vote'])->name('vote');
+        Route::post('/{meeting}/auto-attend', [MeetingRoomController::class, 'recordAutoAttendance'])->name('auto-attend');
         Route::delete('/{meeting}', [MeetingRoomController::class, 'destroy'])->name('destroy');
     });
 
@@ -570,6 +580,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::put('/{workshop}', [TrainingHallController::class, 'update'])->name('update');
         Route::delete('/{workshop}', [TrainingHallController::class, 'destroy'])->name('destroy');
         Route::post('/{workshop}/attendees', [TrainingHallController::class, 'addAttendee'])->name('attendees.store');
+        Route::post('/{workshop}/auto-attend', [TrainingHallController::class, 'recordAutoAttendance'])->name('auto-attend');
         Route::post('/attendees/{attendee}/toggle', [TrainingHallController::class, 'toggleAttendance'])->name('attendees.toggle');
         Route::delete('/attendees/{attendee}', [TrainingHallController::class, 'removeAttendee'])->name('attendees.destroy');
     });

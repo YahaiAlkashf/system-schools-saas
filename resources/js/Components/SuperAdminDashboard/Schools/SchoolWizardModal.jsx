@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import axios from 'axios';
+import ComplexBranchesInput from '../../Common/ComplexBranchesInput';
 
 export default function SchoolWizardModal({ isOpen, onClose, educationTypes = [], activePlans = [], onSuccess }) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     name: '',
+    ministry_code: '',
+    is_complex: false,
+    branches: [],
     education_type: 'government',
     stage: 'مجمع كامل',
     city: 'الرياض',
@@ -61,7 +65,14 @@ export default function SchoolWizardModal({ isOpen, onClose, educationTypes = []
     setError('');
     setBusy(true);
     try {
-      const res = await axios.post('/super-admin/schools/wizard', form);
+      const payload = {
+        ...form,
+        ministry_code: form.ministry_code?.trim() || null,
+        branches: form.is_complex
+          ? (form.branches || []).filter((b) => String(b.name || '').trim() !== '')
+          : [],
+      };
+      const res = await axios.post('/super-admin/schools/wizard', payload);
       setCreatedContract(res.data.contract);
       setWhatsappPhone(form.principal_phone || '');
       setStep(4);
@@ -110,9 +121,22 @@ export default function SchoolWizardModal({ isOpen, onClose, educationTypes = []
 
         {step === 1 && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-            <div className="sm:col-span-2">
-              <label className="mb-1 block font-bold">اسم المدرسة الكامل *</label>
+            <div>
+              <label className="mb-1 block font-bold">اسم المدرسة الأساسي *</label>
               <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2" />
+            </div>
+            <div>
+              <label className="mb-1 block font-bold">الرقم الوزاري للمدرسة</label>
+              <input type="text" dir="ltr" value={form.ministry_code} onChange={(e) => setForm({ ...form, ministry_code: e.target.value })} placeholder="مثال: 441205" className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-right" />
+            </div>
+            <div className="sm:col-span-2">
+              <ComplexBranchesInput
+                idPrefix="wizard"
+                isComplex={form.is_complex}
+                onToggleComplex={(checked) => setForm((prev) => ({ ...prev, is_complex: checked }))}
+                branches={form.branches}
+                onChangeBranches={(branches) => setForm((prev) => ({ ...prev, branches }))}
+              />
             </div>
             <div>
               <label className="mb-1 block font-bold">نوع التعليم *</label>
