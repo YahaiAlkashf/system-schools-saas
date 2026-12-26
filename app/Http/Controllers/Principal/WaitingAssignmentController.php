@@ -24,7 +24,20 @@ class WaitingAssignmentController extends Controller
         $validated = $request->validate([
             'absent_teacher_id' => ['required', 'integer'],
             'waiting_date' => ['required', 'date'],
+            'prefer_same_subject' => ['nullable', 'boolean'],
+            'enforce_weekly_cap' => ['nullable', 'boolean'],
+            'max_weekly_waitings' => ['nullable', 'integer', 'min:1', 'max:25'],
+            'sort_by' => ['nullable', 'in:fair_rotation,weekly_waitings,daily_load,weekly_load'],
         ]);
+
+        $preferSameSubject = $request->has('prefer_same_subject')
+            ? $request->boolean('prefer_same_subject')
+            : true;
+        $enforceWeeklyCap = $request->has('enforce_weekly_cap')
+            ? $request->boolean('enforce_weekly_cap')
+            : true;
+        $maxWeeklyWaitings = (int) ($validated['max_weekly_waitings'] ?? 5);
+        $sortBy = (string) ($validated['sort_by'] ?? 'fair_rotation');
 
         $date = Carbon::parse($validated['waiting_date']);
         // Carbon dayOfWeek: 0=Sunday .. 4=Thursday, 5=Friday, 6=Saturday
@@ -82,6 +95,17 @@ class WaitingAssignmentController extends Controller
             $existingByClassroomPeriod["{$w->classroom_id}:{$w->period_number}"] = $w;
         }
 
+        // Weekly waiting count per teacher (Sunday .. Saturday of the selected week)
+        $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY)->toDateString();
+        $weekEnd = $date->copy()->endOfWeek(Carbon::SATURDAY)->toDateString();
+        $weeklyWaitCounts = WaitingAssignment::query()
+            ->selectRaw('substitute_teacher_id, COUNT(*) as cnt')
+            ->where('school_id', $schoolId)
+            ->whereBetween('waiting_date', [$weekStart, $weekEnd])
+            ->groupBy('substitute_teacher_id')
+            ->pluck('cnt', 'substitute_teacher_id')
+            ->all();
+
         // Monthly waiting count per teacher (for fair rotation)
         $monthStart = $date->copy()->startOfMonth()->toDateString();
         $monthEnd = $date->copy()->endOfMonth()->toDateString();
@@ -105,26 +129,66 @@ class WaitingAssignmentController extends Controller
         $slots = $absentEntries->map(function (TimetableEntry $entry) use (
             $allTeachers,
             $busyByPeriod,
+            $weeklyWaitCounts,
             $monthlyWaitCounts,
             $dailyLoad,
             $weeklyLoads,
-            $existingByClassroomPeriod
+            $existingByClassroomPeriod,
+            $preferSameSubject,
+            $enforceWeeklyCap,
+            $maxWeeklyWaitings,
+            $sortBy
         ) {
             $existing = $existingByClassroomPeriod["{$entry->classroom_id}:{$entry->period_number}"] ?? null;
+            $slotSubject = mb_strtolower(trim((string) $entry->subject));
+            $excludedByCapCount = 0;
 
-            $available = $allTeachers
+            $freeTeachers = $allTeachers
                 ->filter(fn (User $t) => empty($busyByPeriod[$entry->period_number][$t->id]))
-                ->map(fn (User $t) => [
-                    'id' => $t->id,
-                    'name' => $t->name,
-                    'subject' => $t->teacher?->subject ?? '',
-                    'monthly_waitings' => (int) ($monthlyWaitCounts[$t->id] ?? 0),
-                    'daily_load' => (int) ($dailyLoad[$t->id] ?? 0),
-                    'weekly_load' => (int) ($weeklyLoads[$t->id] ?? 0),
-                ])
-                ->sort(function ($a, $b) {
-                    return [$a['monthly_waitings'], $a['daily_load'], $a['weekly_load']]
-                        <=> [$b['monthly_waitings'], $b['daily_load'], $b['weekly_load']];
+                ->map(function (User $t) use ($slotSubject, $weeklyWaitCounts, $monthlyWaitCounts, $dailyLoad, $weeklyLoads, $maxWeeklyWaitings) {
+                    $tSubject = mb_strtolower(trim((string) ($t->teacher?->subject ?? '')));
+                    $sameSubject = $slotSubject !== '' && $tSubject !== ''
+                        && (str_contains($tSubject, $slotSubject) || str_contains($slotSubject, $tSubject));
+                    $weeklyWaitings = (int) ($weeklyWaitCounts[$t->id] ?? 0);
+
+                    return [
+                        'id' => $t->id,
+                        'name' => $t->name,
+                        'subject' => $t->teacher?->subject ?? '',
+                        'same_subject' => $sameSubject,
+                        'weekly_waitings' => $weeklyWaitings,
+                        'reached_weekly_cap' => $weeklyWaitings >= $maxWeeklyWaitings,
+                        'monthly_waitings' => (int) ($monthlyWaitCounts[$t->id] ?? 0),
+                        'daily_load' => (int) ($dailyLoad[$t->id] ?? 0),
+                        'weekly_load' => (int) ($weeklyLoads[$t->id] ?? 0),
+                    ];
+                });
+
+            if ($enforceWeeklyCap) {
+                $excludedByCapCount = $freeTeachers->where('reached_weekly_cap', true)->count();
+                $freeTeachers = $freeTeachers->where('reached_weekly_cap', false);
+            }
+
+            $available = $freeTeachers
+                ->sort(function ($a, $b) use ($preferSameSubject, $sortBy) {
+                    $subjectA = $preferSameSubject ? ($a['same_subject'] ? 0 : 1) : 0;
+                    $subjectB = $preferSameSubject ? ($b['same_subject'] ? 0 : 1) : 0;
+
+                    $keyA = match ($sortBy) {
+                        'weekly_waitings' => [$subjectA, $a['weekly_waitings'], $a['monthly_waitings'], $a['daily_load'], $a['weekly_load']],
+                        'daily_load' => [$subjectA, $a['daily_load'], $a['weekly_waitings'], $a['monthly_waitings'], $a['weekly_load']],
+                        'weekly_load' => [$subjectA, $a['weekly_load'], $a['weekly_waitings'], $a['daily_load'], $a['monthly_waitings']],
+                        default => [$subjectA, $a['monthly_waitings'], $a['weekly_waitings'], $a['daily_load'], $a['weekly_load']],
+                    };
+
+                    $keyB = match ($sortBy) {
+                        'weekly_waitings' => [$subjectB, $b['weekly_waitings'], $b['monthly_waitings'], $b['daily_load'], $b['weekly_load']],
+                        'daily_load' => [$subjectB, $b['daily_load'], $b['weekly_waitings'], $b['monthly_waitings'], $b['weekly_load']],
+                        'weekly_load' => [$subjectB, $b['weekly_load'], $b['weekly_waitings'], $b['daily_load'], $b['monthly_waitings']],
+                        default => [$subjectB, $b['monthly_waitings'], $b['weekly_waitings'], $b['daily_load'], $b['weekly_load']],
+                    };
+
+                    return $keyA <=> $keyB;
                 })
                 ->values()
                 ->all();
@@ -137,6 +201,7 @@ class WaitingAssignmentController extends Controller
                 'subject' => $entry->subject,
                 'assigned_waiting_id' => $existing?->id,
                 'assigned_substitute_id' => $existing?->substitute_teacher_id,
+                'excluded_by_cap_count' => $excludedByCapCount,
                 'available_teachers' => $available,
             ];
         })->values();
@@ -144,6 +209,12 @@ class WaitingAssignmentController extends Controller
         return response()->json([
             'day_of_week' => $dayOfWeek,
             'is_weekend' => false,
+            'criteria' => [
+                'prefer_same_subject' => $preferSameSubject,
+                'enforce_weekly_cap' => $enforceWeeklyCap,
+                'max_weekly_waitings' => $maxWeeklyWaitings,
+                'sort_by' => $sortBy,
+            ],
             'slots' => $slots,
         ]);
     }
@@ -165,6 +236,35 @@ class WaitingAssignmentController extends Controller
             return response()->json([
                 'message' => 'المعلم البديل لديه حصة أساسية في نفس الوقت ولا يمكن إسناد الانتظار له.',
             ], 422);
+        }
+
+        // Enforce weekly waiting cap (default: 5 per week) unless explicitly disabled by user
+        $enforceWeeklyCap = $request->has('enforce_weekly_cap')
+            ? $request->boolean('enforce_weekly_cap')
+            : true;
+        $maxWeeklyWaitings = max(1, (int) $request->input('max_weekly_waitings', 5));
+
+        if ($enforceWeeklyCap) {
+            $date = Carbon::parse($v['waiting_date']);
+            $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY)->toDateString();
+            $weekEnd = $date->copy()->endOfWeek(Carbon::SATURDAY)->toDateString();
+
+            $weeklyCount = WaitingAssignment::query()
+                ->where('school_id', $schoolId)
+                ->where('substitute_teacher_id', $v['substitute_teacher_id'])
+                ->whereBetween('waiting_date', [$weekStart, $weekEnd])
+                ->where(function ($q) use ($v) {
+                    $q->whereDate('waiting_date', '!=', $v['waiting_date'])
+                        ->orWhere('classroom_id', '!=', $v['classroom_id'])
+                        ->orWhere('period_number', '!=', $v['period_number']);
+                })
+                ->count();
+
+            if ($weeklyCount >= $maxWeeklyWaitings) {
+                return response()->json([
+                    'message' => "بلغ المعلم البديل الحد الأقصى الأسبوعي لحصص الانتظار ({$maxWeeklyWaitings} حصص في الأسبوع). يمكنك تعديل خيارات التوزيع لتجاوز الحد.",
+                ], 422);
+            }
         }
 
         WaitingAssignment::updateOrCreate(

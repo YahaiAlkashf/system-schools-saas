@@ -89,7 +89,7 @@ class SubscriptionEnforcementTest extends TestCase
         $this->assertFalse($school->fresh()->is_active);
     }
 
-    public function test_logged_in_principal_is_kicked_out_when_school_expires(): void
+    public function test_logged_in_principal_is_redirected_to_grace_portal_when_school_expires(): void
     {
         $school = School::create([
             'name' => 'مدرسة منتهية أثناء الجلسة',
@@ -105,6 +105,27 @@ class SubscriptionEnforcementTest extends TestCase
 
         $this->actingAs($principal)
             ->get('/principal/dashboard')
+            ->assertRedirect(route('principal.subscription-expired.show'));
+
+        $this->assertFalse($school->fresh()->is_active);
+    }
+
+    public function test_logged_in_student_is_kicked_out_when_school_expires(): void
+    {
+        $school = School::create([
+            'name' => 'مدرسة طالب منتهية',
+            'is_active' => true,
+            'is_trial' => false,
+            'subscription_ends_at' => now()->subDay()->toDateString(),
+        ]);
+
+        $student = User::factory()->create([
+            'school_id' => $school->id,
+            'role' => UserRole::STUDENT->value,
+        ]);
+
+        $this->actingAs($student)
+            ->get('/student/dashboard')
             ->assertRedirect('/login')
             ->assertSessionHasErrors('email');
 

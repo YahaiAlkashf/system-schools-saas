@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TeacherAbsenceInquiryPublicController extends Controller
 {
@@ -47,7 +48,9 @@ class TeacherAbsenceInquiryPublicController extends Controller
                 'status' => $inquiry->status->value,
                 'status_label' => $inquiry->status->label(),
                 'teacher_excuse' => $inquiry->teacher_excuse ?? '',
-                'attachment_url' => $inquiry->attachment_path ? Storage::disk('public')->url($inquiry->attachment_path) : null,
+                'attachment_url' => $inquiry->attachment_path
+                    ? route('public.absence-inquiry.attachment', ['token' => $inquiry->token])
+                    : null,
                 'teacher_submitted_at' => $inquiry->teacher_submitted_at?->format('Y-m-d H:i'),
             ],
         ]);
@@ -69,7 +72,7 @@ class TeacherAbsenceInquiryPublicController extends Controller
         if ($request->hasFile('attachment')) {
             $attachmentPath = $request->file('attachment')->store(
                 "absence-inquiries/{$inquiry->school_id}",
-                'public'
+                'local'
             );
         }
 
@@ -95,5 +98,24 @@ class TeacherAbsenceInquiryPublicController extends Controller
                 : 'تم إرسال عذرك وتوقيعك بنجاح إلى وكيل المدرسة للمراجعة والاعتماد.',
             'submitted_at' => $inquiry->fresh()->teacher_submitted_at?->format('Y-m-d H:i'),
         ]);
+    }
+
+    public function attachment(string $token): StreamedResponse
+    {
+        $inquiry = TeacherAbsenceInquiry::where('token', $token)->firstOrFail();
+
+        if (! $inquiry->attachment_path) {
+            abort(404);
+        }
+
+        if (Storage::disk('local')->exists($inquiry->attachment_path)) {
+            return Storage::disk('local')->response($inquiry->attachment_path);
+        }
+
+        if (Storage::disk('public')->exists($inquiry->attachment_path)) {
+            return Storage::disk('public')->response($inquiry->attachment_path);
+        }
+
+        abort(404);
     }
 }

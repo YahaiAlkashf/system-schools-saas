@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Principal;
 
+use App\Enums\EducationType;
 use App\Enums\StaffLeaveStatus;
 use App\Enums\StaffLeaveType;
 use App\Enums\TeacherRank;
@@ -17,9 +18,15 @@ class HrPayrollTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createPrincipalWithSchool(string $name = 'مدرسة الموارد'): array
+    private function createPrincipalWithSchool(string $name = 'مدرسة الموارد', EducationType $educationType = EducationType::PRIVATE): array
     {
-        $school = School::create(['name' => $name, 'stage' => 'الثانوية', 'city' => 'الرياض', 'is_active' => true]);
+        $school = School::create([
+            'name' => $name,
+            'stage' => 'الثانوية',
+            'city' => 'الرياض',
+            'education_type' => $educationType,
+            'is_active' => true,
+        ]);
         $principal = User::factory()->create(['school_id' => $school->id, 'role' => UserRole::PRINCIPAL]);
 
         return [$school, $principal];
@@ -109,5 +116,13 @@ class HrPayrollTest extends TestCase
         $this->actingAs($principalB)->deleteJson("/principal/hr-payroll/payrolls/{$payroll->id}")->assertForbidden();
         $this->actingAs($principalB)->putJson("/principal/hr-payroll/leaves/{$leave->id}", ['status' => StaffLeaveStatus::APPROVED->value])->assertForbidden();
         $this->actingAs($principalB)->deleteJson("/principal/hr-payroll/leaves/{$leave->id}")->assertForbidden();
+    }
+
+    public function test_government_school_cannot_access_hr_payroll_page(): void
+    {
+        [, $govPrincipal] = $this->createPrincipalWithSchool('مدرسة حكومية', EducationType::GOVERNMENT);
+
+        $this->actingAs($govPrincipal)->get('/principal/hr-payroll')->assertForbidden();
+        $this->actingAs($govPrincipal)->getJson('/principal/hr-payroll/data')->assertForbidden();
     }
 }

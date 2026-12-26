@@ -1,13 +1,16 @@
 import { confirmDialog } from '../../../Context/ConfirmContext';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import axios from 'axios';
 import QRCode from 'qrcode';
 import {
   ArrowDownTrayIcon,
+  CameraIcon,
   ChartBarSquareIcon,
   CheckBadgeIcon,
   ClipboardDocumentListIcon,
   ExclamationTriangleIcon,
+  PhotoIcon,
   PlusIcon,
   PrinterIcon,
   QrCodeIcon,
@@ -69,12 +72,22 @@ export default function SmartExamsWorkspace({
     question_ids: [],
   });
 
-  // Quick Auto-Grade Form
+  // Quick Auto-Grade Form (supports both manual entry & AI photo grading)
+  const [gradeMode, setGradeMode] = useState('photo'); // 'photo' | 'manual'
   const [gradeStudentId, setGradeStudentId] = useState('');
   const [gradeStudentName, setGradeStudentName] = useState('');
   const [gradeClassroom, setGradeClassroom] = useState('');
   const [gradeAnswers, setGradeAnswers] = useState({});
   const [savingGrade, setSavingGrade] = useState(false);
+
+  // AI Photo Grading state
+  const photoInputRef = useRef(null);
+  const [sheetFile, setSheetFile] = useState(null);
+  const [sheetPreviewUrl, setSheetPreviewUrl] = useState('');
+  const [autoSavePhoto, setAutoSavePhoto] = useState(false);
+  const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
+  const [aiGradeResult, setAiGradeResult] = useState(null);
+  const [aiGradeError, setAiGradeError] = useState(null);
 
   const showToast = (text, kind = 'success') => {
     setFeedback({ text, kind });
@@ -297,6 +310,9 @@ export default function SmartExamsWorkspace({
       showToast(data.message || 'تم التصحيح الآلي بنجاح.');
       setGradeStudentId('');
       setGradeStudentName('');
+      setAiGradeResult(null);
+      setSheetFile(null);
+      setSheetPreviewUrl('');
       fetchAnalytics(selectedExamId);
       fetchData();
     } catch (err) {
@@ -306,7 +322,79 @@ export default function SmartExamsWorkspace({
     }
   };
 
+  const handleSheetFileSelect = (file) => {
+    if (!file) return;
+    setSheetFile(file);
+    setAiGradeResult(null);
+    setAiGradeError(null);
+    const reader = new FileReader();
+    reader.onload = () => setSheetPreviewUrl(String(reader.result || ''));
+    reader.readAsDataURL(file);
+  };
+
+  const handleAnalyzeSheetPhoto = async () => {
+    if (!selectedExamId || !sheetFile) {
+      showToast('يرجى اختيار الاختبار ورفع صورة ورقة إجابة الطالب أولاً.', 'error');
+      return;
+    }
+
+    setAnalyzingPhoto(true);
+    setAiGradeError(null);
+
+    try {
+      const chosen = students.find((s) => String(s.id) === String(gradeStudentId));
+      const formData = new FormData();
+      formData.append('image', sheetFile);
+      if (chosen) {
+        formData.append('student_id', String(chosen.id));
+        formData.append('student_name', chosen.name);
+        formData.append('classroom_name', `${chosen.grade || ''} ${chosen.class_section || ''}`.trim());
+      } else {
+        if (gradeStudentName.trim()) formData.append('student_name', gradeStudentName.trim());
+        if (gradeClassroom.trim()) formData.append('classroom_name', gradeClassroom.trim());
+      }
+      formData.append('auto_save', autoSavePhoto ? '1' : '0');
+
+      const { data } = await axios.post(
+        `/principal/smart-exams/exams/${selectedExamId}/grade-image`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data', Accept: 'application/json' } }
+      );
+
+      const res = data.result || {};
+      setAiGradeResult(res);
+
+      if (res.answers) {
+        setGradeAnswers((prev) => ({ ...prev, ...res.answers }));
+      }
+      if (!gradeStudentName.trim() && res.student_name_detected) {
+        setGradeStudentName(res.student_name_detected);
+      }
+
+      showToast(data.message || 'تم تحليل ورقة الامتحان بنجاح.');
+
+      if (data.submission) {
+        setGradeStudentId('');
+        setGradeStudentName('');
+        setSheetFile(null);
+        setSheetPreviewUrl('');
+        fetchAnalytics(selectedExamId);
+        fetchData();
+      }
+    } catch (err) {
+      const msg =
+        err.response?.data?.errors?.image?.[0] ||
+        err.response?.data?.message ||
+        'تعذّر تحليل صورة ورقة الامتحان.';
+      setAiGradeError({ message: msg, code: err.response?.data?.error_code || null });
+      showToast(msg, 'error');
+    } finally {
+      setAnalyzingPhoto(false);
+    }
+  };
+
   const handleDeleteSubmission = async (subId) => {
+    if (!(await confirmDialog('هل أنت متأكد من حذف ورقة إجابة الطالب هذه؟'))) return;
     try {
       await axios.delete(`/principal/smart-exams/submissions/${subId}`);
       fetchAnalytics(selectedExamId);
@@ -545,7 +633,45 @@ export default function SmartExamsWorkspace({
             </div>
 
             {analytics && (
-              <form onSubmit={handleSubmitGrade} className="rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] p-4 space-y-4 bg-[#FAFBFC] dark:bg-[#14171A]">
+              <div className="rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] p-4 space-y-4 bg-[#FAFBFC] dark:bg-[#14171A]">
+                {/* Grading Mode Switcher: AI Photo Grading vs Manual Entry */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E6EC] dark:border-[#2B3036]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGradeMode('photo')}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        gradeMode === 'photo'
+                          ? 'bg-[#1B5E4B] text-white shadow-xs'
+                          : 'bg-white dark:bg-[#1C2024] border border-[#D4DAE2] dark:border-[#323840] text-[#4A5568] dark:text-[#CBD5E1]'
+                      }`}
+                    >
+                      <CameraIcon className="w-4 h-4" />
+                      <span>التصحيح الذكي بصورة الورقة (AI)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setGradeMode('manual')}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        gradeMode === 'manual'
+                          ? 'bg-[#1B5E4B] text-white shadow-xs'
+                          : 'bg-white dark:bg-[#1C2024] border border-[#D4DAE2] dark:border-[#323840] text-[#4A5568] dark:text-[#CBD5E1]'
+                      }`}
+                    >
+                      <ClipboardDocumentListIcon className="w-4 h-4" />
+                      <span>إدخال الإجابات يدوياً</span>
+                    </button>
+                  </div>
+
+                  <span className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">
+                    {gradeMode === 'photo'
+                      ? 'ارفع صورة ورقة الإجابة ليقرأها الذكاء الاصطناعي ويصححها تلقائياً وفق نموذج الإجابة'
+                      : 'اختر إجابات الطالب يدوياً لكل سؤال وسيتم احتساب الدرجة فوراً'}
+                  </span>
+                </div>
+
+                {/* Student Info Row (shared across both modes) */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <select
                     value={gradeStudentId}
@@ -567,7 +693,7 @@ export default function SmartExamsWorkspace({
                     required
                     value={gradeStudentName}
                     onChange={(e) => setGradeStudentName(e.target.value)}
-                    placeholder="أو اكتب اسم الطالب *"
+                    placeholder={gradeMode === 'photo' ? 'اسم الطالب (أو يُقرأ تلقائياً من الورقة)' : 'أو اكتب اسم الطالب *'}
                     className="rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#1C2024] text-xs px-3 py-2"
                   />
                   <input
@@ -579,36 +705,161 @@ export default function SmartExamsWorkspace({
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {(analytics.questions || []).map((q) => (
-                    <div key={q.id} className="rounded-lg border border-[#E2E6EC] dark:border-[#2B3036] bg-white dark:bg-[#1C2024] p-3 flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold">س{q.order} ({q.points} د)</span>
-                      <div className="flex items-center gap-1.5">
-                        {OPTIONS_KEYS.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setGradeAnswers((prev) => ({ ...prev, [String(q.id)]: opt }))}
-                            className={`w-7 h-7 rounded-full text-xs font-mono font-bold border transition ${
-                              gradeAnswers[String(q.id)] === opt
-                                ? 'bg-[#1B5E4B] text-white border-[#1B5E4B]'
-                                : 'border-[#D4DAE2] dark:border-[#323840] hover:bg-[#F3F5F7]'
-                            }`}
+                {/* AI Photo Upload Stage */}
+                {gradeMode === 'photo' && (
+                  <div className="space-y-3 rounded-xl border border-dashed border-[#1B5E4B]/50 bg-white dark:bg-[#1C2024] p-4">
+                    {aiGradeError && (
+                      <div className="rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 px-3 py-2 text-xs text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold">{aiGradeError.message}</span>
+                        {(aiGradeError.code === 'quota_exceeded' || aiGradeError.code === 'school_key_required' || aiGradeError.code === 'ai_not_configured') && (
+                          <Link
+                            href="/principal/settings"
+                            className="px-2.5 py-1 rounded bg-[#1B5E4B] text-white text-[11px] font-bold"
                           >
-                            {opt}
+                            إعدادات مفتاح AI
+                          </Link>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                      <div className="md:col-span-5 flex flex-col items-center justify-center rounded-lg border border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F9FB] dark:bg-[#14171A] p-4 min-h-[150px]">
+                        {sheetPreviewUrl ? (
+                          <img
+                            src={sheetPreviewUrl}
+                            alt="معاينة ورقة الإجابة"
+                            className="max-h-48 rounded object-contain"
+                          />
+                        ) : (
+                          <div className="text-center space-y-1.5 text-[#7A869A]">
+                            <PhotoIcon className="w-10 h-10 mx-auto opacity-60" />
+                            <p className="text-xs font-bold">ارفع صورة ورقة إجابة الطالب</p>
+                            <p className="text-[11px]">JPG / PNG / WEBP — حد أقصى 6MB</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="md:col-span-7 space-y-3">
+                        <input
+                          ref={photoInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          capture="environment"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            handleSheetFileSelect(f);
+                          }}
+                        />
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => photoInputRef.current?.click()}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#C6DED4] dark:border-[#2C4B40] bg-[#EEF5F2] dark:bg-[#1F332C] text-[#1B5E4B] dark:text-[#7AC7AE] hover:bg-[#DCECE5] text-xs font-bold cursor-pointer"
+                          >
+                            <CameraIcon className="w-4 h-4" />
+                            <span>{sheetFile ? 'تغيير صورة الورقة' : 'اختيار / تصوير ورقة الامتحان'}</span>
                           </button>
-                        ))}
+
+                          <button
+                            type="button"
+                            disabled={!sheetFile || analyzingPhoto}
+                            onClick={handleAnalyzeSheetPhoto}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-l from-[#1B5E4B] to-emerald-600 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            <SparklesIcon className={`w-4 h-4 ${analyzingPhoto ? 'animate-spin' : ''}`} />
+                            <span>{analyzingPhoto ? 'جاري قراءة الورقة والتصحيح...' : 'تحليل وتصحيح الورقة بالذكاء الاصطناعي'}</span>
+                          </button>
+                        </div>
+
+                        <label className="inline-flex items-center gap-2 text-[11.5px] font-semibold text-[#4A5568] dark:text-[#CBD5E1] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={autoSavePhoto}
+                            onChange={(e) => setAutoSavePhoto(e.target.checked)}
+                            className="rounded border-slate-300 text-[#1B5E4B] focus:ring-[#1B5E4B]"
+                          />
+                          <span>حفظ النتيجة مباشرة في السجل دون مراجعة مسبقة (عند توفر اسم الطالب)</span>
+                        </label>
+
+                        {aiGradeResult && (
+                          <div className="rounded-lg bg-[#EEF5F2] dark:bg-[#1F332C]/60 border border-[#C6DED4] dark:border-[#2C4B40] p-3 space-y-1.5 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-extrabold text-[#1B5E4B] dark:text-[#7AC7AE]">
+                                نتيجة التصحيح الذكي: {aiGradeResult.score} / {aiGradeResult.max_score} ({aiGradeResult.percentage}%)
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${aiGradeResult.passed ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
+                                {aiGradeResult.passed ? 'ناجح' : 'يحتاج خطة علاجية'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#374151] dark:text-[#CBD5E1]">{aiGradeResult.confidence_note}</p>
+                            <p className="text-[10.5px] text-[#5A6577]">
+                              تم تعبئة الإجابات المستخرجة بالأسفل — يمكنك تعديل أي سؤال غير واضح ثم الضغط على «اعتماد وحفظ النتيجة».
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
 
-                <div className="flex justify-end">
-                  <button type="submit" disabled={savingGrade} className="px-4 py-2 rounded-lg bg-[#1B5E4B] text-white text-xs font-bold">
-                    {savingGrade ? 'جاري التصحيح...' : 'تصحيح آلي وحفظ النتيجة'}
-                  </button>
-                </div>
-              </form>
+                {/* Answer Grid (always visible in manual mode, and visible after AI extraction for review/confirmation) */}
+                {(gradeMode === 'manual' || aiGradeResult) && (
+                  <form onSubmit={handleSubmitGrade} className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {(analytics.questions || []).map((q) => {
+                        const selectedOpt = gradeAnswers[String(q.id)] || '';
+                        const isMatch = selectedOpt && selectedOpt === q.correct_option;
+                        return (
+                          <div
+                            key={q.id}
+                            className={`rounded-lg border p-3 flex items-center justify-between gap-2 ${
+                              aiGradeResult && selectedOpt
+                                ? isMatch
+                                  ? 'border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/20'
+                                  : 'border-rose-300 bg-rose-50/60 dark:bg-rose-950/20'
+                                : 'border-[#E2E6EC] dark:border-[#2B3036] bg-white dark:bg-[#1C2024]'
+                            }`}
+                          >
+                            <div>
+                              <span className="text-xs font-bold">س{q.order} ({q.points} د)</span>
+                              {aiGradeResult && (
+                                <div className="text-[10px] text-[#5A6577]">
+                                  الصحيح: <strong className="font-mono text-[#1B5E4B]">{q.correct_option}</strong>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              {OPTIONS_KEYS.map((opt) => (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  onClick={() => setGradeAnswers((prev) => ({ ...prev, [String(q.id)]: opt }))}
+                                  className={`w-7 h-7 rounded-full text-xs font-mono font-bold border transition cursor-pointer ${
+                                    selectedOpt === opt
+                                      ? 'bg-[#1B5E4B] text-white border-[#1B5E4B]'
+                                      : 'border-[#D4DAE2] dark:border-[#323840] hover:bg-[#F3F5F7]'
+                                  }`}
+                                >
+                                  {opt}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button type="submit" disabled={savingGrade} className="px-4 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-bold cursor-pointer disabled:opacity-50">
+                        {savingGrade ? 'جاري الحفظ...' : 'اعتماد وحفظ النتيجة'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
             )}
 
             {analytics?.submissions?.length > 0 && (

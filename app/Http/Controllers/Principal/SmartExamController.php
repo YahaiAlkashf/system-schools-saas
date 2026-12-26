@@ -14,6 +14,7 @@ use App\Models\SchoolQuestion;
 use App\Models\SchoolSmartExam;
 use App\Models\SchoolSubject;
 use App\Models\Student;
+use App\Services\AiExamGraderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -410,6 +411,93 @@ class SmartExamController extends Controller
                 'passed' => $submission->passed,
             ],
         ], 201);
+    }
+
+    public function gradeFromImage(
+        Request $request,
+        SchoolSmartExam $exam,
+        AiExamGraderService $aiGrader
+    ): JsonResponse {
+        $user = $request->user();
+        if ($exam->school_id !== $user->school_id) {
+            abort(403, 'غير مصرح لك بتصحيح هذا الاختبار.');
+        }
+
+        $v = $request->validate([
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
+            'student_id' => ['nullable', 'integer'],
+            'student_name' => ['nullable', 'string', 'max:160'],
+            'classroom_name' => ['nullable', 'string', 'max:80'],
+            'auto_save' => ['nullable', 'boolean'],
+        ], [
+            'image.required' => 'يرجى رفع صورة ورقة إجابة الطالب.',
+            'image.mimes' => 'الصيغ المدعومة هي JPG أو PNG أو WEBP.',
+            'image.max' => 'حجم الصورة يجب ألا يتجاوز 6 ميجابايت.',
+        ]);
+
+        $result = $aiGrader->gradeFromImage($user->school, $user->id, $exam, $request->file('image'));
+
+        if (! $result['ok']) {
+            return response()->json([
+                'message' => $result['message'] ?? 'تعذّر تحليل صورة ورقة الامتحان.',
+                'error_code' => $result['error_code'] ?? null,
+                'quota' => $result['quota'] ?? null,
+            ], $result['status'] ?? 422);
+        }
+
+        $savedSubmission = null;
+        $autoSave = $request->boolean('auto_save', false);
+        $finalStudentName = trim((string) ($v['student_name'] ?? '')) ?: $result['student_name_detected'];
+
+        if ($autoSave && $finalStudentName !== '') {
+            $submission = SchoolExamSubmission::create([
+                'school_id' => $user->school_id,
+                'exam_id' => $exam->id,
+                'student_id' => ! empty($v['student_id']) ? (int) $v['student_id'] : null,
+                'student_name' => $finalStudentName,
+                'classroom_name' => $v['classroom_name'] ?? null,
+                'answers' => $result['answers'],
+                'score' => $result['score'],
+                'max_score' => $result['max_score'],
+                'percentage' => $result['percentage'],
+                'passed' => $result['passed'],
+                'graded_by' => $user->id,
+            ]);
+
+            if ($exam->status !== ExamStatus::GRADED) {
+                $exam->update(['status' => ExamStatus::GRADED]);
+            }
+
+            $savedSubmission = [
+                'id' => $submission->id,
+                'student_name' => $submission->student_name,
+                'score' => (float) $submission->score,
+                'max_score' => (float) $submission->max_score,
+                'percentage' => $submission->percentage,
+                'passed' => $submission->passed,
+            ];
+        }
+
+        return response()->json([
+            'message' => $savedSubmission
+                ? "تم تصحيح الورقة بالذكاء الاصطناعي وحفظ النتيجة — الدرجة: {$result['score']} / {$result['max_score']} ({$result['percentage']}%)."
+                : "تم تحليل ورقة الامتحان بالذكاء الاصطناعي — الدرجة المقترحة: {$result['score']} / {$result['max_score']} ({$result['percentage']}%). راجع الإجابات ثم اضغط حفظ.",
+            'result' => [
+                'student_name_detected' => $result['student_name_detected'],
+                'confidence_note' => $result['confidence_note'],
+                'answers' => $result['answers'],
+                'breakdown' => $result['breakdown'],
+                'score' => $result['score'],
+                'max_score' => $result['max_score'],
+                'percentage' => $result['percentage'],
+                'passed' => $result['passed'],
+                'key_source' => $result['key_source'],
+                'provider_mode' => $result['provider_mode'],
+                'model_used' => $result['model_used'],
+            ],
+            'submission' => $savedSubmission,
+            'quota' => $result['quota'],
+        ], $savedSubmission ? 201 : 200);
     }
 
     public function destroySubmission(Request $request, SchoolExamSubmission $submission): JsonResponse

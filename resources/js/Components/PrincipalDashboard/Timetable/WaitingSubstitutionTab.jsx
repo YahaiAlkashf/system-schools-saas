@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import { usePage } from '@inertiajs/react';
 import {
+  AdjustmentsHorizontalIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
   PrinterIcon,
@@ -9,6 +11,13 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { PERIOD_LABELS, WEEK_DAYS } from './timetableConstants';
+
+const DEFAULT_CRITERIA = {
+  prefer_same_subject: true,
+  enforce_weekly_cap: true,
+  max_weekly_waitings: 5,
+  sort_by: 'fair_rotation',
+};
 
 export default function WaitingSubstitutionTab({
   teachers,
@@ -24,6 +33,7 @@ export default function WaitingSubstitutionTab({
   const stampSrc = branding.stamp_data_uri || branding.stamp_url || null;
 
   const [absentTeacherId, setAbsentTeacherId] = useState('');
+  const [criteria, setCriteria] = useState(DEFAULT_CRITERIA);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState(null);
   const [selectedSubs, setSelectedSubs] = useState({});
@@ -31,7 +41,13 @@ export default function WaitingSubstitutionTab({
   const [assigningKey, setAssigningKey] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
-  const fetchSuggestions = async (teacherId, dateStr) => {
+  const isDefaultCriteria =
+    criteria.prefer_same_subject === DEFAULT_CRITERIA.prefer_same_subject &&
+    criteria.enforce_weekly_cap === DEFAULT_CRITERIA.enforce_weekly_cap &&
+    Number(criteria.max_weekly_waitings) === DEFAULT_CRITERIA.max_weekly_waitings &&
+    criteria.sort_by === DEFAULT_CRITERIA.sort_by;
+
+  const fetchSuggestions = async (teacherId, dateStr, activeCriteria = criteria) => {
     if (!teacherId || !dateStr) {
       setSuggestions(null);
       return;
@@ -41,7 +57,14 @@ export default function WaitingSubstitutionTab({
     setFeedback(null);
     try {
       const { data } = await axios.get(`${apiBase}/waiting/suggestions`, {
-        params: { absent_teacher_id: teacherId, waiting_date: dateStr },
+        params: {
+          absent_teacher_id: teacherId,
+          waiting_date: dateStr,
+          prefer_same_subject: activeCriteria.prefer_same_subject ? 1 : 0,
+          enforce_weekly_cap: activeCriteria.enforce_weekly_cap ? 1 : 0,
+          max_weekly_waitings: Number(activeCriteria.max_weekly_waitings || 5),
+          sort_by: activeCriteria.sort_by,
+        },
       });
       setSuggestions(data);
       const defaults = {};
@@ -66,11 +89,18 @@ export default function WaitingSubstitutionTab({
 
   useEffect(() => {
     if (absentTeacherId && waitingDate) {
-      fetchSuggestions(absentTeacherId, waitingDate);
+      fetchSuggestions(absentTeacherId, waitingDate, criteria);
     } else {
       setSuggestions(null);
     }
-  }, [absentTeacherId, waitingDate]);
+  }, [
+    absentTeacherId,
+    waitingDate,
+    criteria.prefer_same_subject,
+    criteria.enforce_weekly_cap,
+    criteria.max_weekly_waitings,
+    criteria.sort_by,
+  ]);
 
   const handleAssign = async (slot) => {
     const key = `${slot.classroom_id}:${slot.period_number}`;
@@ -92,6 +122,8 @@ export default function WaitingSubstitutionTab({
         substitute_teacher_id: Number(subId),
         subject: slot.subject,
         notes: notesMap[key] || null,
+        enforce_weekly_cap: criteria.enforce_weekly_cap,
+        max_weekly_waitings: Number(criteria.max_weekly_waitings || 5),
       });
       onDataUpdated(data.data);
       setFeedback({ type: 'success', text: data.message });
@@ -107,6 +139,7 @@ export default function WaitingSubstitutionTab({
   };
 
   const handleDeleteWaiting = async (id) => {
+    if (!(await confirmDialog('هل أنت متأكد من إلغاء إسناد حصة الانتظار هذه؟'))) return;
     setFeedback(null);
     try {
       const { data } = await axios.delete(`${apiBase}/waiting/${id}`);
@@ -178,6 +211,87 @@ export default function WaitingSubstitutionTab({
           </div>
         </div>
 
+        {/* Ranking & Fairness Criteria Controls + Default Preset Button */}
+        <div className="rounded-lg border border-[#E2E6EC] dark:border-[#2B3036] bg-[#F7F9FB] dark:bg-[#14171A] p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A202C] dark:text-[#ECEFF4]">
+              <AdjustmentsHorizontalIcon className="w-4 h-4 text-[#1B5E4B] dark:text-[#7AC7AE]" />
+              <span>خيارات ومعايير اختيار أفضل بديل</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCriteria(DEFAULT_CRITERIA)}
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                isDefaultCriteria
+                  ? 'bg-[#1B5E4B] text-white'
+                  : 'bg-white dark:bg-[#1C2024] border border-[#C6DED4] dark:border-[#2C4B40] text-[#1B5E4B] dark:text-[#7AC7AE] hover:bg-[#EEF5F2]'
+              }`}
+            >
+              <SparklesIcon className="w-3.5 h-3.5" />
+              <span>{isDefaultCriteria ? 'الوضع الافتراضي مفعل ✓' : 'تفعيل الافتراضي'}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center text-xs">
+            <label className="md:col-span-4 inline-flex items-center gap-2 p-2 rounded-md bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={criteria.prefer_same_subject}
+                onChange={(e) =>
+                  setCriteria((prev) => ({ ...prev, prefer_same_subject: e.target.checked }))
+                }
+                className="rounded border-slate-300 text-[#1B5E4B] focus:ring-[#1B5E4B]"
+              />
+              <span className="font-semibold text-[11.5px]">أولوية نفس التخصص / المادة</span>
+            </label>
+
+            <div className="md:col-span-4 flex items-center justify-between gap-2 p-2 rounded-md bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036]">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={criteria.enforce_weekly_cap}
+                  onChange={(e) =>
+                    setCriteria((prev) => ({ ...prev, enforce_weekly_cap: e.target.checked }))
+                  }
+                  className="rounded border-slate-300 text-[#1B5E4B] focus:ring-[#1B5E4B]"
+                />
+                <span className="font-semibold text-[11.5px]">حد أسبوعي للانتظار</span>
+              </label>
+              <div className="inline-flex items-center gap-1">
+                <input
+                  type="number"
+                  min={1}
+                  max={25}
+                  disabled={!criteria.enforce_weekly_cap}
+                  value={criteria.max_weekly_waitings}
+                  onChange={(e) =>
+                    setCriteria((prev) => ({
+                      ...prev,
+                      max_weekly_waitings: Math.max(1, Math.min(25, Number(e.target.value || 5))),
+                    }))
+                  }
+                  className="w-14 px-1.5 py-0.5 rounded border border-[#D4DAE2] dark:border-[#323840] bg-[#F7F8FA] dark:bg-[#14171A] text-center font-mono text-xs disabled:opacity-40"
+                />
+                <span className="text-[10.5px] text-[#5A6577]">/أسبوع</span>
+              </div>
+            </div>
+
+            <div className="md:col-span-4">
+              <select
+                value={criteria.sort_by}
+                onChange={(e) => setCriteria((prev) => ({ ...prev, sort_by: e.target.value }))}
+                className="w-full py-2 px-2.5 rounded-md border border-[#D4DAE2] dark:border-[#2B3036] bg-white dark:bg-[#1C2024] text-[11.5px] font-semibold"
+              >
+                <option value="fair_rotation">الترتيب: الأقل انتظاراً شهرياً (افتراضي)</option>
+                <option value="weekly_waitings">الترتيب: الأقل انتظاراً أسبوعياً</option>
+                <option value="daily_load">الترتيب: الأقل حصصاً في نفس اليوم</option>
+                <option value="weekly_load">الترتيب: الأقل نصاباً أسبوعياً</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         {feedback && (
           <div
             className={`p-2.5 rounded-md text-xs font-semibold border ${
@@ -233,6 +347,11 @@ export default function WaitingSubstitutionTab({
                         </div>
                         <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">
                           يوم {dayLabel} • متاح ({slot.available_teachers.length}) معلم
+                          {slot.excluded_by_cap_count > 0 && (
+                            <span className="text-amber-600 dark:text-amber-400 ms-1">
+                              (استُبعد {slot.excluded_by_cap_count} لبلوغهم الحد الأسبوعي)
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -254,8 +373,9 @@ export default function WaitingSubstitutionTab({
                             {slot.available_teachers.map((t, idx) => (
                               <option key={t.id} value={t.id}>
                                 {idx === 0 ? '★ ' : ''}
+                                {t.same_subject ? '[نفس التخصص] ' : ''}
                                 {t.name}
-                                {t.subject ? ` (${t.subject})` : ''} — انتظار الشهر: {t.monthly_waitings} | اليوم: {t.daily_load}
+                                {t.subject ? ` (${t.subject})` : ''} — الأسبوع: {t.weekly_waitings}/{criteria.max_weekly_waitings} | الشهر: {t.monthly_waitings} | اليوم: {t.daily_load}
                               </option>
                             ))}
                           </select>

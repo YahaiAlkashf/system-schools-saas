@@ -98,13 +98,19 @@ class AiGatewayService
     }
 
     /**
-     * Execute a text generation prompt against the resolved provider & credentials.
+     * Execute a text (or multimodal text + image) prompt against the resolved provider & credentials.
      *
      * @param  array{provider: AiProviderType|null, api_key: string|null, model: string|null, base_url: string|null}  $route
+     * @param  array{mime_type: string, base64: string}|null  $image
      * @return array{ok: bool, text: string, tokens_used: int, provider_mode: string, model_used: string, error: string|null}
      */
-    public function completePrompt(array $route, string $prompt, int $maxTokens = 1500, float $temperature = 0.7): array
-    {
+    public function completePrompt(
+        array $route,
+        string $prompt,
+        int $maxTokens = 1500,
+        float $temperature = 0.7,
+        ?array $image = null
+    ): array {
         $provider = $route['provider'] ?? AiProviderType::GEMINI;
         $apiKey = trim((string) ($route['api_key'] ?? ''));
         $model = trim((string) ($route['model'] ?? '')) ?: $provider->defaultModel();
@@ -123,7 +129,7 @@ class AiGatewayService
 
         try {
             return match ($provider) {
-                AiProviderType::GEMINI => $this->callGemini($apiKey, $model, $prompt, $maxTokens, $temperature),
+                AiProviderType::GEMINI => $this->callGemini($apiKey, $model, $prompt, $maxTokens, $temperature, $image),
                 AiProviderType::OPENAI => $this->callOpenAiCompatible(
                     $baseUrl !== '' ? $baseUrl : 'https://api.openai.com/v1',
                     $apiKey,
@@ -131,7 +137,8 @@ class AiGatewayService
                     $prompt,
                     $maxTokens,
                     $temperature,
-                    'openai'
+                    'openai',
+                    $image
                 ),
                 AiProviderType::OPENAI_COMPATIBLE => $this->callOpenAiCompatible(
                     $baseUrl !== '' ? $baseUrl : 'https://openrouter.ai/api/v1',
@@ -140,9 +147,10 @@ class AiGatewayService
                     $prompt,
                     $maxTokens,
                     $temperature,
-                    'openai_compatible'
+                    'openai_compatible',
+                    $image
                 ),
-                AiProviderType::ANTHROPIC => $this->callAnthropic($apiKey, $model, $prompt, $maxTokens, $temperature),
+                AiProviderType::ANTHROPIC => $this->callAnthropic($apiKey, $model, $prompt, $maxTokens, $temperature, $image),
             };
         } catch (Throwable $e) {
             return [
@@ -224,14 +232,30 @@ class AiGatewayService
         ];
     }
 
-    private function callGemini(string $apiKey, string $model, string $prompt, int $maxTokens, float $temperature): array
-    {
+    private function callGemini(
+        string $apiKey,
+        string $model,
+        string $prompt,
+        int $maxTokens,
+        float $temperature,
+        ?array $image = null
+    ): array {
         $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
-        $response = Http::timeout(45)->post($endpoint, [
+        $parts = [['text' => $prompt]];
+        if ($image && ! empty($image['base64'])) {
+            $parts[] = [
+                'inlineData' => [
+                    'mimeType' => $image['mime_type'] ?? 'image/jpeg',
+                    'data' => $image['base64'],
+                ],
+            ];
+        }
+
+        $response = Http::timeout(60)->post($endpoint, [
             'contents' => [
                 [
                     'role' => 'user',
-                    'parts' => [['text' => $prompt]],
+                    'parts' => $parts,
                 ],
             ],
             'generationConfig' => [
@@ -265,17 +289,34 @@ class AiGatewayService
         string $prompt,
         int $maxTokens,
         float $temperature,
-        string $providerMode
+        string $providerMode,
+        ?array $image = null
     ): array {
         $endpoint = rtrim($baseUrl, '/') . '/chat/completions';
+        SafeUrlValidator::assertSafe($endpoint);
 
-        $response = Http::timeout(45)
+        $content = $prompt;
+        if ($image && ! empty($image['base64'])) {
+            $mime = $image['mime_type'] ?? 'image/jpeg';
+            $content = [
+                ['type' => 'text', 'text' => $prompt],
+                [
+                    'type' => 'image_url',
+                    'image_url' => [
+                        'url' => "data:{$mime};base64,{$image['base64']}",
+                    ],
+                ],
+            ];
+        }
+
+        $response = Http::timeout(60)
+            ->withoutRedirecting()
             ->withToken($apiKey)
             ->acceptJson()
             ->post($endpoint, [
                 'model' => $model,
                 'messages' => [
-                    ['role' => 'user', 'content' => $prompt],
+                    ['role' => 'user', 'content' => $content],
                 ],
                 'max_tokens' => $maxTokens,
                 'temperature' => $temperature,
@@ -299,9 +340,30 @@ class AiGatewayService
         ];
     }
 
-    private function callAnthropic(string $apiKey, string $model, string $prompt, int $maxTokens, float $temperature): array
-    {
-        $response = Http::timeout(45)
+    private function callAnthropic(
+        string $apiKey,
+        string $model,
+        string $prompt,
+        int $maxTokens,
+        float $temperature,
+        ?array $image = null
+    ): array {
+        $content = $prompt;
+        if ($image && ! empty($image['base64'])) {
+            $content = [
+                [
+                    'type' => 'image',
+                    'source' => [
+                        'type' => 'base64',
+                        'media_type' => $image['mime_type'] ?? 'image/jpeg',
+                        'data' => $image['base64'],
+                    ],
+                ],
+                ['type' => 'text', 'text' => $prompt],
+            ];
+        }
+
+        $response = Http::timeout(60)
             ->withHeaders([
                 'x-api-key' => $apiKey,
                 'anthropic-version' => '2023-06-01',
@@ -312,7 +374,7 @@ class AiGatewayService
                 'max_tokens' => $maxTokens,
                 'temperature' => $temperature,
                 'messages' => [
-                    ['role' => 'user', 'content' => $prompt],
+                    ['role' => 'user', 'content' => $content],
                 ],
             ]);
 

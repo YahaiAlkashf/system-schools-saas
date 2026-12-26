@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
     BoltIcon,
@@ -54,6 +55,7 @@ export default function DailyOperationsWorkspace({ schoolName, statuses = [] }) 
     };
 
     const handleDelete = async (id) => {
+        if (!(await confirmDialog('هل أنت متأكد من حذف سجل التشغيل اليومي؟'))) return;
         await axios.delete(`/principal/daily-operations/${id}`);
         await fetchData();
     };

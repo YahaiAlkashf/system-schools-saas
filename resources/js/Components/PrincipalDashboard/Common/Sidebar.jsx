@@ -17,8 +17,15 @@ export default function Sidebar() {
   const schoolName = user?.school?.name || 'إدارة المدرسة';
   const schoolMeta = [user?.school?.stage, user?.school?.city].filter(Boolean).join(' - ') || 'الإدارة المدرسية';
 
+  const isGovernmentSchool = (user?.school?.education_type || 'government') === 'government';
   const visibleStaffLinks = STAFF_LINKS.filter((item) => hasToolkit(item.toolkitKey));
-  const visibleToolkitGroups = TOOLKIT_GROUPS.filter((group) => hasToolkit(group.key));
+  const visibleToolkitGroups = TOOLKIT_GROUPS
+    .filter((group) => hasToolkit(group.key))
+    .map((group) => ({
+      ...group,
+      links: group.links.filter((item) => !(item.hideForGovernment && isGovernmentSchool)),
+    }))
+    .filter((group) => group.links.length > 0);
 
   const isStaffSection = url.startsWith('/principal/staff');
   const [staffOpen, setStaffOpen] = useState(isStaffSection);

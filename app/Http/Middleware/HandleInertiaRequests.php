@@ -9,11 +9,18 @@ use App\Models\SchoolFormRecord;
 use App\Models\TeacherAbsenceInquiry;
 use App\Services\ToolkitPermissionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    /** @var array<string, bool> */
+    private static array $tableExistsCache = [];
+
+    /** @var array<string, array<string, mixed>> */
+    private static array $translationsCache = [];
+
     /**
      * The root template that is loaded on the first page visit.
      *
@@ -29,6 +36,39 @@ class HandleInertiaRequests extends Middleware
         return parent::version($request);
     }
 
+    private function hasTableCached(string $table): bool
+    {
+        if (! array_key_exists($table, self::$tableExistsCache)) {
+            self::$tableExistsCache[$table] = Schema::hasTable($table);
+        }
+
+        return self::$tableExistsCache[$table];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadTranslations(string $locale): array
+    {
+        if (isset(self::$translationsCache[$locale])) {
+            return self::$translationsCache[$locale];
+        }
+
+        $langPath = lang_path("{$locale}.json");
+        if (! is_file($langPath)) {
+            return self::$translationsCache[$locale] = [];
+        }
+
+        $mtime = (int) @filemtime($langPath);
+        $cacheKey = "app_translations:{$locale}:{$mtime}";
+
+        $loaded = Cache::remember($cacheKey, now()->addHours(12), static function () use ($langPath): array {
+            return json_decode((string) file_get_contents($langPath), true) ?: [];
+        });
+
+        return self::$translationsCache[$locale] = is_array($loaded) ? $loaded : [];
+    }
+
     /**
      * Define the props that are shared by default.
      *
@@ -37,7 +77,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user()?->loadMissing('school:id,name,is_complex,ministry_code,stage,city,education_type,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region,updated_at');
-        if ($user?->school && Schema::hasTable('school_branches')) {
+        if ($user?->school && $this->hasTableCached('school_branches')) {
             $user->school->loadMissing('branches');
         }
         if ($user?->isVicePrincipal()) {
@@ -51,7 +91,7 @@ class HandleInertiaRequests extends Middleware
         }
         $school = $user?->school;
         $hasStamp = (bool) ($school?->official_stamp_path);
-        $schoolOptions = ($school && Schema::hasTable('school_branches'))
+        $schoolOptions = ($school && $this->hasTableCached('school_branches'))
             ? $school->getStampOptions()
             : ($school ? [[
                 'key' => 'primary',
@@ -77,7 +117,7 @@ class HandleInertiaRequests extends Middleware
                     ->where('status', SchoolFormStatus::PENDING_APPROVAL->value)
                     ->count();
 
-                if (Schema::hasTable('teacher_absence_inquiries')) {
+                if ($this->hasTableCached('teacher_absence_inquiries')) {
                     $pendingApprovalsCount += TeacherAbsenceInquiry::query()
                         ->where('school_id', $user->school_id)
                         ->where('status', TeacherInquiryStatus::FORWARDED_TO_PRINCIPAL->value)
@@ -93,7 +133,7 @@ class HandleInertiaRequests extends Middleware
                     ->where('status', SchoolFormStatus::RETURNED->value)
                     ->count();
 
-                if ($user->isVicePrincipal() && Schema::hasTable('teacher_absence_inquiries')) {
+                if ($user->isVicePrincipal() && $this->hasTableCached('teacher_absence_inquiries')) {
                     $returnedApprovalsCount += TeacherAbsenceInquiry::query()
                         ->where('school_id', $user->school_id)
                         ->where('status', TeacherInquiryStatus::RETURNED_TO_VP->value)
@@ -103,18 +143,17 @@ class HandleInertiaRequests extends Middleware
         }
 
         $accessibleToolkits = [];
-        if ($user && Schema::hasTable('school_toolkit_settings')) {
+        if ($user && $this->hasTableCached('school_toolkit_settings')) {
             $accessibleToolkits = app(ToolkitPermissionService::class)->accessibleKeysForUser($user);
         }
 
         $unreadNotificationsCount = 0;
-        if ($user && Schema::hasTable('notifications')) {
+        if ($user && $this->hasTableCached('notifications')) {
             $unreadNotificationsCount = $user->unreadNotifications()->count();
         }
 
         $activeLocale = AppLocale::tryFrom(app()->getLocale()) ?? AppLocale::AR;
-        $langPath = lang_path("{$activeLocale->value}.json");
-        $translations = is_file($langPath) ? (json_decode((string) file_get_contents($langPath), true) ?: []) : [];
+        $translations = $this->loadTranslations($activeLocale->value);
 
         return [
             ...parent::share($request),

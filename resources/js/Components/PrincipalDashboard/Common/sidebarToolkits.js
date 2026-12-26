@@ -92,7 +92,7 @@ export const TOOLKIT_GROUPS = [
     icon: 'co_present',
     links: [
       { href: '/principal/professional-bag', labelKey: 'link.professional_bag', label: 'حقيبة بداية العام والتطوير', icon: 'work_history' },
-      { href: '/principal/hr-payroll', labelKey: 'link.hr_payroll', label: 'الموارد البشرية والمسيرات', icon: 'request_quote' },
+      { href: '/principal/hr-payroll', labelKey: 'link.hr_payroll', label: 'الموارد البشرية والمسيرات', icon: 'request_quote', hideForGovernment: true },
       { href: '/principal/training-hall', labelKey: 'link.training_hall', label: 'قاعة التدريب الإلكتروني', icon: 'cast_for_education' },
       { href: '/principal/human-resources/performance-visits', labelKey: 'link.performance_visits', label: 'الأداء والزيارات الصفية', icon: 'co_present' },
       { href: '/principal/human-resources/training-plc', labelKey: 'link.training_plc', label: 'التدريب ومجتمعات التعلم', icon: 'groups_2' },

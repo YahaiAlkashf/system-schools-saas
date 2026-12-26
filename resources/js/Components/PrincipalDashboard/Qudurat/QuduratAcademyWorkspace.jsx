@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
     AcademicCapIcon,
@@ -86,6 +87,7 @@ export default function QuduratAcademyWorkspace({ schoolName, tracks = [], diffi
     };
 
     const handleDelete = async (id) => {
+        if (!(await confirmDialog('هل أنت متأكد من حذف هذا السؤال من بنك القدرات؟'))) return;
         await axios.delete(`/principal/qudurat-academy/questions/${id}`);
         await fetchData();
     };

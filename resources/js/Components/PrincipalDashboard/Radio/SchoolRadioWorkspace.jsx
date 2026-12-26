@@ -10,6 +10,7 @@ import {
   PencilSquareIcon,
   PlusIcon,
   PrinterIcon,
+  SparklesIcon,
   TrashIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline';
@@ -60,6 +61,7 @@ export default function SchoolRadioWorkspace({
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: '',
+    description: '',
     theme_category: categories[0]?.value || 'islamic_values',
     broadcast_date: new Date().toISOString().slice(0, 10),
     supervisor_name: '',
@@ -106,6 +108,7 @@ export default function SchoolRadioWorkspace({
 
   const resetForm = () => ({
     title: '',
+    description: '',
     theme_category: categories[0]?.value || 'islamic_values',
     broadcast_date: new Date().toISOString().slice(0, 10),
     supervisor_name: '',
@@ -125,6 +128,7 @@ export default function SchoolRadioWorkspace({
   const openEditBroadcastModal = (broadcast) => {
     setForm({
       title: broadcast.title || '',
+      description: broadcast.description || '',
       theme_category: broadcast.theme_category || categories[0]?.value || 'islamic_values',
       broadcast_date: broadcast.broadcast_date || new Date().toISOString().slice(0, 10),
       supervisor_name: broadcast.supervisor_name || '',
@@ -148,6 +152,7 @@ export default function SchoolRadioWorkspace({
   const openFromTemplate = (tpl) => {
     setForm({
       title: tpl.title,
+      description: tpl.description || '',
       theme_category: tpl.theme_category,
       broadcast_date: new Date().toISOString().slice(0, 10),
       supervisor_name: '',
@@ -253,14 +258,25 @@ export default function SchoolRadioWorkspace({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openNewBroadcastModal}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-semibold transition cursor-pointer"
-        >
-          <PlusIcon className="w-4 h-4" />
-          <span>إعداد إذاعة جديدة</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openNewBroadcastModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gradient-to-l from-[#1B5E4B] to-emerald-600 hover:opacity-95 text-white text-xs font-bold transition cursor-pointer"
+          >
+            <SparklesIcon className="w-4 h-4" />
+            <span>توليد إذاعة بالذكاء الاصطناعي</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openNewBroadcastModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1B5E4B] hover:bg-[#154A3B] text-white text-xs font-semibold transition cursor-pointer"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>إعداد إذاعة جديدة</span>
+          </button>
+        </div>
       </div>
 
       {feedback && (
@@ -397,6 +413,11 @@ export default function SchoolRadioWorkspace({
                             {b.theme_category_label}
                           </span>
                           <h3 className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4] mt-1">{b.title}</h3>
+                          {b.description && (
+                            <p className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] mt-1 line-clamp-2">
+                              {b.description}
+                            </p>
+                          )}
                         </div>
                         <select
                           value={b.status}

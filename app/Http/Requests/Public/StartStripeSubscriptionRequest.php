@@ -10,7 +10,16 @@ class StartStripeSubscriptionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user();
+        $user = $this->user();
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->school_id !== null && ! $user->isPrincipal()) {
+            return false;
+        }
+
+        return true;
     }
 
     public function rules(): array

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
   ArrowDownTrayIcon,
@@ -145,7 +146,7 @@ export default function DigitalLibraryWorkspace({ schoolName = '', resourceTypes
               <div className="space-y-1.5">
                 <div className="flex justify-between items-start">
                   <span className="px-2 py-0.5 rounded-full bg-[#EEF5F2] text-[#1B5E4B] font-bold text-[10px]">{r.resource_type_label}</span>
-                  <button type="button" onClick={async () => { await axios.delete(`/principal/digital-library/${r.id}`); fetchResources(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
+                  <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف المصدر "${r.title || ''}" من المكتبة الرقمية؟`))) return; await axios.delete(`/principal/digital-library/${r.id}`); fetchResources(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
                 </div>
                 <h3 className="text-sm font-bold">{r.title}</h3>
                 <div className="text-[11px] text-[#5A6577]">{r.subject_name} {r.grade_name ? `• ${r.grade_name}` : ''}</div>

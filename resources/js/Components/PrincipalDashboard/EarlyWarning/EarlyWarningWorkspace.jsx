@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import { Link } from '@inertiajs/react';
 import axios from 'axios';
 import {
@@ -282,7 +283,7 @@ export default function EarlyWarningWorkspace({
                       <span>إشعار ولي الأمر</span>
                     </button>
                   )}
-                  <button type="button" onClick={async () => { await axios.delete(`/principal/early-warning/${w.id}`); fetchData(); }} className="text-rose-600 p-1">
+                  <button type="button" onClick={async () => { if (!(await confirmDialog('هل أنت متأكد من حذف تنبيه الإنذار المبكر هذا؟'))) return; await axios.delete(`/principal/early-warning/${w.id}`); fetchData(); }} className="text-rose-600 p-1">
                     <TrashIcon className="w-4 h-4" />
                   </button>
                 </div>

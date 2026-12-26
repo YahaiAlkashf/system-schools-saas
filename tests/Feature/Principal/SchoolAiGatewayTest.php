@@ -144,4 +144,51 @@ class SchoolAiGatewayTest extends TestCase
         $this->assertTrue($allowed['allowed']);
         $this->assertSame('school', $allowed['key_source']);
     }
+
+    public function test_ssrf_internal_and_non_https_base_urls_are_blocked(): void
+    {
+        [, $principal] = $this->createSchoolAndPrincipal();
+
+        $unsafeUrls = [
+            'http://127.0.0.1:3000',
+            'https://127.0.0.1/v1',
+            'https://169.254.169.254/latest/meta-data',
+            'https://localhost/v1',
+            'https://10.0.0.5/v1',
+            'https://192.168.1.10/v1',
+            'http://api.openai.com/v1',
+        ];
+
+        foreach ($unsafeUrls as $unsafeUrl) {
+            $this->actingAs($principal)->putJson('/principal/settings/ai', [
+                'provider' => AiProviderType::OPENAI_COMPATIBLE->value,
+                'api_key' => 'sk-test-key',
+                'model' => 'gpt-4o-mini',
+                'base_url' => $unsafeUrl,
+                'is_enabled' => true,
+                'use_when_quota_exceeded' => true,
+            ])->assertStatus(422)
+                ->assertJsonValidationErrors(['base_url']);
+
+            $this->actingAs($principal)->postJson('/principal/settings/ai/test', [
+                'provider' => AiProviderType::OPENAI_COMPATIBLE->value,
+                'api_key' => 'sk-test-key',
+                'model' => 'gpt-4o-mini',
+                'base_url' => $unsafeUrl,
+            ])->assertStatus(422)
+                ->assertJsonValidationErrors(['base_url']);
+        }
+
+        // Direct service-level guard also rejects internal URLs
+        $gateway = app(AiGatewayService::class);
+        $result = $gateway->completePrompt([
+            'provider' => AiProviderType::OPENAI_COMPATIBLE,
+            'api_key' => 'sk-test-key',
+            'model' => 'gpt-4o-mini',
+            'base_url' => 'http://127.0.0.1:3000',
+        ], 'ping');
+
+        $this->assertFalse($result['ok']);
+        $this->assertNotEmpty($result['error']);
+    }
 }

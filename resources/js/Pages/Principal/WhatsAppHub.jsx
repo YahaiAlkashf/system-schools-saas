@@ -7,6 +7,7 @@ export default function WhatsAppHub({
   gowaConfigured,
   teachers,
   students,
+  memberCounts,
   messageTypes,
   targetTypes,
 }) {
@@ -18,6 +19,7 @@ export default function WhatsAppHub({
         gowaConfigured={gowaConfigured}
         teachers={teachers}
         students={students}
+        memberCounts={memberCounts}
         messageTypes={messageTypes}
         targetTypes={targetTypes}
       />

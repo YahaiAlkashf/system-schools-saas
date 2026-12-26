@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
   AcademicCapIcon,
@@ -151,6 +152,7 @@ export default function StudentCareWorkspace({
   };
 
   const handleDeleteHealth = async (healthId) => {
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذا السجل الصحي؟'))) return;
     try {
       await axios.delete(`/principal/student-care/health/${healthId}`);
       fetchData();
@@ -278,7 +280,7 @@ export default function StudentCareWorkspace({
                       <td className="py-2 px-3 text-center">
                         <div className="flex justify-center gap-2">
                           <button type="button" onClick={() => setCertPreview(v)} className="px-2 py-1 rounded bg-[#EEF5F2] text-[#1B5E4B] font-bold text-[11px]">شهادة</button>
-                          <button type="button" onClick={async () => { await axios.delete(`/principal/student-care/volunteers/${v.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
+                          <button type="button" onClick={async () => { if (!(await confirmDialog('هل أنت متأكد من حذف سجل ساعات التطوع؟'))) return; await axios.delete(`/principal/student-care/volunteers/${v.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
                         </div>
                       </td>
                     </tr>
@@ -334,7 +336,7 @@ export default function StudentCareWorkspace({
                     <div className="text-[#4A5568]">{p.individual_goals}</div>
                     <div className="text-[11px] text-[#5A6577]">الحالة: {p.status_label} {p.specialist_name ? `• الأخصائي: ${p.specialist_name}` : ''}</div>
                   </div>
-                  <button type="button" onClick={async () => { await axios.delete(`/principal/student-care/ieps/${p.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
+                  <button type="button" onClick={async () => { if (!(await confirmDialog('هل أنت متأكد من حذف هذه الخطة التربوية الفردية (IEP)؟'))) return; await axios.delete(`/principal/student-care/ieps/${p.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
                 </div>
               ))}
             </div>

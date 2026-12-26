@@ -8,6 +8,7 @@ use App\Http\Requests\Public\SubmitFormSignRequest;
 use App\Http\Requests\Public\SubmitSelfUpdateRequest;
 use App\Models\ExternalFormSignature;
 use App\Models\SelfUpdateRequest;
+use App\Services\SelfUpdateService;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,12 +56,16 @@ class ExternalWhatsAppPortalController extends Controller
         ]);
     }
 
-    public function showSelfUpdate(string $type, string $token): Response
+    public function showSelfUpdate(string $type, string $token, SelfUpdateService $service): Response
     {
         $req = SelfUpdateRequest::with('school:id,name')
             ->where('token', $token)
             ->where('target_type', $type)
             ->firstOrFail();
+
+        $currentValues = is_array($req->original_snapshot) && count($req->original_snapshot) > 0
+            ? $req->original_snapshot
+            : $service->snapshotForTarget($req->school_id, $req->target_type, $req->target_id, $req->target_name, $req->target_phone);
 
         return Inertia::render('Public/SelfUpdatePortal', [
             'updateRequest' => [
@@ -72,6 +77,10 @@ class ExternalWhatsAppPortalController extends Controller
                 'target_phone' => $req->target_phone ?? '',
                 'status' => $req->status->value,
                 'status_label' => $req->status->label(),
+                'is_expired' => $req->isExpired() && $req->status === SelfUpdateRequestStatus::PENDING,
+                'expires_at' => $req->expires_at?->format('Y-m-d'),
+                'fields' => $service->fieldDefinitions($req->target_type),
+                'initial_values' => $currentValues,
                 'submitted_payload' => $req->submitted_payload,
             ],
         ]);
@@ -85,6 +94,10 @@ class ExternalWhatsAppPortalController extends Controller
 
         if ($req->status !== SelfUpdateRequestStatus::PENDING) {
             return response()->json(['message' => 'تم إرسال طلب التحديث مسبقاً.'], 422);
+        }
+
+        if ($req->isExpired()) {
+            return response()->json(['message' => 'انتهت صلاحية رابط التحديث الذاتي. يرجى طلب رابط جديد من إدارة المدرسة.'], 422);
         }
 
         $req->update([

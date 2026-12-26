@@ -45,11 +45,16 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user->isSuperAdmin() || $user->isPrincipal()) {
+            return Redirect::route('profile.edit')
+                ->with('error', 'لا يمكن حذف حساب مدير المدرسة أو مالك المنصة ذاتياً حفاظاً على استمرارية النظام.');
+        }
+
         $request->validate([
             'password' => ['required', 'current_password'],
         ]);
-
-        $user = $request->user();
 
         Auth::logout();
 

@@ -16,6 +16,7 @@ class SchoolRadioBroadcast extends Model
         'school_id',
         'academic_year',
         'title',
+        'description',
         'theme_category',
         'broadcast_date',
         'supervisor_name',

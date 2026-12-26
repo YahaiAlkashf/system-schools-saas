@@ -71,7 +71,14 @@ class ResourceBookingTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('VicePrincipal/LabsResources'));
 
-        $resource = SchoolResource::where('school_id', $school->id)->firstOrFail();
+        $resource = SchoolResource::create([
+            'school_id' => $school->id,
+            'type' => \App\Enums\LabResourceType::SCIENCE_LAB,
+            'name' => 'مختبر العلوم',
+            'capacity' => 24,
+            'location' => 'الدور الأرضي',
+            'is_active' => true,
+        ]);
 
         // Book a slot
         $bookRes = $this->actingAs($principal)->postJson('/principal/labs-resources/bookings', [

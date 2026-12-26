@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('schools:expire-subscriptions')->hourly();
+Schedule::command('schools:purge-expired-data')->daily();

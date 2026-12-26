@@ -12,6 +12,8 @@ class School extends Model
 {
     use HasFactory;
 
+    public const DATA_EXPORT_GRACE_DAYS = 42;
+
     protected $attributes = [
         'is_active' => true,
         'is_trial' => false,
@@ -27,11 +29,14 @@ class School extends Model
         'pending_payment_activation',
         'is_trial',
         'subscription_plan_id',
+        'scheduled_plan_id',
+        'scheduled_plan_effective_at',
         'subscription_plan_snapshot',
         'ai_monthly_limit_override',
         'subscription_price',
         'subscription_starts_at',
         'subscription_ends_at',
+        'data_purged_at',
         'trial_ends_at',
         'trial_duration_value',
         'trial_duration_unit',
@@ -64,6 +69,8 @@ class School extends Model
             'subscription_price' => 'decimal:2',
             'subscription_starts_at' => 'date',
             'subscription_ends_at' => 'date',
+            'scheduled_plan_effective_at' => 'date',
+            'data_purged_at' => 'datetime',
             'trial_ends_at' => 'datetime',
             'trial_duration_value' => 'integer',
         ];
@@ -162,6 +169,104 @@ class School extends Model
     public function subscriptionPlan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    public function scheduledPlan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'scheduled_plan_id');
+    }
+
+    /**
+     * Exact timestamp when the 42-day post-expiration data export grace period ends.
+     */
+    public function gracePeriodEndsAt(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->is_trial && $this->trial_ends_at) {
+            return $this->trial_ends_at->copy()->addDays(self::DATA_EXPORT_GRACE_DAYS)->endOfDay();
+        }
+
+        if ($this->subscription_ends_at) {
+            return $this->subscription_ends_at->copy()->addDays(self::DATA_EXPORT_GRACE_DAYS)->endOfDay();
+        }
+
+        return null;
+    }
+
+    /**
+     * Whole days remaining in the 42-day data export grace period (0 if ended).
+     */
+    public function gracePeriodDaysRemaining(): int
+    {
+        $endsAt = $this->gracePeriodEndsAt();
+        if (! $endsAt || $endsAt->isPast()) {
+            return 0;
+        }
+
+        return max(1, (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay(), false) + 1);
+    }
+
+    /**
+     * Whether the school's subscription expired but is still inside the 42-day data export window.
+     */
+    public function isInDataExportGracePeriod(): bool
+    {
+        if (! $this->isSubscriptionExpired() || $this->data_purged_at !== null) {
+            return false;
+        }
+
+        $endsAt = $this->gracePeriodEndsAt();
+
+        return $endsAt !== null && ! $endsAt->isPast();
+    }
+
+    /**
+     * Whether the 42-day grace period has fully passed and the school's data can be purged.
+     */
+    public function isReadyForDataPurge(): bool
+    {
+        if (! $this->isSubscriptionExpired() || $this->data_purged_at !== null) {
+            return false;
+        }
+
+        $endsAt = $this->gracePeriodEndsAt();
+
+        return $endsAt !== null && $endsAt->isPast();
+    }
+
+    /**
+     * Apply scheduled plan downgrade if its effective date has arrived.
+     */
+    public function applyScheduledPlanIfDue(): bool
+    {
+        if (! $this->scheduled_plan_id || ! $this->scheduled_plan_effective_at) {
+            return false;
+        }
+
+        if ($this->scheduled_plan_effective_at->isFuture()) {
+            return false;
+        }
+
+        $plan = SubscriptionPlan::find($this->scheduled_plan_id);
+        if (! $plan) {
+            $this->update([
+                'scheduled_plan_id' => null,
+                'scheduled_plan_effective_at' => null,
+            ]);
+
+            return false;
+        }
+
+        $snapshot = \App\Services\PlanPricingCalculator::buildPlanSnapshot($plan, $this);
+
+        $this->update([
+            'subscription_plan_id' => $plan->id,
+            'subscription_plan_snapshot' => $snapshot,
+            'subscription_price' => (float) ($snapshot['gross_amount'] ?? 0),
+            'scheduled_plan_id' => null,
+            'scheduled_plan_effective_at' => null,
+        ]);
+
+        return true;
     }
 
     /**

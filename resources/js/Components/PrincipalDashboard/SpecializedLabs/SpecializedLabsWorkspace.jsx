@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
     BeakerIcon,
@@ -79,6 +80,7 @@ export default function SpecializedLabsWorkspace({ schoolName, tracks = [] }) {
     };
 
     const handleDelete = async (id) => {
+        if (!(await confirmDialog('هل أنت متأكد من حذف سجل المعمل التخصصي؟'))) return;
         await axios.delete(`/principal/specialized-labs/${id}`);
         await fetchModules();
     };

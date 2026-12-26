@@ -10,6 +10,14 @@ use App\Models\User;
 
 class ToolkitPermissionService
 {
+    /** @var array<int, list<array<string, mixed>>> */
+    private array $toolkitsCache = [];
+
+    public function forgetSchoolCache(int $schoolId): void
+    {
+        unset($this->toolkitsCache[$schoolId]);
+    }
+
     /**
      * Get all 12 toolkits with effective school settings.
      *
@@ -17,6 +25,10 @@ class ToolkitPermissionService
      */
     public function getSchoolToolkits(int $schoolId): array
     {
+        if (isset($this->toolkitsCache[$schoolId])) {
+            return $this->toolkitsCache[$schoolId];
+        }
+
         $saved = SchoolToolkitSetting::where('school_id', $schoolId)
             ->get()
             ->keyBy(fn (SchoolToolkitSetting $s) => $s->toolkit_key->value);
@@ -38,7 +50,7 @@ class ToolkitPermissionService
             ];
         }
 
-        return $list;
+        return $this->toolkitsCache[$schoolId] = $list;
     }
 
     /**
@@ -46,9 +58,9 @@ class ToolkitPermissionService
      *
      * @return list<string>|null
      */
-    public function planAllowedToolkitKeys(int $schoolId): ?array
+    public function planAllowedToolkitKeys(int $schoolId, ?School $school = null): ?array
     {
-        $school = School::select(['id', 'subscription_plan_snapshot'])->find($schoolId);
+        $school = $school ?? School::select(['id', 'subscription_plan_snapshot'])->find($schoolId);
         if (! $school || ! is_array($school->subscription_plan_snapshot)) {
             return null;
         }
@@ -74,14 +86,13 @@ class ToolkitPermissionService
             return array_map(fn (SchoolToolkitKey $k) => $k->value, SchoolToolkitKey::cases());
         }
 
-        $school = School::select(['id', 'is_active', 'is_trial', 'subscription_ends_at', 'trial_ends_at', 'subscription_plan_snapshot'])
-            ->find($user->school_id);
+        $school = $user->loadMissing('school')->school;
 
         if ($school && ! $school->hasActiveAccess()) {
             return [];
         }
 
-        $planAllowed = $this->planAllowedToolkitKeys((int) $user->school_id);
+        $planAllowed = $this->planAllowedToolkitKeys((int) $user->school_id, $school);
         $toolkits = $this->getSchoolToolkits((int) $user->school_id);
         $roleValue = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
 

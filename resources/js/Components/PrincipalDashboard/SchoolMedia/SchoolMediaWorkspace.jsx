@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
   NewspaperIcon,
@@ -118,7 +119,7 @@ export default function SchoolMediaWorkspace({ schoolName = '', statuses = [] })
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="px-2 py-0.5 rounded-full bg-[#EEF5F2] text-[#1B5E4B] font-bold text-[10px]">{p.category} • {p.status_label}</span>
-                <button type="button" onClick={async () => { await axios.delete(`/principal/school-media/${p.id}`); fetchPosts(); }} className="text-rose-600 print:hidden">
+                <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف المنشور "${p.title || ''}"؟`))) return; await axios.delete(`/principal/school-media/${p.id}`); fetchPosts(); }} className="text-rose-600 print:hidden">
                   <TrashIcon className="w-4 h-4" />
                 </button>
               </div>

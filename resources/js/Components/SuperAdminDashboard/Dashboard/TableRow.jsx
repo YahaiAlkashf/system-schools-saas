@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 
 export default function TableRow({ school, onStatusChanged }) {
   const [isToggling, setIsToggling] = useState(false);
+  const [toggleError, setToggleError] = useState('');
   const isActive = school.is_active;
 
   const statusClasses = isActive
@@ -12,7 +14,17 @@ export default function TableRow({ school, onStatusChanged }) {
   const dotClass = isActive ? 'bg-[#1B5E4B] dark:bg-[#7AC7AE]' : 'bg-amber-500';
 
   const handleToggle = async () => {
+    const actionLabel = isActive ? 'تعطيل' : 'تفعيل';
+    const confirmed = await confirmDialog({
+      title: `تأكيد ${actionLabel} المدرسة`,
+      message: `هل أنت متأكد من ${actionLabel} مدرسة "${school.name}"؟`,
+      confirmText: `نعم، ${actionLabel}`,
+      variant: isActive ? 'danger' : 'primary',
+    });
+    if (!confirmed) return;
+
     try {
+      setToggleError('');
       setIsToggling(true);
       await axios.patch(`/super-admin/schools/${school.id}/toggle-status`);
       if (onStatusChanged) {
@@ -20,7 +32,7 @@ export default function TableRow({ school, onStatusChanged }) {
       }
     } catch (err) {
       console.error('Error toggling school status:', err);
-      alert('فشل في تغيير حالة المدرسة');
+      setToggleError(err.response?.data?.message || 'فشل في تغيير حالة المدرسة');
     } finally {
       setIsToggling(false);
     }

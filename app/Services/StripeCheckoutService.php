@@ -13,7 +13,7 @@ class StripeCheckoutService
     }
 
     /**
-     * Create a Stripe Checkout Session (or safe sandbox redirect when STRIPE_SECRET is not set).
+     * Create a Stripe Checkout Session. Fails closed when STRIPE_SECRET is not configured.
      *
      * @return array{mode: string, session_id: string, checkout_url: string}
      */
@@ -29,15 +29,7 @@ class StripeCheckoutService
         $currency = config('services.stripe.currency', 'sar');
 
         if (! $this->isConfigured()) {
-            $sandboxId = 'cs_sandbox_'.Str::random(24);
-            $separator = str_contains($successUrl, '?') ? '&' : '?';
-
-            return [
-                'mode' => 'sandbox',
-                'session_id' => $sandboxId,
-                'checkout_url' => str_replace('{CHECKOUT_SESSION_ID}', $sandboxId, $successUrl)
-                    .(str_contains($successUrl, '{CHECKOUT_SESSION_ID}') ? '' : "{$separator}session_id={$sandboxId}"),
-            ];
+            throw new \RuntimeException('بوابة الدفع الإلكتروني Stripe غير مفعّلة حالياً. يتم تفعيل الاشتراكات عبر إدارة المنصة فقط.');
         }
 
         $unitAmount = max(50, (int) round($grossAmount * 100));
@@ -75,17 +67,30 @@ class StripeCheckoutService
     }
 
     /**
-     * Verify whether a Stripe Checkout Session has been paid.
+     * Verify whether a Stripe Checkout Session has been paid and matches expected metadata/amount.
+     * Never accepts sandbox session IDs.
      *
+     * @param  array<string, string>|null  $expectedMetadata
      * @return array{paid: bool, mode: string, payment_status: string}
      */
-    public function verifySession(string $sessionId): array
-    {
-        if (! $this->isConfigured() || str_starts_with($sessionId, 'cs_sandbox_')) {
+    public function verifySession(
+        string $sessionId,
+        ?array $expectedMetadata = null,
+        ?float $expectedAmount = null
+    ): array {
+        if (! $this->isConfigured()) {
             return [
-                'paid' => str_starts_with($sessionId, 'cs_sandbox_'),
-                'mode' => 'sandbox',
-                'payment_status' => 'paid',
+                'paid' => false,
+                'mode' => 'disabled',
+                'payment_status' => 'unpaid',
+            ];
+        }
+
+        if (! preg_match('/^cs_(live|test)_[A-Za-z0-9_]+$/', $sessionId)) {
+            return [
+                'paid' => false,
+                'mode' => 'live',
+                'payment_status' => 'invalid_session',
             ];
         }
 
@@ -102,9 +107,40 @@ class StripeCheckoutService
         }
 
         $status = (string) $response->json('payment_status', 'unpaid');
+        if ($status !== 'paid') {
+            return [
+                'paid' => false,
+                'mode' => 'live',
+                'payment_status' => $status,
+            ];
+        }
+
+        if ($expectedMetadata !== null) {
+            foreach ($expectedMetadata as $key => $expectedValue) {
+                if ((string) $response->json("metadata.{$key}", '') !== (string) $expectedValue) {
+                    return [
+                        'paid' => false,
+                        'mode' => 'live',
+                        'payment_status' => 'metadata_mismatch',
+                    ];
+                }
+            }
+        }
+
+        if ($expectedAmount !== null) {
+            $expectedUnitAmount = max(50, (int) round($expectedAmount * 100));
+            $actualUnitAmount = (int) $response->json('amount_total', 0);
+            if ($actualUnitAmount < $expectedUnitAmount) {
+                return [
+                    'paid' => false,
+                    'mode' => 'live',
+                    'payment_status' => 'amount_mismatch',
+                ];
+            }
+        }
 
         return [
-            'paid' => $status === 'paid',
+            'paid' => true,
             'mode' => 'live',
             'payment_status' => $status,
         ];

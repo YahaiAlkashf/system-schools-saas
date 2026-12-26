@@ -10,8 +10,10 @@ use App\Http\Requests\Principal\StoreRadioTemplateRequest;
 use App\Http\Requests\Principal\UpdateRadioBroadcastRequest;
 use App\Models\SchoolRadioBroadcast;
 use App\Models\SchoolRadioTemplate;
+use App\Services\AiRadioGeneratorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -85,6 +87,7 @@ class SchoolRadioController extends Controller
                 'id' => $b->id,
                 'academic_year' => $b->academic_year,
                 'title' => $b->title,
+                'description' => $b->description ?? '',
                 'theme_category' => $b->theme_category->value,
                 'theme_category_label' => $b->theme_category->label(),
                 'broadcast_date' => $b->broadcast_date?->toDateString(),
@@ -114,6 +117,7 @@ class SchoolRadioController extends Controller
             'school_id' => $user->school_id,
             'academic_year' => $v['academic_year'] ?? '1447-1448',
             'title' => trim($v['title']),
+            'description' => isset($v['description']) && trim((string) $v['description']) !== '' ? trim((string) $v['description']) : null,
             'theme_category' => $v['theme_category'],
             'broadcast_date' => $v['broadcast_date'] ?? now()->toDateString(),
             'supervisor_name' => $v['supervisor_name'] ?? null,
@@ -151,7 +155,50 @@ class SchoolRadioController extends Controller
 
         $broadcast->delete();
 
-        return response()->json(['message' => 'تم حذف الإذاعة المدرسية بنجاح.']);
+        return response()->json([
+            'message' => 'تم حذف الإذاعة المدرسية بنجاح.',
+        ]);
+    }
+
+    public function aiGenerate(Request $request, AiRadioGeneratorService $aiRadio): JsonResponse
+    {
+        $v = $request->validate([
+            'title' => ['nullable', 'string', 'max:200'],
+            'theme_category' => ['required', Rule::enum(RadioThemeCategory::class)],
+            'description' => ['nullable', 'string', 'max:1500'],
+        ], [
+            'theme_category.required' => 'يرجى اختيار تصنيف الإذاعة.',
+        ]);
+
+        $user = $request->user();
+        $result = $aiRadio->generate(
+            $user->school,
+            $user->id,
+            (string) ($v['title'] ?? ''),
+            RadioThemeCategory::from($v['theme_category']),
+            (string) ($v['description'] ?? '')
+        );
+
+        if (! $result['ok']) {
+            return response()->json([
+                'message' => $result['message'] ?? 'تعذّر توليد الإذاعة بالذكاء الاصطناعي.',
+                'error_code' => $result['error_code'] ?? null,
+                'quota' => $result['quota'] ?? null,
+            ], $result['status'] ?? 422);
+        }
+
+        return response()->json([
+            'message' => 'تم توليد فقرات الإذاعة المدرسية بالذكاء الاصطناعي بنجاح.',
+            'generated' => [
+                'title' => $result['title'],
+                'description' => $result['description'],
+                'segments' => $result['segments'],
+                'key_source' => $result['key_source'],
+                'provider_mode' => $result['provider_mode'],
+                'model_used' => $result['model_used'],
+            ],
+            'quota' => $result['quota'],
+        ]);
     }
 
     public function storeTemplate(StoreRadioTemplateRequest $request): JsonResponse

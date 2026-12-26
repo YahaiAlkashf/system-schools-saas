@@ -284,4 +284,68 @@ class TimetableTest extends TestCase
             ->deleteJson("/principal/timetable/entries/{$entryA->id}")
             ->assertForbidden();
     }
+
+    public function test_waiting_suggestions_prioritize_same_subject_and_enforce_weekly_cap_of_five(): void
+    {
+        [$school, $principal] = $this->createPrincipalWithSchool('مدرسة الانتظار الذكي');
+        $absent = $this->createTeacher($school, 'أ. الغائب', 'الرياضيات');
+        $sameSubject = $this->createTeacher($school, 'أ. معلم رياضيات متاح', 'الرياضيات');
+        $otherSubject = $this->createTeacher($school, 'أ. معلم علوم متاح', 'العلوم');
+        $cappedTeacher = $this->createTeacher($school, 'أ. بلغ الحد الأسبوعي', 'الرياضيات');
+
+        $classA = SchoolClassroom::create(['school_id' => $school->id, 'name' => 'أول / أ', 'periods_per_day' => 7]);
+
+        // Absent teacher has Sunday period 1 (2026-12-27 is Sunday)
+        TimetableEntry::create([
+            'school_id' => $school->id,
+            'classroom_id' => $classA->id,
+            'teacher_user_id' => $absent->id,
+            'day_of_week' => 0,
+            'period_number' => 1,
+            'subject' => 'الرياضيات',
+        ]);
+
+        // Give $cappedTeacher 5 waiting assignments in that same week (Monday..Wednesday)
+        for ($i = 1; $i <= 5; $i++) {
+            WaitingAssignment::create([
+                'school_id' => $school->id,
+                'waiting_date' => '2026-12-28', // Monday of same week
+                'day_of_week' => 1,
+                'period_number' => $i,
+                'classroom_id' => $classA->id,
+                'absent_teacher_id' => $absent->id,
+                'substitute_teacher_id' => $cappedTeacher->id,
+                'subject' => 'الرياضيات',
+            ]);
+        }
+
+        // Default criteria: same subject first + exclude >= 5 weekly waitings
+        $res = $this->actingAs($principal)
+            ->getJson("/principal/timetable/waiting/suggestions?absent_teacher_id={$absent->id}&waiting_date=2026-12-27")
+            ->assertOk();
+
+        $availableIds = collect($res->json('slots.0.available_teachers'))->pluck('id')->all();
+        $this->assertNotContains($cappedTeacher->id, $availableIds);
+        $this->assertSame($sameSubject->id, $availableIds[0]);
+        $this->assertSame(1, $res->json('slots.0.excluded_by_cap_count'));
+
+        // Assigning capped teacher with cap enabled -> 422
+        $this->actingAs($principal)->postJson('/principal/timetable/waiting', [
+            'waiting_date' => '2026-12-27',
+            'day_of_week' => 0,
+            'period_number' => 1,
+            'classroom_id' => $classA->id,
+            'absent_teacher_id' => $absent->id,
+            'substitute_teacher_id' => $cappedTeacher->id,
+            'subject' => 'الرياضيات',
+            'enforce_weekly_cap' => true,
+            'max_weekly_waitings' => 5,
+        ])->assertStatus(422);
+
+        // Disabling weekly cap includes the capped teacher
+        $resNoCap = $this->actingAs($principal)
+            ->getJson("/principal/timetable/waiting/suggestions?absent_teacher_id={$absent->id}&waiting_date=2026-12-27&enforce_weekly_cap=0")
+            ->assertOk();
+        $this->assertContains($cappedTeacher->id, collect($resNoCap->json('slots.0.available_teachers'))->pluck('id')->all());
+    }
 }

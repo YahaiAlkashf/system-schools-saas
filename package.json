@@ -27,6 +27,6 @@
     "dependencies": {
         "@heroicons/react": "^2.2.0",
         "qrcode": "^1.5.4",
-        "xlsx": "^0.18.5"
+        "read-excel-file": "^9.3.32"
     }
 }

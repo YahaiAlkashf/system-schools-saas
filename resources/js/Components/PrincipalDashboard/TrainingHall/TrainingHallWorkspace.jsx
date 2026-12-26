@@ -238,6 +238,7 @@ export default function TrainingHallWorkspace({
   };
 
   const handleRemoveAttendee = async (attendeeId) => {
+    if (!(await confirmDialog('هل أنت متأكد من إزالة هذا المتدرب من الورشة التدريبية؟'))) return;
     try {
       await axios.delete(`/principal/training-hall/attendees/${attendeeId}`);
       fetchWorkshops();

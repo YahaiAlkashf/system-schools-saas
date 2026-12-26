@@ -16,10 +16,12 @@ use App\Models\SchoolClassroom;
 use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Models\WaitingAssignment;
+use App\Services\AiTimetableGeneratorService;
 use App\Services\TimetableAutoGeneratorService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -150,6 +152,78 @@ class TimetableController extends Controller
         return response()->json([
             'message' => "تم توليد الجدول التلقائي بنجاح ({$summary['placed']} حصة موزعة على {$summary['classrooms_count']} فصل بدون تعارضات).",
             'summary' => $summary,
+            'data' => self::buildPayload($schoolId),
+        ]);
+    }
+
+    public function aiSuggest(
+        Request $request,
+        AiTimetableGeneratorService $aiTimetable
+    ): JsonResponse {
+        $v = $request->validate([
+            'stage_plan' => ['required', Rule::enum(CurriculumStagePlan::class)],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'replace_existing' => ['nullable', 'boolean'],
+        ], [
+            'stage_plan.required' => 'يرجى اختيار خطة المرحلة الدراسية.',
+        ]);
+
+        $user = $request->user();
+        $result = $aiTimetable->suggest(
+            $user->school,
+            $user->id,
+            CurriculumStagePlan::from($v['stage_plan']),
+            (string) ($v['notes'] ?? ''),
+            (bool) ($v['replace_existing'] ?? false)
+        );
+
+        if (! $result['ok']) {
+            return response()->json([
+                'message' => $result['message'] ?? 'تعذّر اقتراح الجدول بالذكاء الاصطناعي.',
+                'error_code' => $result['error_code'] ?? null,
+                'quota' => $result['quota'] ?? null,
+            ], $result['status'] ?? 422);
+        }
+
+        return response()->json([
+            'message' => 'تم إعداد اقتراح الجدول المدرسي بالذكاء الاصطناعي بنجاح.',
+            'proposal' => [
+                'summary' => $result['summary'],
+                'applied_notes' => $result['applied_notes'],
+                'entries' => $result['entries'],
+                'stats' => $result['stats'],
+                'key_source' => $result['key_source'],
+                'provider_mode' => $result['provider_mode'],
+                'model_used' => $result['model_used'],
+            ],
+            'quota' => $result['quota'],
+        ]);
+    }
+
+    public function aiApply(
+        Request $request,
+        AiTimetableGeneratorService $aiTimetable
+    ): JsonResponse {
+        $v = $request->validate([
+            'entries' => ['required', 'array', 'min:1'],
+            'entries.*.classroom_id' => ['required', 'integer'],
+            'entries.*.day_of_week' => ['required', 'integer', 'min:0', 'max:4'],
+            'entries.*.period_number' => ['required', 'integer', 'min:1', 'max:8'],
+            'entries.*.subject' => ['required', 'string', 'max:120'],
+            'entries.*.teacher_user_id' => ['nullable', 'integer'],
+            'replace_existing' => ['nullable', 'boolean'],
+        ]);
+
+        $schoolId = $request->user()->school_id;
+        $applied = $aiTimetable->applyProposal(
+            $schoolId,
+            $v['entries'],
+            (bool) ($v['replace_existing'] ?? false)
+        );
+
+        return response()->json([
+            'message' => "تم اعتماد وتطبيق الجدول المقترح بالذكاء الاصطناعي بنجاح ({$applied['saved']} حصة بدون تعارضات).",
+            'applied' => $applied,
             'data' => self::buildPayload($schoolId),
         ]);
     }

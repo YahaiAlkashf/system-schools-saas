@@ -106,7 +106,9 @@ class SchoolExcellenceController extends Controller
                 'title' => $e->title,
                 'description' => $e->description ?? '',
                 'evidence_date' => $e->evidence_date?->toDateString(),
-                'file_url' => $e->file_path ? Storage::disk('public')->url($e->file_path) : null,
+                'file_url' => $e->file_path
+                    ? route('principal.excellence.evidences.file', ['evidence' => $e->id])
+                    : null,
                 'external_url' => $e->external_url ?? '',
             ]);
 
@@ -309,7 +311,7 @@ class SchoolExcellenceController extends Controller
 
         $filePath = null;
         if ($request->hasFile('file')) {
-            $filePath = $request->file('file')->store("etec-evidences/{$user->school_id}", 'public');
+            $filePath = $request->file('file')->store("etec-evidences/{$user->school_id}", 'local');
         }
 
         $evidence = SchoolEtecEvidence::create([
@@ -336,12 +338,32 @@ class SchoolExcellenceController extends Controller
         }
 
         if ($evidence->file_path) {
+            Storage::disk('local')->delete($evidence->file_path);
             Storage::disk('public')->delete($evidence->file_path);
         }
 
         $evidence->delete();
 
         return response()->json(['message' => 'تم حذف الشاهد الرقمي بنجاح.']);
+    }
+
+    public function showEvidenceFile(Request $request, SchoolEtecEvidence $evidence): StreamedResponse
+    {
+        abort_unless((int) $evidence->school_id === (int) $request->user()->school_id, 403);
+
+        if (! $evidence->file_path) {
+            abort(404);
+        }
+
+        if (Storage::disk('local')->exists($evidence->file_path)) {
+            return Storage::disk('local')->response($evidence->file_path);
+        }
+
+        if (Storage::disk('public')->exists($evidence->file_path)) {
+            return Storage::disk('public')->response($evidence->file_path);
+        }
+
+        abort(404);
     }
 
     public function storeAction(StoreImprovementActionRequest $request): JsonResponse

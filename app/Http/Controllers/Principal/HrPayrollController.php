@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\EducationType;
 use App\Enums\StaffLeaveStatus;
 use App\Enums\StaffLeaveType;
 use App\Enums\TeacherRank;
@@ -22,8 +23,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HrPayrollController extends Controller
 {
+    private function abortIfGovernmentSchool(Request $request): void
+    {
+        $school = $request->user()?->school;
+        $eduType = $school?->education_type instanceof EducationType
+            ? $school->education_type->value
+            : (string) ($school?->education_type ?? EducationType::GOVERNMENT->value);
+
+        if ($eduType === EducationType::GOVERNMENT->value) {
+            abort(403, 'صفحة الموارد البشرية والمسيرات غير متاحة للمدارس الحكومية.');
+        }
+    }
+
     public function index(Request $request): Response
     {
+        $this->abortIfGovernmentSchool($request);
+
         $schoolId = $request->user()->school_id;
         $staff = User::where('school_id', $schoolId)
             ->whereIn('role', [
@@ -59,6 +74,8 @@ class HrPayrollController extends Controller
 
     public function data(Request $request): JsonResponse
     {
+        $this->abortIfGovernmentSchool($request);
+
         $schoolId = $request->user()->school_id;
         $month = trim((string) $request->input('payroll_month', now()->format('Y-m'))) ?: now()->format('Y-m');
 
@@ -120,6 +137,8 @@ class HrPayrollController extends Controller
 
     public function storePayroll(StoreStaffPayrollRequest $request): JsonResponse
     {
+        $this->abortIfGovernmentSchool($request);
+
         $user = $request->user();
         $v = $request->validated();
 
@@ -161,6 +180,8 @@ class HrPayrollController extends Controller
 
     public function destroyPayroll(Request $request, SchoolStaffPayroll $payroll): JsonResponse
     {
+        $this->abortIfGovernmentSchool($request);
+
         if ($payroll->school_id !== $request->user()->school_id) {
             abort(403, 'غير مصرح لك بحذف هذا السجل.');
         }
@@ -172,6 +193,8 @@ class HrPayrollController extends Controller
 
     public function storeLeave(StoreStaffLeaveRequest $request): JsonResponse
     {
+        $this->abortIfGovernmentSchool($request);
+
         $user = $request->user();
         $v = $request->validated();
 
@@ -199,6 +222,8 @@ class HrPayrollController extends Controller
 
     public function updateLeave(UpdateStaffLeaveRequest $request, SchoolStaffLeave $leave): JsonResponse
     {
+        $this->abortIfGovernmentSchool($request);
+
         $leave->update($request->validated());
 
         return response()->json([
@@ -209,6 +234,8 @@ class HrPayrollController extends Controller
 
     public function destroyLeave(Request $request, SchoolStaffLeave $leave): JsonResponse
     {
+        $this->abortIfGovernmentSchool($request);
+
         if ($leave->school_id !== $request->user()->school_id) {
             abort(403, 'غير مصرح لك بحذف هذه الإجازة.');
         }
@@ -220,6 +247,8 @@ class HrPayrollController extends Controller
 
     public function exportCsv(Request $request): StreamedResponse
     {
+        $this->abortIfGovernmentSchool($request);
+
         $month = trim((string) $request->input('payroll_month', now()->format('Y-m'))) ?: now()->format('Y-m');
         $rows = SchoolStaffPayroll::where('school_id', $request->user()->school_id)
             ->where('payroll_month', $month)

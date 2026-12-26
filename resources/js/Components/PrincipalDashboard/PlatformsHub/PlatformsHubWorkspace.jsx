@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
   ArrowTopRightOnSquareIcon,
@@ -160,7 +161,7 @@ export default function PlatformsHubWorkspace({ schoolName = '', platforms = [],
                     <div className="font-bold text-sm">{i.title}</div>
                     <div className="text-[#5A6577]">الحالة: {i.status_label} • الإنجاز: <strong>{i.progress_pct}%</strong> {i.owner_name ? `• ${i.owner_name}` : ''}</div>
                   </div>
-                  <button type="button" onClick={async () => { await axios.delete(`/principal/platforms-hub/initiatives/${i.id}`); fetchInitiatives(); }} className="text-rose-600">
+                  <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف مبادرة "${i.title || ''}"؟`))) return; await axios.delete(`/principal/platforms-hub/initiatives/${i.id}`); fetchInitiatives(); }} className="text-rose-600">
                     <TrashIcon className="w-4 h-4" />
                   </button>
                 </div>

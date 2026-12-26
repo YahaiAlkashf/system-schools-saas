@@ -19,6 +19,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Str;
 
 class TeacherAbsenceInquiryController extends Controller
@@ -352,7 +353,9 @@ class TeacherAbsenceInquiryController extends Controller
             'opened_at' => $inq->opened_at?->format('Y-m-d H:i'),
             'opened_count' => (int) ($inq->opened_count ?? 0),
             'teacher_excuse' => $inq->teacher_excuse ?? '',
-            'attachment_url' => $inq->attachment_path ? Storage::disk('public')->url($inq->attachment_path) : null,
+            'attachment_url' => $inq->attachment_path
+                ? route('vice-principal.absence-inquiries.attachment', ['inquiry' => $inq->id])
+                : null,
             'teacher_signature' => $inq->teacher_signature,
             'teacher_submitted_at' => $inq->teacher_submitted_at?->format('Y-m-d H:i'),
             'vp_decision' => $inq->vp_decision?->value,
@@ -367,5 +370,24 @@ class TeacherAbsenceInquiryController extends Controller
             'principal_decided_at' => $inq->principal_decided_at?->format('Y-m-d H:i'),
             'created_at' => $inq->created_at?->format('Y-m-d H:i'),
         ];
+    }
+
+    public function attachment(Request $request, TeacherAbsenceInquiry $inquiry): StreamedResponse
+    {
+        abort_unless((int) $inquiry->school_id === (int) $request->user()->school_id, 403);
+
+        if (! $inquiry->attachment_path) {
+            abort(404);
+        }
+
+        if (Storage::disk('local')->exists($inquiry->attachment_path)) {
+            return Storage::disk('local')->response($inquiry->attachment_path);
+        }
+
+        if (Storage::disk('public')->exists($inquiry->attachment_path)) {
+            return Storage::disk('public')->response($inquiry->attachment_path);
+        }
+
+        abort(404);
     }
 }

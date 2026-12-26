@@ -14,6 +14,7 @@ export default function Welcome({
   canLogin = true,
   canRegister = true,
   plans = [],
+  currentSubscription = null,
   landingConfig = {},
 }) {
   const brand = landingConfig.brand || {};
@@ -54,6 +55,7 @@ export default function Welcome({
           <LandingPricingSection
             auth={auth}
             plans={plans}
+            currentSubscription={currentSubscription}
             fallbackPlans={fallbackPlans}
             onboarding={onboarding}
             contact={contact}

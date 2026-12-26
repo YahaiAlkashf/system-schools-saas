@@ -30,7 +30,7 @@ class SetLocaleMiddleware
         // 2. International schools default to English (LTR)
         $user = $request->user();
         if ($user && $user->school_id) {
-            $school = $user->school()->select(['id', 'education_type'])->first();
+            $school = $user->loadMissing('school')->school;
             $eduType = $school?->education_type;
             $isInternational = $eduType === EducationType::INTERNATIONAL
                 || (is_string($eduType) && $eduType === EducationType::INTERNATIONAL->value);

@@ -100,7 +100,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // Locale Switcher (تبديل اللغة العربية / الإنجليزية مع حفظ الاختيار في الجلسة)
-Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:30,1')->name('locale.update');
 
 Route::get('/', function () {
     $plans = \Illuminate\Support\Facades\Schema::hasTable('subscription_plans')
@@ -135,12 +135,34 @@ Route::get('/', function () {
             ->values()
         : [];
 
+    $currentSubscription = null;
+    if (auth()->check() && auth()->user()->school_id) {
+        $userSchool = auth()->user()->school()->with(['subscriptionPlan', 'scheduledPlan'])->first();
+        if ($userSchool) {
+            $currentPlanPrice = (float) ($userSchool->subscription_price
+                ?? ($userSchool->subscription_plan_snapshot['gross_amount'] ?? $userSchool->subscriptionPlan?->price ?? 0));
+            $currentSubscription = [
+                'school_id' => $userSchool->id,
+                'school_name' => $userSchool->name,
+                'plan_id' => $userSchool->subscription_plan_id,
+                'plan_name' => $userSchool->subscriptionPlan?->name ?? ($userSchool->subscription_plan_snapshot['name'] ?? null),
+                'plan_price' => $currentPlanPrice,
+                'scheduled_plan_id' => $userSchool->scheduled_plan_id,
+                'scheduled_plan_name' => $userSchool->scheduledPlan?->name,
+                'scheduled_plan_effective_at' => $userSchool->scheduled_plan_effective_at?->toDateString(),
+                'is_active' => $userSchool->hasActiveAccess(),
+                'is_expired' => $userSchool->isSubscriptionExpired(),
+                'is_trial' => (bool) $userSchool->is_trial,
+                'ends_at' => $userSchool->subscription_ends_at?->toDateString(),
+            ];
+        }
+    }
+
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
         'plans' => $plans,
+        'currentSubscription' => $currentSubscription,
         'landingConfig' => config('landing'),
     ]);
 });
@@ -153,25 +175,43 @@ Route::middleware('auth')->prefix('notifications')->name('notifications.')->grou
 });
 
 // Self-Service School Subscription Wizard + Stripe Checkout (يتطلب تسجيل الدخول / إنشاء حساب أولاً)
-Route::middleware('auth')->prefix('subscribe')->name('subscribe.')->group(function () {
+Route::middleware(['auth', 'throttle:checkout'])->prefix('subscribe')->name('subscribe.')->group(function () {
     Route::get('/', [SelfSubscriptionController::class, 'show'])->name('show');
     Route::post('/preview-contract', [SelfSubscriptionController::class, 'previewContract'])->name('preview-contract');
     Route::post('/checkout', [SelfSubscriptionController::class, 'startCheckout'])->name('checkout');
+    Route::post('/schedule-downgrade', [SelfSubscriptionController::class, 'scheduleDowngrade'])->name('schedule-downgrade');
+    Route::delete('/schedule-downgrade', [SelfSubscriptionController::class, 'cancelScheduledDowngrade'])->name('cancel-downgrade');
     Route::get('/stripe/success', [SelfSubscriptionController::class, 'stripeSuccess'])->name('stripe.success');
     Route::get('/stripe/cancel', [SelfSubscriptionController::class, 'stripeCancel'])->name('stripe.cancel');
 });
 
+// 42-Day Post-Expiration Data Export Grace Portal (Principal only when expired within 42 days)
+Route::middleware('auth')->prefix('principal/subscription-expired')->name('principal.subscription-expired.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Principal\SubscriptionExpiredController::class, 'show'])->name('show');
+    Route::get('/export', [\App\Http\Controllers\Principal\SubscriptionExpiredController::class, 'exportData'])
+        ->middleware('throttle:data-export')
+        ->name('export');
+});
+
 // Public Read-Only Ihsan Transparency Board (لوحة الشفافية العامة لمنصة إحسان - للاطلاع فقط)
-Route::get('/ihsan/{publicToken}', [IhsanController::class, 'publicBoard'])->name('ihsan.public-board');
+Route::get('/ihsan/{publicToken}', [IhsanController::class, 'publicBoard'])
+    ->middleware('throttle:public-portal-read')
+    ->name('ihsan.public-board');
 
 // Public WhatsApp External Signature & Self-Update Portals (بدون تسجيل دخول)
-Route::get('/forms/sign/{token}', [ExternalWhatsAppPortalController::class, 'showFormSign'])->name('public.forms.sign');
-Route::post('/forms/sign/{token}', [ExternalWhatsAppPortalController::class, 'submitFormSign'])->name('public.forms.sign.submit');
+Route::get('/forms/sign/{token}', [ExternalWhatsAppPortalController::class, 'showFormSign'])
+    ->middleware('throttle:public-portal-read')
+    ->name('public.forms.sign');
+Route::post('/forms/sign/{token}', [ExternalWhatsAppPortalController::class, 'submitFormSign'])
+    ->middleware('throttle:public-portal-write')
+    ->name('public.forms.sign.submit');
 Route::get('/update/{type}/{token}', [ExternalWhatsAppPortalController::class, 'showSelfUpdate'])
-    ->whereIn('type', ['teacher', 'student'])
+    ->whereIn('type', ['teacher', 'vice_principal', 'counselor', 'admin_staff', 'student'])
+    ->middleware('throttle:public-portal-read')
     ->name('public.self-update');
 Route::post('/update/{type}/{token}', [ExternalWhatsAppPortalController::class, 'submitSelfUpdate'])
-    ->whereIn('type', ['teacher', 'student'])
+    ->whereIn('type', ['teacher', 'vice_principal', 'counselor', 'admin_staff', 'student'])
+    ->middleware('throttle:public-portal-write')
     ->name('public.self-update.submit');
 
 Route::get('/dashboard', function () {
@@ -346,6 +386,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('absence-inquiries')->name('absence-inquiries.')->group(function () {
         Route::get('/daily-monitor', [PrincipalTeacherAbsenceInquiryController::class, 'dailyMonitor'])->name('daily-monitor');
         Route::post('/', [PrincipalTeacherAbsenceInquiryController::class, 'store'])->name('store');
+        Route::get('/{inquiry}/attachment', [PrincipalTeacherAbsenceInquiryController::class, 'attachment'])->name('attachment');
     });
 
     // Principal Settings (إعدادات الختم المدرسي والتوقيع اليدوي)
@@ -385,6 +426,8 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::delete('/entries/{entry}', [TimetableController::class, 'deleteEntry'])->name('entries.destroy');
         Route::post('/bell-schedule', [TimetableController::class, 'saveBellSchedule'])->name('bell-schedule.save');
         Route::post('/auto-generate', [TimetableController::class, 'autoGenerate'])->name('auto-generate');
+        Route::post('/ai-suggest', [TimetableController::class, 'aiSuggest'])->name('ai-suggest');
+        Route::post('/ai-apply', [TimetableController::class, 'aiApply'])->name('ai-apply');
 
         Route::post('/classrooms/sync-from-students', [ClassroomController::class, 'syncFromStudents'])->name('classrooms.sync');
         Route::post('/classrooms', [ClassroomController::class, 'store'])->name('classrooms.store');
@@ -529,6 +572,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::put('/indicators/{indicator}', [SchoolExcellenceController::class, 'updateIndicator'])->name('indicators.update');
         Route::delete('/indicators/{indicator}', [SchoolExcellenceController::class, 'destroyIndicator'])->name('indicators.destroy');
         Route::post('/evidences', [SchoolExcellenceController::class, 'storeEvidence'])->name('evidences.store');
+        Route::get('/evidences/{evidence}/file', [SchoolExcellenceController::class, 'showEvidenceFile'])->name('evidences.file');
         Route::delete('/evidences/{evidence}', [SchoolExcellenceController::class, 'destroyEvidence'])->name('evidences.destroy');
         Route::post('/actions', [SchoolExcellenceController::class, 'storeAction'])->name('actions.store');
         Route::put('/actions/{action}', [SchoolExcellenceController::class, 'updateAction'])->name('actions.update');
@@ -539,6 +583,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('radio')->name('radio.')->group(function () {
         Route::get('/', [SchoolRadioController::class, 'index'])->name('index');
         Route::get('/records', [SchoolRadioController::class, 'list'])->name('list');
+        Route::post('/ai-generate', [SchoolRadioController::class, 'aiGenerate'])->name('ai-generate');
         Route::post('/templates', [SchoolRadioController::class, 'storeTemplate'])->name('templates.store');
         Route::delete('/templates/{template}', [SchoolRadioController::class, 'destroyTemplate'])->name('templates.destroy');
         Route::post('/', [SchoolRadioController::class, 'store'])->name('store');
@@ -608,6 +653,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::delete('/exams/{exam}', [SmartExamController::class, 'destroyExam'])->name('exams.destroy');
         Route::get('/exams/{exam}/analytics', [SmartExamController::class, 'analytics'])->name('exams.analytics');
         Route::post('/exams/{exam}/submissions', [SmartExamController::class, 'storeSubmission'])->name('exams.submissions.store');
+        Route::post('/exams/{exam}/grade-image', [SmartExamController::class, 'gradeFromImage'])->name('exams.grade-image');
         Route::delete('/submissions/{submission}', [SmartExamController::class, 'destroySubmission'])->name('submissions.destroy');
         Route::get('/exams/{exam}/export', [SmartExamController::class, 'exportCsv'])->name('exams.export');
     });
@@ -622,6 +668,8 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::post('/send', [WhatsAppHubController::class, 'sendMessage'])->name('send');
         Route::post('/sign-links', [WhatsAppHubController::class, 'createSignLink'])->name('sign-links.store');
         Route::post('/self-updates', [WhatsAppHubController::class, 'createSelfUpdateLink'])->name('self-updates.store');
+        Route::post('/self-updates/bulk', [WhatsAppHubController::class, 'sendBulkSelfUpdates'])->name('self-updates.bulk');
+        Route::post('/self-updates/bulk-review', [WhatsAppHubController::class, 'bulkReviewSelfUpdates'])->name('self-updates.bulk-review');
         Route::post('/self-updates/{selfUpdate}/approve', [WhatsAppHubController::class, 'approveSelfUpdate'])->name('self-updates.approve');
         Route::post('/self-updates/{selfUpdate}/reject', [WhatsAppHubController::class, 'rejectSelfUpdate'])->name('self-updates.reject');
     });
@@ -630,7 +678,9 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('ai-assistant')->name('ai-assistant.')->group(function () {
         Route::get('/', [AiAssistantController::class, 'index'])->name('index');
         Route::get('/data', [AiAssistantController::class, 'data'])->name('data');
-        Route::post('/generate', [AiAssistantController::class, 'generate'])->name('generate');
+        Route::post('/generate', [AiAssistantController::class, 'generate'])
+            ->middleware('throttle:ai-generation')
+            ->name('generate');
         Route::delete('/{generation}', [AiAssistantController::class, 'destroy'])->name('destroy');
     });
 
@@ -712,6 +762,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('professional-bag')->name('professional-bag.')->group(function () {
         Route::get('/', [ProfessionalBagController::class, 'index'])->name('index');
         Route::get('/records', [ProfessionalBagController::class, 'list'])->name('list');
+        Route::post('/seed-defaults', [ProfessionalBagController::class, 'seedDefaults'])->name('seed-defaults');
         Route::post('/', [ProfessionalBagController::class, 'store'])->name('store');
         Route::put('/{item}', [ProfessionalBagController::class, 'update'])->name('update');
         Route::delete('/{item}', [ProfessionalBagController::class, 'destroy'])->name('destroy');
@@ -893,6 +944,7 @@ Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal
         Route::get('/', [VicePrincipalTeacherAbsenceInquiryController::class, 'index'])->name('index');
         Route::get('/daily-monitor', [VicePrincipalTeacherAbsenceInquiryController::class, 'dailyMonitor'])->name('daily-monitor');
         Route::post('/', [VicePrincipalTeacherAbsenceInquiryController::class, 'store'])->name('store');
+        Route::get('/{inquiry}/attachment', [VicePrincipalTeacherAbsenceInquiryController::class, 'attachment'])->name('attachment');
         Route::post('/{inquiry}/forward', [VicePrincipalTeacherAbsenceInquiryController::class, 'forward'])->name('forward');
         Route::delete('/{inquiry}', [VicePrincipalTeacherAbsenceInquiryController::class, 'destroy'])->name('destroy');
     });
@@ -920,12 +972,23 @@ Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal
 });
 
 // Public Teacher Absence & Lateness Inquiry Excuse Portal (رابط كتابة عذر الغياب/التأخر للمعلم عبر واتساب)
-Route::get('/absence-inquiry/{token}', [TeacherAbsenceInquiryPublicController::class, 'show'])->name('public.absence-inquiry.show');
-Route::post('/absence-inquiry/{token}', [TeacherAbsenceInquiryPublicController::class, 'submit'])->name('public.absence-inquiry.submit');
+Route::get('/absence-inquiry/{token}', [TeacherAbsenceInquiryPublicController::class, 'show'])
+    ->middleware('throttle:public-portal-read')
+    ->name('public.absence-inquiry.show');
+Route::get('/absence-inquiry/{token}/attachment', [TeacherAbsenceInquiryPublicController::class, 'attachment'])
+    ->middleware('throttle:public-portal-read')
+    ->name('public.absence-inquiry.attachment');
+Route::post('/absence-inquiry/{token}', [TeacherAbsenceInquiryPublicController::class, 'submit'])
+    ->middleware('throttle:public-portal-write')
+    ->name('public.absence-inquiry.submit');
 
 // Public Parent Student Intake Form (رابط استمارة بيانات الطالب الشاملة لولي الأمر بدون تسجيل دخول)
-Route::get('/intake/{token}', [StudentIntakePublicController::class, 'show'])->name('public.student-intake.show');
-Route::post('/intake/{token}', [StudentIntakePublicController::class, 'submit'])->name('public.student-intake.submit');
+Route::get('/intake/{token}', [StudentIntakePublicController::class, 'show'])
+    ->middleware('throttle:public-portal-read')
+    ->name('public.student-intake.show');
+Route::post('/intake/{token}', [StudentIntakePublicController::class, 'submit'])
+    ->middleware('throttle:public-portal-write')
+    ->name('public.student-intake.submit');
 
 // Student Counselor Dashboard (لوحة تحكم الموجّه الطلابي)
 Route::middleware(['auth', 'counselor', 'toolkit'])->prefix('counselor')->name('counselor.')->group(function () {
@@ -1079,12 +1142,22 @@ Route::middleware(['auth', 'student', 'toolkit'])->prefix('student')->name('stud
 });
 
 // Phase 12: Public Parent Irtiqaa Progress Card (بطاقة التقدم الأسري لولي الأمر)
-Route::get('/irtiqaa/card/{token}', [FamilyIrtiqaaController::class, 'showPublicCard'])->name('public.irtiqaa.card');
+Route::get('/irtiqaa/card/{token}', [FamilyIrtiqaaController::class, 'showPublicCard'])
+    ->middleware('throttle:public-portal-read')
+    ->name('public.irtiqaa.card');
 
 // Phase 15: Public Marketer Portal & Electronic Contract Signing
-Route::get('/marketer/portal/{token}', [MarketerHubController::class, 'showPublicPortal'])->name('public.marketer.portal');
-Route::post('/marketer/portal/{token}/leads', [MarketerHubController::class, 'storePublicLead'])->name('public.marketer.leads.store');
-Route::get('/contracts/sign/{token}', [SchoolContractSignController::class, 'show'])->name('public.contract.show');
-Route::post('/contracts/sign/{token}', [SchoolContractSignController::class, 'sign'])->name('public.contract.sign');
+Route::get('/marketer/portal/{token}', [MarketerHubController::class, 'showPublicPortal'])
+    ->middleware('throttle:public-portal-read')
+    ->name('public.marketer.portal');
+Route::post('/marketer/portal/{token}/leads', [MarketerHubController::class, 'storePublicLead'])
+    ->middleware('throttle:public-portal-write')
+    ->name('public.marketer.leads.store');
+Route::get('/contracts/sign/{token}', [SchoolContractSignController::class, 'show'])
+    ->middleware('throttle:public-portal-read')
+    ->name('public.contract.show');
+Route::post('/contracts/sign/{token}', [SchoolContractSignController::class, 'sign'])
+    ->middleware('throttle:public-portal-write')
+    ->name('public.contract.sign');
 
 require __DIR__.'/auth.php';

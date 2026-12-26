@@ -10,6 +10,7 @@ function formatSar(amount) {
 export default function LandingPricingSection({
   auth,
   plans = [],
+  currentSubscription = null,
   fallbackPlans = [],
   onboarding = {},
   contact = {},
@@ -18,6 +19,13 @@ export default function LandingPricingSection({
   const annualDiscount = Number(onboarding.annual_discount_percent ?? 20);
   const trialDays = Number(onboarding.trial_days ?? 14);
   const hasDbPlans = Array.isArray(plans) && plans.length > 0;
+  const hasActivePaidSub = Boolean(
+    auth?.user &&
+      currentSubscription?.is_active &&
+      !currentSubscription?.is_trial &&
+      currentSubscription?.plan_id
+  );
+  const isExpiredSub = Boolean(auth?.user && currentSubscription?.is_expired);
 
   const subscribeHref = auth?.user ? '/subscribe' : '/register';
   const salesHref = contact.sales_url || `mailto:${contact.email || 'contact@midrak.sa'}`;
@@ -92,31 +100,56 @@ export default function LandingPricingSection({
 
                 const isAnnualDb = plan.billing_cycle === 'annual' || plan.billing_cycle === 'yearly';
                 const monthlyEquivalent = isAnnualDb ? Math.round(plan.price / 12) : null;
+                const isCurrentPlan =
+                  hasActivePaidSub && Number(currentSubscription?.plan_id) === Number(plan.id);
+                const isScheduledPlan =
+                  hasActivePaidSub && Number(currentSubscription?.scheduled_plan_id) === Number(plan.id);
+                const isUpgrade =
+                  hasActivePaidSub && !isCurrentPlan && Number(plan.price) > Number(currentSubscription?.plan_price || 0);
+                const isDowngrade =
+                  hasActivePaidSub && !isCurrentPlan && Number(plan.price) < Number(currentSubscription?.plan_price || 0);
+                const planSubscribeHref = auth?.user ? `/subscribe?plan=${plan.id}` : '/register';
 
                 return (
                   <article
                     key={plan.id}
                     className={[
                       'rounded-lg p-7 lg:p-8 flex flex-col justify-between gap-6 border',
-                      isFeatured
-                        ? 'bg-white border-[#0F4C35] border-t-4'
-                        : 'bg-[#F7F8F5] border-[#DCE3DE]',
+                      isCurrentPlan
+                        ? 'bg-emerald-50/40 border-[#0F4C35] border-2 ring-2 ring-[#0F4C35]/15'
+                        : isFeatured
+                          ? 'bg-white border-[#0F4C35] border-t-4'
+                          : 'bg-[#F7F8F5] border-[#DCE3DE]',
                     ].join(' ')}
                   >
                     <div>
                       <header className="pb-6 border-b border-[#DCE3DE]">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className={`text-xl font-semibold ${isFeatured ? 'text-[#0F4C35]' : 'text-[#14211C]'}`}>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <h3 className={`text-xl font-semibold ${isFeatured || isCurrentPlan ? 'text-[#0F4C35]' : 'text-[#14211C]'}`}>
                             {plan.name}
                           </h3>
-                          {isFeatured && (
+                          {isCurrentPlan ? (
+                            <span
+                              role="status"
+                              className="inline-flex items-center justify-center px-2.5 py-0.5 rounded bg-[#0F4C35] text-white text-xs font-bold"
+                            >
+                              الباقة الحالية ✓
+                            </span>
+                          ) : isScheduledPlan ? (
+                            <span
+                              role="status"
+                              className="inline-flex items-center justify-center px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 text-xs font-bold"
+                            >
+                              مجدولة للتجديد القادم
+                            </span>
+                          ) : isFeatured ? (
                             <span
                               role="status"
                               className="inline-flex items-center justify-center px-2.5 py-0.5 rounded bg-[#FBF5E8] text-[#5E4200] border border-[#B98B2E] text-xs font-medium"
                             >
                               الأكثر اعتماداً
                             </span>
-                          )}
+                          ) : null}
                         </div>
 
                         <div className="mt-5">
@@ -155,17 +188,34 @@ export default function LandingPricingSection({
                     </div>
 
                     <footer className="pt-4 border-t border-[#DCE3DE]">
-                      <Link
-                        href={subscribeHref}
-                        className={[
-                          'w-full inline-flex items-center justify-center py-3 px-4 rounded-md text-sm font-semibold border transition-colors',
-                          isFeatured
-                            ? 'bg-[#0F4C35] border-[#0F4C35] text-white hover:bg-[#14211C] hover:border-[#14211C]'
-                            : 'bg-white border-[#DCE3DE] text-[#14211C] hover:border-[#0F4C35] hover:text-[#0F4C35]',
-                        ].join(' ')}
-                      >
-                        ابدأ الاشتراك الآن
-                      </Link>
+                      {isCurrentPlan ? (
+                        <Link
+                          href="/dashboard"
+                          className="w-full inline-flex items-center justify-center py-3 px-4 rounded-md text-sm font-bold border bg-[#EEF5F2] border-[#0F4C35] text-[#0F4C35] hover:bg-[#0F4C35] hover:text-white transition-colors"
+                        >
+                          الباقة الحالية — الذهاب للوحة التحكم
+                        </Link>
+                      ) : (
+                        <Link
+                          href={planSubscribeHref}
+                          className={[
+                            'w-full inline-flex items-center justify-center py-3 px-4 rounded-md text-sm font-semibold border transition-colors',
+                            isFeatured || isUpgrade
+                              ? 'bg-[#0F4C35] border-[#0F4C35] text-white hover:bg-[#14211C] hover:border-[#14211C]'
+                              : 'bg-white border-[#DCE3DE] text-[#14211C] hover:border-[#0F4C35] hover:text-[#0F4C35]',
+                          ].join(' ')}
+                        >
+                          {isScheduledPlan
+                            ? 'إدارة التحويل المجدول'
+                            : isUpgrade
+                              ? 'ترقية إلى هذه الباقة'
+                              : isDowngrade
+                                ? 'جدولة التحويل لهذه الباقة'
+                                : isExpiredSub
+                                  ? 'تجديد الاشتراك بهذه الباقة'
+                                  : 'ابدأ الاشتراك الآن'}
+                        </Link>
+                      )}
                     </footer>
                   </article>
                 );

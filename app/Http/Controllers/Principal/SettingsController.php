@@ -12,6 +12,7 @@ use App\Http\Requests\Principal\UpdateStampRequest;
 use App\Models\SchoolAiSetting;
 use App\Models\SchoolBranch;
 use App\Services\AiGatewayService;
+use App\Services\SafeUrlValidator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -339,6 +340,17 @@ class SettingsController extends Controller
             'base_url.url' => 'يرجى إدخال رابط Base URL صالح يبدأ بـ https://.',
         ]);
 
+        if (! empty($v['base_url'])) {
+            $urlError = SafeUrlValidator::validate((string) $v['base_url']);
+            if ($urlError !== null) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $urlError,
+                    'errors' => ['base_url' => [$urlError]],
+                ], 422);
+            }
+        }
+
         $provider = AiProviderType::from($v['provider']);
         $setting = SchoolAiSetting::firstOrNew(['school_id' => $school->id]);
 
@@ -384,6 +396,17 @@ class SettingsController extends Controller
             'model' => ['nullable', 'string', 'max:120'],
             'base_url' => ['nullable', 'url', 'max:500'],
         ]);
+
+        if (! empty($v['base_url'])) {
+            $urlError = SafeUrlValidator::validate((string) $v['base_url']);
+            if ($urlError !== null) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $urlError,
+                    'errors' => ['base_url' => [$urlError]],
+                ], 422);
+            }
+        }
 
         $provider = AiProviderType::from($v['provider']);
         $setting = $school->aiSetting;

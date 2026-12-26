@@ -2,15 +2,19 @@
 
 namespace Tests\Feature\Principal;
 
+use App\Enums\AiProviderType;
 use App\Enums\BloomLevel;
 use App\Enums\ExamStatus;
 use App\Enums\QuestionDifficulty;
 use App\Enums\UserRole;
 use App\Models\School;
+use App\Models\SchoolAiSetting;
 use App\Models\SchoolQuestion;
 use App\Models\SchoolSmartExam;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SmartExamTest extends TestCase
@@ -139,5 +143,105 @@ class SmartExamTest extends TestCase
         $this->actingAs($principalB)->getJson("/principal/smart-exams/exams/{$exam->id}/analytics")->assertForbidden();
         $this->actingAs($principalB)->deleteJson("/principal/smart-exams/exams/{$exam->id}")->assertForbidden();
         $this->actingAs($principalB)->deleteJson("/principal/smart-exams/questions/{$q->id}")->assertForbidden();
+    }
+
+    public function test_principal_can_grade_exam_sheet_from_uploaded_photo_using_ai_vision(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => json_encode([
+                                'student_name_detected' => 'سالم العتيبي',
+                                'confidence_note' => 'الورقة واضحة تماماً.',
+                                'answers' => [
+                                    '1' => 'B',
+                                    '2' => 'أ', // Arabic letter normalized to A (wrong vs C)
+                                ],
+                            ], JSON_UNESCAPED_UNICODE),
+                        ],
+                    ],
+                ],
+                'usage' => ['total_tokens' => 180],
+            ], 200),
+        ]);
+
+        [$school, $principal] = $this->createPrincipalWithSchool('مدرسة التصحيح بالصور');
+        $school->update(['ai_monthly_limit_override' => 0]);
+
+        // Configure school OpenAI key and test fallback/vision routing
+        config(['services.gemini.api_key' => '']);
+        $school->update(['ai_monthly_limit_override' => 1]);
+        SchoolAiSetting::create([
+            'school_id' => $school->id,
+            'provider' => AiProviderType::OPENAI,
+            'api_key' => 'sk-vision-test-key',
+            'model' => 'gpt-4o-mini',
+            'is_enabled' => true,
+            'use_when_quota_exceeded' => true,
+        ]);
+
+        // Force route to school key by setting platform key empty and quota exceeded
+        \App\Models\SchoolAiGeneration::create([
+            'school_id' => $school->id,
+            'user_id' => $principal->id,
+            'tool_type' => \App\Enums\AiToolType::OFFICIAL_REPORT,
+            'title' => 'استهلاك سابق',
+            'output_text' => 'نص',
+            'tokens_used' => 10,
+            'usage_month' => now()->format('Y-m'),
+            'provider_mode' => 'gemini',
+            'key_source' => 'platform',
+        ]);
+
+        $q1 = SchoolQuestion::create([
+            'school_id' => $school->id,
+            'subject_name' => 'رياضيات',
+            'grade_name' => 'أول ثانوي',
+            'bloom_level' => BloomLevel::APPLYING,
+            'difficulty' => QuestionDifficulty::EASY,
+            'question_text' => '2 + 3 = ?',
+            'options' => ['A' => '4', 'B' => '5', 'C' => '6', 'D' => '7'],
+            'correct_option' => 'B',
+            'points' => 2,
+        ]);
+
+        $q2 = SchoolQuestion::create([
+            'school_id' => $school->id,
+            'subject_name' => 'رياضيات',
+            'grade_name' => 'أول ثانوي',
+            'bloom_level' => BloomLevel::APPLYING,
+            'difficulty' => QuestionDifficulty::MEDIUM,
+            'question_text' => '3 * 3 = ?',
+            'options' => ['A' => '6', 'B' => '8', 'C' => '9', 'D' => '12'],
+            'correct_option' => 'C',
+            'points' => 2,
+        ]);
+
+        $exam = SchoolSmartExam::create([
+            'school_id' => $school->id,
+            'exam_code' => "EXM-{$school->id}-2026-0099",
+            'title' => 'اختبار التصحيح بالصور',
+            'subject_name' => 'رياضيات',
+            'grade_name' => 'أول ثانوي',
+            'status' => ExamStatus::PUBLISHED,
+            'question_ids' => [$q1->id, $q2->id],
+            'total_points' => 4,
+        ]);
+
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $photo = UploadedFile::fake()->createWithContent('sheet.png', $pngBytes);
+
+        $res = $this->actingAs($principal)->post("/principal/smart-exams/exams/{$exam->id}/grade-image", [
+            'image' => $photo,
+            'auto_save' => true,
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $res->assertJsonPath('result.student_name_detected', 'سالم العتيبي')
+            ->assertJsonPath('result.percentage', 50)
+            ->assertJsonPath('result.passed', true)
+            ->assertJsonPath('result.key_source', 'school')
+            ->assertJsonPath('submission.student_name', 'سالم العتيبي');
     }
 }

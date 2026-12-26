@@ -20,13 +20,29 @@ class PrincipalMiddleware
             abort(403, 'غير مصرح لك بالدخول إلى لوحة تحكم مدير المدرسة.');
         }
 
-        $school = $request->user()->school()->first();
+        $school = $request->user()->loadMissing('school')->school;
         if ($school) {
+            // Apply scheduled plan downgrade if its effective date has arrived
+            $school->applyScheduledPlanIfDue();
+
             if ($school->isSubscriptionExpired() && $school->is_active) {
                 $school->update(['is_active' => false]);
             }
 
             if (! $school->hasActiveAccess()) {
+                // During the 42-day post-expiration grace window, keep the Principal logged in
+                // and redirect to the dedicated data export & renewal portal (all other roles stay blocked).
+                if ($school->isInDataExportGracePeriod()) {
+                    if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                        return response()->json([
+                            'message' => 'انتهى اشتراك المدرسة. يمكنك سحب بياناتك خلال فترة السماح (42 يوماً) أو تجديد الاشتراك.',
+                            'redirect_url' => route('principal.subscription-expired.show'),
+                        ], 403);
+                    }
+
+                    return redirect()->route('principal.subscription-expired.show');
+                }
+
                 $message = $school->expiredAccessMessage();
 
                 if ($request->expectsJson() && ! $request->header('X-Inertia')) {

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { confirmDialog } from '../../Context/ConfirmContext';
 import axios from 'axios';
 import {
   ArrowLeftIcon,
@@ -30,22 +31,29 @@ export default function SubscribeWizard({
   ownerSignature = null,
   ownerName = 'مالك المنصة',
   stripeConfigured = false,
+  toolkitLabels = {},
+  existingSchool = null,
   user = {},
 }) {
   const { dir } = useTranslation();
   const flashError = usePage().props.flash?.error;
 
-  const [step, setStep] = useState(1);
-  const [schoolName, setSchoolName] = useState('');
-  const [ministryCode, setMinistryCode] = useState('');
-  const [isComplex, setIsComplex] = useState(false);
+  const isExistingSchool = Boolean(existingSchool?.id);
+  const [step, setStep] = useState(isExistingSchool ? 2 : 1);
+  const [schoolName, setSchoolName] = useState(existingSchool?.name || '');
+  const [ministryCode, setMinistryCode] = useState(existingSchool?.ministry_code || '');
+  const [isComplex, setIsComplex] = useState(Boolean(existingSchool?.is_complex));
   const [branches, setBranches] = useState([]);
-  const [educationType, setEducationType] = useState('government');
-  const [stage, setStage] = useState('ابتدائي');
-  const [city, setCity] = useState('');
+  const [educationType, setEducationType] = useState(existingSchool?.education_type || 'government');
+  const [stage, setStage] = useState(existingSchool?.stage || 'ابتدائي');
+  const [city, setCity] = useState(existingSchool?.city || '');
   const [phone, setPhone] = useState(user.phone || '');
   const [planId, setPlanId] = useState(selectedPlanId || plans[0]?.id || '');
   const [couponCode, setCouponCode] = useState('');
+  const [scheduledPlanId, setScheduledPlanId] = useState(existingSchool?.scheduled_plan_id || null);
+  const [scheduledEffectiveAt, setScheduledEffectiveAt] = useState(existingSchool?.scheduled_plan_effective_at || null);
+  const [schedulingDowngrade, setSchedulingDowngrade] = useState(false);
+  const [successNotice, setSuccessNotice] = useState('');
 
   const [contractBody, setContractBody] = useState('');
   const [planSnapshot, setPlanSnapshot] = useState(null);
@@ -56,9 +64,79 @@ export default function SubscribeWizard({
   const [signatureData, setSignatureData] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  const [manualSubmitted, setManualSubmitted] = useState(null);
   const [error, setError] = useState(flashError || '');
 
   const selectedPlan = plans.find((p) => Number(p.id) === Number(planId)) || plans[0] || null;
+  const hasActivePaidSchool = Boolean(
+    isExistingSchool && existingSchool?.is_active && !existingSchool?.is_trial && existingSchool?.current_plan_id
+  );
+  const isSelectedCurrentPlan =
+    hasActivePaidSchool && selectedPlan && Number(selectedPlan.id) === Number(existingSchool.current_plan_id);
+  const isSelectedDowngrade =
+    hasActivePaidSchool &&
+    selectedPlan &&
+    !isSelectedCurrentPlan &&
+    Number(selectedPlan.gross_amount) < Number(existingSchool.current_plan_price || 0);
+  const isSelectedUpgrade =
+    hasActivePaidSchool &&
+    selectedPlan &&
+    !isSelectedCurrentPlan &&
+    Number(selectedPlan.gross_amount) > Number(existingSchool.current_plan_price || 0);
+  const prorationCredit = isSelectedUpgrade ? Number(existingSchool?.proration_credit || 0) : 0;
+  const estimatedUpgradePayable = isSelectedUpgrade && selectedPlan
+    ? Math.max(1, Number(selectedPlan.gross_amount) - prorationCredit)
+    : null;
+  const downgradeLockedToolkits = isSelectedDowngrade && selectedPlan
+    ? (existingSchool?.current_toolkit_keys || [])
+        .filter((k) => !(selectedPlan.allowed_toolkit_keys || []).includes(k))
+        .map((k) => toolkitLabels[k] || k)
+    : [];
+  const downgradeExceedsStudents =
+    isSelectedDowngrade &&
+    selectedPlan?.max_students &&
+    Number(existingSchool?.students_count || 0) > Number(selectedPlan.max_students);
+
+  const handleScheduleDowngrade = async () => {
+    if (!selectedPlan) return;
+    setError('');
+    setSuccessNotice('');
+    setSchedulingDowngrade(true);
+    try {
+      const { data } = await axios.post('/subscribe/schedule-downgrade', {
+        subscription_plan_id: Number(selectedPlan.id),
+      });
+      setScheduledPlanId(data.scheduled_plan_id);
+      setScheduledEffectiveAt(data.scheduled_plan_effective_at);
+      setSuccessNotice(data.message || 'تمت جدولة التحويل للباقة الجديدة بنجاح.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'تعذّر جدولة التحويل للباقة الأقل.');
+    } finally {
+      setSchedulingDowngrade(false);
+    }
+  };
+
+  const handleCancelDowngrade = async () => {
+    if (!(await confirmDialog({
+      title: 'إلغاء جدولة تغيير الباقة',
+      message: 'هل أنت متأكد من إلغاء جدولة التحويل للباقة الجديدة والبقاء على باقتك الحالية؟',
+      confirmText: 'نعم، إلغاء الجدولة',
+      variant: 'danger',
+    }))) return;
+    setError('');
+    setSuccessNotice('');
+    setSchedulingDowngrade(true);
+    try {
+      const { data } = await axios.delete('/subscribe/schedule-downgrade');
+      setScheduledPlanId(null);
+      setScheduledEffectiveAt(null);
+      setSuccessNotice(data.message || 'تم إلغاء جدولة التحويل.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'تعذّر إلغاء الجدولة.');
+    } finally {
+      setSchedulingDowngrade(false);
+    }
+  };
 
   const getCoords = (e) => {
     const canvas = canvasRef.current;
@@ -170,6 +248,14 @@ export default function SubscribeWizard({
       });
       if (data.checkout_url) {
         window.location.href = data.checkout_url;
+        return;
+      }
+      if (data.pending_owner_activation || data.mode === 'manual') {
+        setManualSubmitted({
+          contract_number: data.contract_number,
+          message: data.message,
+        });
+        setSubmitting(false);
       }
     } catch (err) {
       const firstErr = err.response?.data?.errors && Object.values(err.response.data.errors)[0]?.[0];
@@ -236,6 +322,37 @@ export default function SubscribeWizard({
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-xs font-bold text-rose-700 dark:text-rose-300">
             {error}
+          </div>
+        )}
+
+        {successNotice && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-3 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-2">
+            <span>✓ {successNotice}</span>
+            <Link href="/principal/dashboard" className="underline">العودة للوحة التحكم</Link>
+          </div>
+        )}
+
+        {isExistingSchool && (
+          <div className="rounded-xl border border-[#C6DED4] dark:border-[#2C4B40] bg-[#EEF5F2]/80 dark:bg-[#1F332C]/40 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="font-extrabold text-[#1B5E4B] dark:text-[#7AC7AE]">
+                إدارة اشتراك مدرستك الحالية: {existingSchool.name}
+              </span>
+              <span className="text-[#4A5568] dark:text-[#CBD5E1] ms-2">
+                {existingSchool.current_plan_name ? `• الباقة الحالية: ${existingSchool.current_plan_name}` : ''}
+                {existingSchool.ends_at ? ` • تنتهي في: ${existingSchool.ends_at}` : ''}
+              </span>
+            </div>
+            {scheduledPlanId && (
+              <button
+                type="button"
+                disabled={schedulingDowngrade}
+                onClick={handleCancelDowngrade}
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#14171A] border border-rose-300 text-rose-700 text-[11px] font-bold cursor-pointer"
+              >
+                إلغاء التحويل المجدول ({scheduledEffectiveAt})
+              </button>
+            )}
           </div>
         )}
 
@@ -407,24 +524,95 @@ export default function SubscribeWizard({
                 />
               </div>
 
+              {/* Proration Credit Notice for Upgrades */}
+              {isSelectedUpgrade && prorationCredit > 0 && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 p-3.5 text-xs space-y-1">
+                  <div className="font-extrabold text-emerald-800 dark:text-emerald-200">
+                    ترقية فورية مع خصم رصيد الأيام المتبقية (Proration)
+                  </div>
+                  <div className="text-emerald-700 dark:text-emerald-300">
+                    سعر الباقة الجديدة: <strong>{Number(selectedPlan.gross_amount).toLocaleString()} ر.س</strong> — خصم الرصيد المتبقي: <strong>{prorationCredit.toLocaleString()} ر.س</strong> ⟵ المبلغ التقريبي المطلوب دفعه الآن: <strong>{estimatedUpgradePayable?.toLocaleString()} ر.س</strong>.
+                  </div>
+                </div>
+              )}
+
+              {/* Scheduled Downgrade Impact Notice (Zero Data Loss Guarantee) */}
+              {isSelectedDowngrade && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs space-y-2">
+                  <div className="font-extrabold text-amber-900 dark:text-amber-200">
+                    التحويل لباقة أقل سيتم جدولته تلقائياً عند نهاية فترتك الحالية ({existingSchool?.ends_at || 'نهاية الاشتراك'})
+                  </div>
+                  <ul className="list-disc list-inside space-y-1 text-amber-800 dark:text-amber-300">
+                    <li><strong>لن يتم حذف أي بيانات</strong> من طلابك أو معلميك أو سجلاتك عند التحويل.</li>
+                    {downgradeExceedsStudents && (
+                      <li>
+                        لديك حالياً <strong>{existingSchool.students_count} طالب</strong>، بينما حد الباقة الجديدة هو <strong>{selectedPlan.max_students} طالب</strong>؛ ستبقى بيانات جميع الطلاب محفوظة وقابلة للعرض والتصدير، لكن سيتوقف إضافة طلاب جدد حتى الترقية أو الأرشفة.
+                      </li>
+                    )}
+                    {downgradeLockedToolkits.length > 0 && (
+                      <li>
+                        الحقائب التي ستُغلق مؤقتاً مع بقاء بياناتها محفوظة: <strong>{downgradeLockedToolkits.join('، ')}</strong>.
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
+
               <div className="flex items-center justify-between pt-3 border-t border-[#E2E6EC] dark:border-[#2B3036]">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-[#D4DAE2] text-xs font-bold cursor-pointer"
-                >
-                  <ArrowRightIcon className="w-4 h-4" />
-                  <span>السابق</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={loadingPreview}
-                  onClick={goToStep3}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#1B5E4B] hover:bg-[#154A3B] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
-                >
-                  <DocumentTextIcon className="w-4 h-4" />
-                  <span>{loadingPreview ? 'جاري تجهيز العقد...' : 'التالي: معاينة وتوقيع العقد'}</span>
-                </button>
+                {!isExistingSchool ? (
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-[#D4DAE2] text-xs font-bold cursor-pointer"
+                  >
+                    <ArrowRightIcon className="w-4 h-4" />
+                    <span>السابق</span>
+                  </button>
+                ) : (
+                  <Link
+                    href="/principal/dashboard"
+                    className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-[#D4DAE2] text-xs font-bold"
+                  >
+                    العودة للوحة التحكم
+                  </Link>
+                )}
+
+                {isSelectedCurrentPlan ? (
+                  <span className="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                    أنت مشترك حالياً في هذه الباقة ✓
+                  </span>
+                ) : isSelectedDowngrade ? (
+                  <button
+                    type="button"
+                    disabled={schedulingDowngrade}
+                    onClick={handleScheduleDowngrade}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    <span>
+                      {schedulingDowngrade
+                        ? 'جاري الجدولة...'
+                        : Number(scheduledPlanId) === Number(selectedPlan?.id)
+                          ? 'تمت جدولة التحويل لهذه الباقة ✓'
+                          : 'تأكيد جدولة التحويل عند نهاية الفترة'}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={loadingPreview}
+                    onClick={goToStep3}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#1B5E4B] hover:bg-[#154A3B] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    <DocumentTextIcon className="w-4 h-4" />
+                    <span>
+                      {loadingPreview
+                        ? 'جاري تجهيز العقد...'
+                        : isSelectedUpgrade
+                          ? 'التالي: معاينة العقد ودفع فرق الترقية'
+                          : 'التالي: معاينة وتوقيع العقد'}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -541,49 +729,94 @@ export default function SubscribeWizard({
                 </div>
               </div>
 
-              {/* Stripe Payment Method Card */}
-              <div className="rounded-xl border-2 border-[#635BFF]/40 bg-[#635BFF]/5 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#635BFF] text-white flex items-center justify-center font-black text-sm">
-                    S
+              {/* Payment / Manual Activation Card */}
+              {manualSubmitted ? (
+                <div className="rounded-xl border-2 border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 p-5 space-y-3">
+                  <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-extrabold text-sm">
+                    <CheckCircleIcon className="w-5 h-5" />
+                    <span>تم استلام طلب الاشتراك وتوثيق العقد بنجاح</span>
                   </div>
-                  <div>
-                    <div className="text-sm font-extrabold flex items-center gap-2">
-                      <span>Stripe Checkout</span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                        {stripeConfigured ? 'وضع الدفع الفعلي' : 'وضع تجريبي محلي'}
-                      </span>
+                  <p className="text-xs text-emerald-900/90 dark:text-emerald-200/90 leading-relaxed">
+                    {manualSubmitted.message}
+                  </p>
+                  {manualSubmitted.contract_number && (
+                    <div className="text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">
+                      رقم العقد المرجعي: {manualSubmitted.contract_number}
                     </div>
-                    <p className="text-[11px] text-[#5A6577] mt-0.5">
-                      الدفع بالبطاقات الائتمانية (Visa / Mastercard / Apple Pay) عبر بوابة Stripe المشفّرة.
-                    </p>
+                  )}
+                  <div className="pt-2">
+                    <Link
+                      href="/"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B5E4B] hover:bg-[#144739] text-white text-xs font-bold"
+                    >
+                      العودة للصفحة الرئيسية
+                    </Link>
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#635BFF]">
-                  <LockClosedIcon className="w-4 h-4" />
-                  <span>تشفير SSL 256-bit</span>
-                </div>
-              </div>
+              ) : (
+                <>
+                  <div className={`rounded-xl border-2 p-4 flex flex-wrap items-center justify-between gap-3 ${
+                    stripeConfigured
+                      ? 'border-[#635BFF]/40 bg-[#635BFF]/5'
+                      : 'border-[#1B5E4B]/40 bg-[#1B5E4B]/5'
+                  }`}>
+                    <div className="flex items-center gap-3">
+                      <div className={`w-11 h-11 rounded-xl text-white flex items-center justify-center font-black text-sm ${
+                        stripeConfigured ? 'bg-[#635BFF]' : 'bg-[#1B5E4B]'
+                      }`}>
+                        {stripeConfigured ? 'S' : 'م'}
+                      </div>
+                      <div>
+                        <div className="text-sm font-extrabold flex items-center gap-2">
+                          <span>{stripeConfigured ? 'Stripe Checkout' : 'التفعيل اليدوي عبر إدارة المنصة'}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                            {stripeConfigured ? 'وضع الدفع الفعلي' : 'تفعيل بواسطة المالك'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#5A6577] mt-0.5">
+                          {stripeConfigured
+                            ? 'الدفع بالبطاقات الائتمانية (Visa / Mastercard / Apple Pay) عبر بوابة Stripe المشفّرة.'
+                            : 'سيتم إرسال العقد الموقّع وطلب الاشتراك مباشرةً لإدارة المنصة لمراجعته وتفعيل مدرستك يدوياً.'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                      stripeConfigured ? 'text-[#635BFF]' : 'text-[#1B5E4B]'
+                    }`}>
+                      <LockClosedIcon className="w-4 h-4" />
+                      <span>{stripeConfigured ? 'تشفير SSL 256-bit' : 'توثيق رسمي معتمد'}</span>
+                    </div>
+                  </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-[#E2E6EC] dark:border-[#2B3036]">
-                <button
-                  type="button"
-                  onClick={() => setStep(3)}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-[#D4DAE2] text-xs font-bold cursor-pointer"
-                >
-                  <ArrowRightIcon className="w-4 h-4" />
-                  <span>السابق</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleStripePay}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm cursor-pointer"
-                >
-                  <CreditCardIcon className="w-4 h-4" />
-                  <span>{submitting ? 'جاري التحويل إلى Stripe...' : 'الدفع عبر Stripe وتفعيل المدرسة'}</span>
-                </button>
-              </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-[#E2E6EC] dark:border-[#2B3036]">
+                    <button
+                      type="button"
+                      onClick={() => setStep(3)}
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-[#D4DAE2] text-xs font-bold cursor-pointer"
+                    >
+                      <ArrowRightIcon className="w-4 h-4" />
+                      <span>السابق</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleStripePay}
+                      className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl disabled:opacity-50 text-white text-xs font-extrabold shadow-sm cursor-pointer ${
+                        stripeConfigured
+                          ? 'bg-[#635BFF] hover:bg-[#5248E5]'
+                          : 'bg-[#1B5E4B] hover:bg-[#144739]'
+                      }`}
+                    >
+                      <CreditCardIcon className="w-4 h-4" />
+                      <span>
+                        {submitting
+                          ? (stripeConfigured ? 'جاري التحويل إلى Stripe...' : 'جاري إرسال طلب الاشتراك...')
+                          : (stripeConfigured ? 'الدفع عبر Stripe وتفعيل المدرسة' : 'تأكيد العقد وإرسال طلب التفعيل للمالك')}
+                      </span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>

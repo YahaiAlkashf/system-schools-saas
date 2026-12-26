@@ -20,7 +20,7 @@ class CounselorMiddleware
             abort(403, 'غير مصرح لك بالدخول إلى لوحة تحكم الموجّه الطلابي.');
         }
 
-        $school = $request->user()->school()->first();
+        $school = $request->user()->loadMissing('school')->school;
         if ($school) {
             if ($school->isSubscriptionExpired() && $school->is_active) {
                 $school->update(['is_active' => false]);

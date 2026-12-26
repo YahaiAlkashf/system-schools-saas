@@ -14,6 +14,7 @@ use App\Services\SchoolNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TeacherAbsenceInquiryController extends Controller
 {
@@ -68,7 +69,9 @@ class TeacherAbsenceInquiryController extends Controller
                 'status' => $inq->status->value,
                 'status_label' => $inq->status->label(),
                 'teacher_excuse' => $inq->teacher_excuse ?? '',
-                'attachment_url' => $inq->attachment_path ? Storage::disk('public')->url($inq->attachment_path) : null,
+                'attachment_url' => $inq->attachment_path
+                    ? route('principal.absence-inquiries.attachment', ['inquiry' => $inq->id])
+                    : null,
                 'teacher_signature' => $inq->teacher_signature,
                 'teacher_submitted_at' => $inq->teacher_submitted_at?->format('Y-m-d H:i'),
                 'vp_decision' => $inq->vp_decision?->value,
@@ -87,6 +90,25 @@ class TeacherAbsenceInquiryController extends Controller
             'inquiries' => $inquiries,
             'counts' => $counts,
         ]);
+    }
+
+    public function attachment(Request $request, TeacherAbsenceInquiry $inquiry): StreamedResponse
+    {
+        abort_unless((int) $inquiry->school_id === (int) $request->user()->school_id, 403);
+
+        if (! $inquiry->attachment_path) {
+            abort(404);
+        }
+
+        if (Storage::disk('local')->exists($inquiry->attachment_path)) {
+            return Storage::disk('local')->response($inquiry->attachment_path);
+        }
+
+        if (Storage::disk('public')->exists($inquiry->attachment_path)) {
+            return Storage::disk('public')->response($inquiry->attachment_path);
+        }
+
+        abort(404);
     }
 
     public function dailyMonitor(Request $request, VpInquiryController $vpController): JsonResponse

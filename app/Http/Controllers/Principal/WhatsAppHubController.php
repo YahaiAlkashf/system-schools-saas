@@ -16,35 +16,75 @@ use App\Models\SelfUpdateRequest;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\GowaWhatsAppService;
+use App\Services\SelfUpdateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class WhatsAppHubController extends Controller
 {
-    public function __construct(private readonly GowaWhatsAppService $gowa) {}
+    public function __construct(
+        private readonly GowaWhatsAppService $gowa,
+        private readonly SelfUpdateService $selfUpdates
+    ) {}
 
     public function index(Request $request): Response
     {
         $school = $request->user()->school;
 
-        $teachers = User::where('school_id', $school->id)
-            ->whereIn('role', [UserRole::TEACHER->value, UserRole::VICE_PRINCIPAL->value, UserRole::COUNSELOR->value, UserRole::ADMIN_STAFF->value])
+        $staffUsers = User::where('school_id', $school->id)
+            ->whereIn('role', [
+                UserRole::TEACHER->value,
+                UserRole::VICE_PRINCIPAL->value,
+                UserRole::COUNSELOR->value,
+                UserRole::ADMIN_STAFF->value,
+            ])
             ->orderBy('name')
-            ->get(['id', 'name', 'phone', 'email']);
+            ->get(['id', 'name', 'phone', 'email', 'role']);
 
         $students = Student::where('school_id', $school->id)
             ->orderBy('name')
-            ->limit(200)
+            ->limit(300)
             ->get(['id', 'name', 'parent_phone', 'grade', 'classroom']);
+
+        $memberCounts = [
+            'teacher' => [
+                'total' => $staffUsers->where('role', UserRole::TEACHER)->count(),
+                'with_phone' => $staffUsers->where('role', UserRole::TEACHER)->filter(fn ($u) => trim((string) $u->phone) !== '')->count(),
+            ],
+            'vice_principal' => [
+                'total' => $staffUsers->where('role', UserRole::VICE_PRINCIPAL)->count(),
+                'with_phone' => $staffUsers->where('role', UserRole::VICE_PRINCIPAL)->filter(fn ($u) => trim((string) $u->phone) !== '')->count(),
+            ],
+            'counselor' => [
+                'total' => $staffUsers->where('role', UserRole::COUNSELOR)->count(),
+                'with_phone' => $staffUsers->where('role', UserRole::COUNSELOR)->filter(fn ($u) => trim((string) $u->phone) !== '')->count(),
+            ],
+            'admin_staff' => [
+                'total' => $staffUsers->where('role', UserRole::ADMIN_STAFF)->count(),
+                'with_phone' => $staffUsers->where('role', UserRole::ADMIN_STAFF)->filter(fn ($u) => trim((string) $u->phone) !== '')->count(),
+            ],
+            'student' => [
+                'total' => Student::where('school_id', $school->id)->count(),
+                'with_phone' => Student::where('school_id', $school->id)->whereNotNull('parent_phone')->where('parent_phone', '!=', '')->count(),
+            ],
+        ];
 
         return Inertia::render('Principal/WhatsAppHub', [
             'schoolName' => $school->name ?? '',
             'gowaConfigured' => $this->gowa->isConfigured(),
-            'teachers' => $teachers,
+            'teachers' => $staffUsers->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'phone' => $u->phone,
+                'email' => $u->email,
+                'role' => $u->role instanceof \BackedEnum ? $u->role->value : (string) $u->role,
+            ])->values(),
             'students' => $students,
+            'memberCounts' => $memberCounts,
             'messageTypes' => collect(WhatsAppMessageType::cases())->map(fn (WhatsAppMessageType $t) => [
                 'value' => $t->value,
                 'label' => $t->label(),
@@ -52,6 +92,7 @@ class WhatsAppHubController extends Controller
             'targetTypes' => collect(SelfUpdateTargetType::cases())->map(fn (SelfUpdateTargetType $t) => [
                 'value' => $t->value,
                 'label' => $t->label(),
+                'plural_label' => $t->pluralLabel(),
             ])->values(),
         ]);
     }
@@ -98,21 +139,31 @@ class WhatsAppHubController extends Controller
 
         $selfUpdates = SelfUpdateRequest::where('school_id', $school->id)
             ->latest('id')
-            ->limit(40)
+            ->limit(150)
             ->get()
-            ->map(fn (SelfUpdateRequest $r) => [
-                'id' => $r->id,
-                'token' => $r->token,
-                'url' => url("/update/{$r->target_type->value}/{$r->token}"),
-                'target_type' => $r->target_type->value,
-                'target_type_label' => $r->target_type->label(),
-                'target_name' => $r->target_name,
-                'target_phone' => $r->target_phone ?? '',
-                'status' => $r->status->value,
-                'status_label' => $r->status->label(),
-                'submitted_payload' => $r->submitted_payload,
-                'submitted_at' => $r->submitted_at?->format('Y-m-d H:i'),
-            ]);
+            ->map(function (SelfUpdateRequest $r) {
+                $diff = $r->submitted_payload ? $this->selfUpdates->computeDiff($r) : [];
+                $changedCount = collect($diff)->where('changed', true)->count();
+
+                return [
+                    'id' => $r->id,
+                    'token' => $r->token,
+                    'url' => url("/update/{$r->target_type->value}/{$r->token}"),
+                    'target_type' => $r->target_type->value,
+                    'target_type_label' => $r->target_type->label(),
+                    'target_id' => $r->target_id,
+                    'target_name' => $r->target_name,
+                    'target_phone' => $r->target_phone ?? '',
+                    'status' => $r->status->value,
+                    'status_label' => $r->status->label(),
+                    'is_expired' => $r->isExpired() && $r->status === SelfUpdateRequestStatus::PENDING,
+                    'expires_at' => $r->expires_at?->format('Y-m-d'),
+                    'submitted_payload' => $r->submitted_payload,
+                    'diff' => $diff,
+                    'changed_count' => $changedCount,
+                    'submitted_at' => $r->submitted_at?->format('Y-m-d H:i'),
+                ];
+            });
 
         return response()->json([
             'instance' => [
@@ -225,40 +276,58 @@ class WhatsAppHubController extends Controller
         $v = $request->validated();
 
         $type = SelfUpdateTargetType::from($v['target_type']);
-        $token = Str::random(36);
-
-        $req = SelfUpdateRequest::create([
-            'school_id' => $school->id,
-            'token' => $token,
-            'target_type' => $type,
-            'target_id' => $v['target_id'] ?? null,
-            'target_name' => trim($v['target_name']),
-            'target_phone' => $v['target_phone'],
-            'status' => SelfUpdateRequestStatus::PENDING,
-            'created_by' => $user->id,
-        ]);
-
-        $url = url("/update/{$type->value}/{$token}");
-
-        if ($v['send_whatsapp'] ?? true) {
-            $body = "السلام عليكم ورحمة الله وبركاته،\nمن {$school->name}: يرجى تحديث بيانات ({$req->target_name}) عبر بوابة التحديث الذاتي التالية:\n{$url}";
-            $this->gowa->sendText(
-                $school,
-                $v['target_phone'],
-                $body,
-                WhatsAppMessageType::SELF_UPDATE_LINK,
-                $req->target_name,
-                $user->id
-            );
-        }
+        $req = $this->selfUpdates->createSingleLink(
+            $school,
+            $user->id,
+            $type,
+            ! empty($v['target_id']) ? (int) $v['target_id'] : null,
+            trim($v['target_name']),
+            trim($v['target_phone']),
+            (int) ($request->input('expires_days', 7)),
+            (bool) ($v['send_whatsapp'] ?? true)
+        );
 
         return response()->json([
             'message' => 'تم إنشاء رابط التحديث الذاتي وإرساله بنجاح.',
             'request' => [
                 'id' => $req->id,
                 'token' => $req->token,
-                'url' => $url,
+                'url' => url("/update/{$type->value}/{$req->token}"),
             ],
+        ], 201);
+    }
+
+    public function sendBulkSelfUpdates(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $school = $user->school;
+
+        $v = $request->validate([
+            'scope' => ['required', 'in:all,categories'],
+            'target_types' => ['required_if:scope,categories', 'array'],
+            'target_types.*' => ['required', Rule::enum(SelfUpdateTargetType::class)],
+            'expires_days' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'send_whatsapp' => ['nullable', 'boolean'],
+        ], [
+            'target_types.required_if' => 'يرجى اختيار فئة واحدة على الأقل للإرسال.',
+        ]);
+
+        $types = $v['scope'] === 'all'
+            ? SelfUpdateTargetType::cases()
+            : array_map(fn (string $t) => SelfUpdateTargetType::from($t), $v['target_types']);
+
+        $summary = $this->selfUpdates->sendBulkCampaign(
+            $school,
+            $user->id,
+            $types,
+            (int) ($v['expires_days'] ?? 7),
+            (bool) ($v['send_whatsapp'] ?? true)
+        );
+
+        return response()->json([
+            'message' => "تم إنشاء وإرسال {$summary['sent']} رابط تحديث ذاتي بنجاح"
+                . ($summary['skipped_no_phone'] > 0 ? " (تم تخطي {$summary['skipped_no_phone']} بدون رقم جوال)." : '.'),
+            'summary' => $summary,
         ], 201);
     }
 
@@ -268,33 +337,47 @@ class WhatsAppHubController extends Controller
             abort(403, 'غير مصرح لك باعتماد هذا الطلب.');
         }
 
-        $payload = $selfUpdate->submitted_payload ?? [];
+        $this->selfUpdates->approveRequest($selfUpdate, $request->user()->id);
 
-        if ($selfUpdate->target_type === SelfUpdateTargetType::TEACHER && $selfUpdate->target_id) {
-            $teacher = User::where('school_id', $selfUpdate->school_id)->find($selfUpdate->target_id);
-            if ($teacher) {
-                $teacher->update(array_filter([
-                    'name' => $payload['name'] ?? null,
-                    'phone' => $payload['phone'] ?? null,
-                ]));
-            }
-        } elseif ($selfUpdate->target_type === SelfUpdateTargetType::STUDENT && $selfUpdate->target_id) {
-            $student = Student::where('school_id', $selfUpdate->school_id)->find($selfUpdate->target_id);
-            if ($student) {
-                $student->update(array_filter([
-                    'name' => $payload['name'] ?? null,
-                    'parent_phone' => $payload['phone'] ?? null,
-                ]));
+        return response()->json(['message' => 'تم اعتماد الطلب ومزامنة جميع البيانات المحدّثة في المنصة بنجاح.']);
+    }
+
+    public function bulkReviewSelfUpdates(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $v = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+            'action' => ['required', 'in:approve,reject'],
+        ]);
+
+        $records = SelfUpdateRequest::where('school_id', $user->school_id)
+            ->whereIn('id', $v['ids'])
+            ->where('status', SelfUpdateRequestStatus::SUBMITTED->value)
+            ->get();
+
+        $processed = 0;
+        foreach ($records as $rec) {
+            if ($v['action'] === 'approve') {
+                if ($this->selfUpdates->approveRequest($rec, $user->id)) {
+                    $processed++;
+                }
+            } else {
+                $rec->update([
+                    'status' => SelfUpdateRequestStatus::REJECTED,
+                    'reviewed_at' => now(),
+                    'reviewed_by' => $user->id,
+                ]);
+                $processed++;
             }
         }
 
-        $selfUpdate->update([
-            'status' => SelfUpdateRequestStatus::APPROVED,
-            'reviewed_at' => now(),
-            'reviewed_by' => $request->user()->id,
+        return response()->json([
+            'message' => $v['action'] === 'approve'
+                ? "تم اعتماد ومزامنة بيانات ({$processed}) طلب في المنصة بنجاح."
+                : "تم رفض ({$processed}) طلب تحديث.",
+            'processed' => $processed,
         ]);
-
-        return response()->json(['message' => 'تم اعتماد الطلب وتحديث البيانات الفعلية بنجاح.']);
     }
 
     public function rejectSelfUpdate(Request $request, SelfUpdateRequest $selfUpdate): JsonResponse

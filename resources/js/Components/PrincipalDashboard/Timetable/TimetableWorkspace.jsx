@@ -21,6 +21,7 @@ import WaitingSubstitutionTab from './WaitingSubstitutionTab';
 import BellAndGeneratorTab from './BellAndGeneratorTab';
 import DailyDutyTab from './DailyDutyTab';
 import EditSlotModal from './EditSlotModal';
+import AiTimetableModal from './AiTimetableModal';
 import DailyScheduleMonitorTab from '../../VicePrincipalDashboard/Timetable/DailyScheduleMonitorTab';
 
 const TABS = [
@@ -48,6 +49,7 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
 
   // Add Classroom Modal state
   const [showAddClass, setShowAddClass] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
   const [newClassName, setNewClassName] = useState('');
   const [newClassGrade, setNewClassGrade] = useState('');
   const [newClassPeriods, setNewClassPeriods] = useState(7);
@@ -134,6 +136,7 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
   };
 
   const handleDeleteSlot = async (entryId) => {
+    if (!(await confirmDialog('هل أنت متأكد من حذف هذه الحصة من الجدول الدراسي؟'))) return;
     setSlotSaving(true);
     setSlotError('');
     try {
@@ -177,6 +180,15 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAiModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-gradient-to-l from-[#1B5E4B] to-emerald-600 hover:opacity-95 text-white text-xs font-bold shadow-xs cursor-pointer"
+          >
+            <SparklesIcon className="w-4 h-4" />
+            <span>اقتراح الجدول بالذكاء الاصطناعي</span>
+          </button>
+
           <button
             type="button"
             disabled={syncing}
@@ -441,6 +453,15 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
           </div>
         </div>
       )}
+
+      <AiTimetableModal
+        open={showAiModal}
+        stagePlans={data.stage_plans || []}
+        classrooms={data.classrooms || []}
+        onClose={() => setShowAiModal(false)}
+        onApplied={(payload) => applyPayload(payload)}
+        onNotify={showToast}
+      />
     </div>
   );
 }

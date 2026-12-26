@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
     PlusIcon,
@@ -78,6 +79,7 @@ export default function EarlyChildhoodWorkspace({ schoolName, domains = [], mast
     };
 
     const handleDelete = async (id) => {
+        if (!(await confirmDialog('هل أنت متأكد من حذف تقييم الطفولة المبكرة؟'))) return;
         await axios.delete(`/principal/early-childhood/${id}`);
         await fetchActivities();
     };

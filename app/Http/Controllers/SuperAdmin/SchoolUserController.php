@@ -26,7 +26,7 @@ class SchoolUserController extends Controller
     /**
      * Display a listing of users belonging to a school.
      */
-    public function index(Request $request, ?School $school = null): Response|JsonResponse
+    public function index(Request $request, ?School $school = null): RedirectResponse|JsonResponse
     {
         $query = User::query()->whereNotNull('school_id')
             ->with(['school', 'teacher', 'vicePrincipal', 'counselor', 'administrativeStaff']);
@@ -103,15 +103,11 @@ class SchoolUserController extends Controller
             ]);
         }
 
-        $schools = School::where('is_active', true)->select('id', 'name')->get();
+        if ($school) {
+            return redirect()->route('super-admin.schools.details', ['school' => $school->id]);
+        }
 
-        return Inertia::render('SuperAdmin/SchoolUsers', [
-            'users' => $usersData,
-            'currentSchool' => $school,
-            'schools' => $schools,
-            'roleCounts' => $roleCounts,
-            'filters' => $request->only(['search', 'role', 'school_id']),
-        ]);
+        return redirect()->route('super-admin.schools');
     }
 
     /**

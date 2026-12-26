@@ -14,6 +14,7 @@ import {
   UserCircleIcon,
   XCircleIcon,
 } from '@heroicons/react/24/outline';
+import SelfUpdateManagementTab from './SelfUpdateManagementTab';
 
 const MESSAGE_TEMPLATES = {
   absence_late: 'السلام عليكم ولي أمر الطالب [الاسم]، نحيطكم علماً بتسجيل غياب/تأخر اليوم، نأمل التواصل مع إدارة المدرسة لتقديم العذر.',
@@ -29,6 +30,7 @@ export default function WhatsAppHubWorkspace({
   gowaConfigured = false,
   teachers = [],
   students = [],
+  memberCounts = {},
   messageTypes = [],
   targetTypes = [],
 }) {
@@ -527,78 +529,17 @@ export default function WhatsAppHubWorkspace({
           </div>
         )}
 
-        {/* Tab 4: Self-Update Portals */}
+        {/* Tab 4: Self-Update Portals (Bulk Campaign + Categorized Diff & Multi-Select Approval) */}
         {activeTab === 'updates' && (
-          <div className="p-5 space-y-5">
-            <form onSubmit={handleCreateSelfUpdate} className="rounded-xl border p-4 bg-[#FAFBFC] dark:bg-[#14171A] space-y-3">
-              <h3 className="text-xs font-bold text-[#1B5E4B]">إرسال رابط تحديث بيانات ذاتي (معلم / طالب) مع مراجعة الإدارة</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <select value={updateForm.target_type} onChange={(e) => setUpdateForm({ ...updateForm, target_type: e.target.value, target_id: '' })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]">
-                  {targetTypes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-                <select
-                  value={updateForm.target_id}
-                  onChange={(e) => {
-                    const list = updateForm.target_type === 'teacher' ? teachers : students;
-                    const found = list.find((x) => String(x.id) === e.target.value);
-                    if (found) {
-                      setUpdateForm((prev) => ({
-                        ...prev,
-                        target_id: String(found.id),
-                        target_name: found.name,
-                        target_phone: found.phone || found.parent_phone || prev.target_phone,
-                      }));
-                    }
-                  }}
-                  className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]"
-                >
-                  <option value="">— اختيار من السجل —</option>
-                  {(updateForm.target_type === 'teacher' ? teachers : students).map((x) => (
-                    <option key={x.id} value={x.id}>{x.name}</option>
-                  ))}
-                </select>
-                <input type="text" required placeholder="الاسم *" value={updateForm.target_name} onChange={(e) => setUpdateForm({ ...updateForm, target_name: e.target.value })} className="rounded-lg border px-3 py-2 text-xs bg-white dark:bg-[#1C2024]" />
-                <input type="text" required placeholder="رقم الجوال *" value={updateForm.target_phone} onChange={(e) => setUpdateForm({ ...updateForm, target_phone: e.target.value })} className="rounded-lg border px-3 py-2 text-xs font-mono bg-white dark:bg-[#1C2024]" />
-              </div>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#1B5E4B] text-white text-xs font-bold">
-                توليد وإرسال رابط التحديث الذاتي
-              </button>
-            </form>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs border-collapse">
-                <thead>
-                  <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
-                    <th className="py-2 px-3">الفئة</th>
-                    <th className="py-2 px-3">الاسم</th>
-                    <th className="py-2 px-3">الرابط</th>
-                    <th className="py-2 px-3">الحالة</th>
-                    <th className="py-2 px-3 text-center">قرار الإدارة</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {selfUpdates.map((r) => (
-                    <tr key={r.id}>
-                      <td className="py-2 px-3">{r.target_type_label}</td>
-                      <td className="py-2 px-3 font-bold">{r.target_name}</td>
-                      <td className="py-2 px-3">
-                        <a href={r.url} target="_blank" rel="noreferrer" className="text-[#1B5E4B] font-bold hover:underline">فتح البوابة</a>
-                      </td>
-                      <td className="py-2 px-3 font-semibold">{r.status_label}</td>
-                      <td className="py-2 px-3 text-center">
-                        {r.status === 'submitted' ? (
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button type="button" onClick={() => handleReviewUpdate(r.id, 'approve')} className="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold">اعتماد وتحديث</button>
-                            <button type="button" onClick={() => handleReviewUpdate(r.id, 'reject')} className="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-bold">رفض</button>
-                          </div>
-                        ) : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <SelfUpdateManagementTab
+            teachers={teachers}
+            students={students}
+            targetTypes={targetTypes}
+            memberCounts={memberCounts}
+            selfUpdates={selfUpdates}
+            onRefresh={fetchData}
+            onToast={showToast}
+          />
         )}
 
         {/* Tab 5: Message Log */}

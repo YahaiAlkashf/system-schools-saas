@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Head } from '@inertiajs/react';
+import { confirmDialog } from '../../Context/ConfirmContext';
 import axios from 'axios';
 import SuperAdminLayout from '../../Layouts/SuperAdminLayout';
 import {
@@ -512,6 +513,7 @@ export default function Plans({ billingCycles = [], toolkits = [] }) {
                                 <button
                                     type="button"
                                     onClick={async () => {
+                                        if (!(await confirmDialog(`هل أنت متأكد من حذف باقة "${p.name}"؟`))) return;
                                         await axios.delete(`/super-admin/plans/${p.id}`);
                                         fetchData();
                                     }}

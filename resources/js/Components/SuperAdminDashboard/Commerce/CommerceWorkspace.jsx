@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import QRCode from 'qrcode';
 import {
@@ -352,7 +353,7 @@ export default function CommerceWorkspace({
                           <button type="button" onClick={() => openZatcaInvoice(inv)} className="px-2 py-1 rounded bg-[#EEF5F2] text-[#1B5E4B] font-bold text-[11px]">
                             طباعة QR
                           </button>
-                          <button type="button" onClick={async () => { await axios.delete(`/super-admin/commerce/invoices/${inv.id}`); fetchData(); }} className="text-rose-600 p-1">
+                          <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف الفاتورة رقم ${inv.invoice_number || inv.id}؟`))) return; await axios.delete(`/super-admin/commerce/invoices/${inv.id}`); fetchData(); }} className="text-rose-600 p-1">
                             <TrashIcon className="w-4 h-4" />
                           </button>
                         </div>
@@ -373,7 +374,7 @@ export default function CommerceWorkspace({
                 <div className="space-y-2">
                   <div className="flex justify-between items-start">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF5F2] text-[#1B5E4B]">{p.billing_cycle_label}</span>
-                    <button type="button" onClick={async () => { await axios.delete(`/super-admin/commerce/plans/${p.id}`); fetchData(); }} className="text-rose-600">
+                    <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف باقة "${p.name}"؟`))) return; await axios.delete(`/super-admin/commerce/plans/${p.id}`); fetchData(); }} className="text-rose-600">
                       <TrashIcon className="w-4 h-4" />
                     </button>
                   </div>
@@ -420,7 +421,7 @@ export default function CommerceWorkspace({
                       </button>
                     </td>
                     <td className="py-2 px-3 text-center">
-                      <button type="button" onClick={async () => { await axios.delete(`/super-admin/commerce/coupons/${c.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
+                      <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف كوبون الخصم "${c.code}"؟`))) return; await axios.delete(`/super-admin/commerce/coupons/${c.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
                     </td>
                   </tr>
                 ))}
@@ -452,7 +453,7 @@ export default function CommerceWorkspace({
                     <td className="py-2 px-3 tabular-nums">{a.referrals_count}</td>
                     <td className="py-2 px-3 font-bold text-emerald-700 tabular-nums">{formatMoney(a.total_earned)} ريال</td>
                     <td className="py-2 px-3 text-center">
-                      <button type="button" onClick={async () => { await axios.delete(`/super-admin/commerce/affiliates/${a.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
+                      <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف المسوّق "${a.name}"؟`))) return; await axios.delete(`/super-admin/commerce/affiliates/${a.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
                     </td>
                   </tr>
                 ))}

@@ -104,4 +104,33 @@ class SchoolRadioTest extends TestCase
             ->deleteJson("/principal/radio/{$broadcast->id}")
             ->assertForbidden();
     }
+
+    public function test_principal_can_generate_radio_broadcast_with_ai_and_save_description(): void
+    {
+        [, $principal] = $this->createPrincipalWithSchool('مدرسة الإذاعة الذكية');
+
+        $genRes = $this->actingAs($principal)
+            ->postJson('/principal/radio/ai-generate', [
+                'title' => 'بر الوالدين',
+                'theme_category' => RadioThemeCategory::ISLAMIC_VALUES->value,
+                'description' => 'إذاعة صباحية تركز على قيمة بر الوالدين وأثرها في حياة الطالب.',
+            ])
+            ->assertOk();
+
+        $this->assertNotEmpty($genRes->json('generated.segments'));
+        $this->assertNotEmpty($genRes->json('generated.description'));
+
+        $storeRes = $this->actingAs($principal)
+            ->postJson('/principal/radio', [
+                'title' => $genRes->json('generated.title'),
+                'description' => $genRes->json('generated.description'),
+                'theme_category' => RadioThemeCategory::ISLAMIC_VALUES->value,
+                'status' => RadioBroadcastStatus::SCHEDULED->value,
+                'segments' => $genRes->json('generated.segments'),
+            ])
+            ->assertCreated();
+
+        $broadcast = SchoolRadioBroadcast::findOrFail($storeRes->json('broadcast.id'));
+        $this->assertSame($genRes->json('generated.description'), $broadcast->description);
+    }
 }

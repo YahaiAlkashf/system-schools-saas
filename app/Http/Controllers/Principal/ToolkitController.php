@@ -100,7 +100,9 @@ class ToolkitController extends Controller
 
     public function resetDefaults(Request $request): JsonResponse
     {
-        SchoolToolkitSetting::where('school_id', $request->user()->school_id)->delete();
+        $schoolId = (int) $request->user()->school_id;
+        SchoolToolkitSetting::where('school_id', $schoolId)->delete();
+        $this->service->forgetSchoolCache($schoolId);
 
         return response()->json([
             'message' => 'تمت استعادة الصلاحيات الافتراضية لجميع الحقائب التنظيمية الـ 12.',

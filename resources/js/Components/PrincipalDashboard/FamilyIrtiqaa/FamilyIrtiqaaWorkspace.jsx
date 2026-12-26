@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { confirmDialog } from '../../../Context/ConfirmContext';
 import axios from 'axios';
 import {
     ArrowTopRightOnSquareIcon,
@@ -102,6 +103,7 @@ export default function FamilyIrtiqaaWorkspace({ schoolName, students = [] }) {
     };
 
     const handleDelete = async (id) => {
+        if (!(await confirmDialog('هل أنت متأكد من حذف بطاقة الارتقاء الأسري؟'))) return;
         await axios.delete(`/principal/family-irtiqaa/${id}`);
         await fetchCards();
     };

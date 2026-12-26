@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import readXlsxFile from 'read-excel-file/browser';
 
 export const STUDENT_IMPORT_FIELDS = [
   { key: 'name', label: 'اسم الطالب *', required: true },
@@ -59,6 +59,9 @@ function matchHeaderToField(rawHeader) {
 
 function formatCellValue(cell, isDateCol = false) {
   if (cell === null || cell === undefined) return '';
+  if (cell instanceof Date && !Number.isNaN(cell.getTime())) {
+    return cell.toISOString().slice(0, 10);
+  }
   if (isDateCol && typeof cell === 'number' && cell > 20000 && cell < 60000) {
     // Convert Excel serial date to YYYY-MM-DD
     const utcDays = Math.floor(cell - 25569);
@@ -70,19 +73,75 @@ function formatCellValue(cell, isDateCol = false) {
   return String(cell).trim();
 }
 
-/**
- * Parse an uploaded Noor Excel/CSV File and auto-detect header row + column mapping.
- */
-export async function parseNoorExcelFile(file) {
-  const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: 'array' });
-  const firstSheetName = workbook.SheetNames[0];
-  if (!firstSheetName) {
-    throw new Error('الملف لا يحتوي على أي ورقة بيانات.');
+function parseCsvMatrix(text) {
+  const cleanText = text.replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < cleanText.length; i += 1) {
+    const ch = cleanText[i];
+    const next = cleanText[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',' || ch === ';') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\r' && next === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+      i += 1;
+    } else if (ch === '\n' || ch === '\r') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
   }
 
-  const sheet = workbook.Sheets[firstSheetName];
-  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+/**
+ * Parse an uploaded Noor Excel (.xlsx) or CSV File and auto-detect header row + column mapping.
+ */
+export async function parseNoorExcelFile(file) {
+  const fileName = String(file?.name || '').toLowerCase();
+  let matrix = [];
+  const firstSheetName = file?.name || 'Sheet1';
+
+  if (fileName.endsWith('.csv')) {
+    const text = await file.text();
+    matrix = parseCsvMatrix(text);
+  } else if (fileName.endsWith('.xls') && !fileName.endsWith('.xlsx')) {
+    throw new Error('يرجى حفظ الملف بصيغة Excel الحديثة (.xlsx) أو (.csv) ثم إعادة المحاولة.');
+  } else {
+    const rows = await readXlsxFile(file);
+    matrix = (rows || []).map((r) => (r || []).map((c) => (c === null || c === undefined ? '' : c)));
+  }
 
   if (!matrix || matrix.length === 0) {
     throw new Error('الملف فارغ ولا يحتوي على بيانات طلاب.');

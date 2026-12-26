@@ -1,4 +1,7 @@
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useState } from 'react';
+import { Link } from '@inertiajs/react';
+import axios from 'axios';
+import { SparklesIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
 export default function RadioBroadcastModal({
   open,
@@ -10,10 +13,42 @@ export default function RadioBroadcastModal({
   onSubmit,
   onClose,
 }) {
+  const [generatingAi, setGeneratingAi] = useState(false);
+  const [aiError, setAiError] = useState(null);
+  const [aiMessage, setAiMessage] = useState('');
+
   if (!open) return null;
 
   const isTemplate = mode === 'template';
   const isEdit = mode === 'edit';
+
+  const handleAiGenerate = async () => {
+    setGeneratingAi(true);
+    setAiError(null);
+    setAiMessage('');
+    try {
+      const { data } = await axios.post('/principal/radio/ai-generate', {
+        title: form.title || '',
+        theme_category: form.theme_category || categories[0]?.value || 'islamic_values',
+        description: form.description || '',
+      });
+      const gen = data.generated || {};
+      setForm((prev) => ({
+        ...prev,
+        title: gen.title || prev.title,
+        description: gen.description || prev.description,
+        segments: Array.isArray(gen.segments) && gen.segments.length > 0 ? gen.segments : prev.segments,
+      }));
+      setAiMessage(data.message || 'تم توليد فقرات الإذاعة المدرسية بالذكاء الاصطناعي بنجاح.');
+    } catch (err) {
+      setAiError({
+        message: err.response?.data?.message || 'تعذّر توليد الإذاعة بالذكاء الاصطناعي.',
+        code: err.response?.data?.error_code || null,
+      });
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
 
   const updateSegment = (idx, field, value) => {
     setForm((prev) => ({
@@ -67,6 +102,55 @@ export default function RadioBroadcastModal({
                   placeholder="مثال: أهمية القراءة والاطلاع في بناء الشخصية"
                   className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2"
                 />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold mb-1">وصف الإذاعة وأهدافها / تفاصيل للذكاء الاصطناعي</label>
+                <textarea
+                  rows={2}
+                  value={form.description || ''}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  placeholder="اكتب وصفاً مختصراً للإذاعة أو المحاور التي تريد التركيز عليها ليقوم الذكاء الاصطناعي بتوليد الفقرات بناءً عليها..."
+                  className="w-full rounded-lg border border-[#D4DAE2] dark:border-[#323840] bg-white dark:bg-[#14171A] text-xs px-3 py-2"
+                />
+              </div>
+
+              {/* AI Radio Generator Bar */}
+              <div className="sm:col-span-2 rounded-xl border border-[#C6DED4] dark:border-[#2C4B40] bg-[#EEF5F2]/70 dark:bg-[#1F332C]/40 p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[11px] font-semibold text-[#1B5E4B] dark:text-[#7AC7AE]">
+                    أدخل العنوان أو الوصف والتصنيف ثم اضغط لتوليد جميع فقرات الإذاعة تلقائياً بالذكاء الاصطناعي:
+                  </div>
+                  <button
+                    type="button"
+                    disabled={generatingAi}
+                    onClick={handleAiGenerate}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-l from-[#1B5E4B] to-emerald-600 text-white text-xs font-bold hover:opacity-95 cursor-pointer disabled:opacity-50"
+                  >
+                    <SparklesIcon className={`w-4 h-4 ${generatingAi ? 'animate-spin' : ''}`} />
+                    <span>{generatingAi ? 'جاري توليد الإذاعة...' : 'توليد الإذاعة بالذكاء الاصطناعي'}</span>
+                  </button>
+                </div>
+
+                {aiMessage && (
+                  <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    ✓ {aiMessage}
+                  </div>
+                )}
+
+                {aiError && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                    <span>{aiError.message}</span>
+                    {(aiError.code === 'quota_exceeded' || aiError.code === 'school_key_required') && (
+                      <Link
+                        href="/principal/settings"
+                        className="px-2.5 py-1 rounded bg-[#1B5E4B] text-white text-[10.5px] font-bold"
+                      >
+                        ربط مفتاح AI من الإعدادات
+                      </Link>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className={isTemplate ? 'sm:col-span-2' : ''}>

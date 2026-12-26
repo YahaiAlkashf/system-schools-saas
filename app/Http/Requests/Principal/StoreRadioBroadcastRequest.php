@@ -19,6 +19,7 @@ class StoreRadioBroadcastRequest extends FormRequest
         return [
             'academic_year' => ['nullable', 'string', 'max:20'],
             'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:1500'],
             'theme_category' => ['required', Rule::enum(RadioThemeCategory::class)],
             'broadcast_date' => ['nullable', 'date'],
             'supervisor_name' => ['nullable', 'string', 'max:120'],

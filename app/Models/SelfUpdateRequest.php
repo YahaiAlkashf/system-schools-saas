@@ -17,7 +17,9 @@ class SelfUpdateRequest extends Model
         'target_name',
         'target_phone',
         'status',
+        'expires_at',
         'submitted_payload',
+        'original_snapshot',
         'submitted_at',
         'reviewed_at',
         'reviewed_by',
@@ -28,6 +30,8 @@ class SelfUpdateRequest extends Model
         'target_type' => SelfUpdateTargetType::class,
         'status' => SelfUpdateRequestStatus::class,
         'submitted_payload' => 'array',
+        'original_snapshot' => 'array',
+        'expires_at' => 'datetime',
         'submitted_at' => 'datetime',
         'reviewed_at' => 'datetime',
     ];
@@ -35,5 +39,10 @@ class SelfUpdateRequest extends Model
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->isPast();
     }
 }
