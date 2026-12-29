@@ -19,7 +19,7 @@ class ToolkitPermissionService
     }
 
     /**
-     * Get all 12 toolkits with effective school settings.
+     * Get all 17 toolkits with effective school settings.
      *
      * @return list<array<string, mixed>>
      */
@@ -31,6 +31,7 @@ class ToolkitPermissionService
 
         $saved = SchoolToolkitSetting::where('school_id', $schoolId)
             ->get()
+            ->filter(fn (SchoolToolkitSetting $s) => $s->toolkit_key instanceof SchoolToolkitKey)
             ->keyBy(fn (SchoolToolkitSetting $s) => $s->toolkit_key->value);
 
         $list = [];
@@ -39,6 +40,9 @@ class ToolkitPermissionService
             $row = $saved->get($key->value);
             $list[] = [
                 'key' => $key->value,
+                'official_code' => $key->officialCode(),
+                'section' => $key->section(),
+                'section_label' => $key->sectionLabel(),
                 'label' => $key->label(),
                 'description' => $key->description(),
                 'icon' => $key->icon(),
@@ -70,8 +74,38 @@ class ToolkitPermissionService
         }
 
         $keys = $school->subscription_plan_snapshot['allowed_toolkit_keys'];
+        if (! is_array($keys)) {
+            return null;
+        }
 
-        return is_array($keys) ? array_values($keys) : null;
+        $normalized = array_values($keys);
+
+        // Legacy 12-toolkit snapshot compatibility: expand deprecated 'admin_services' snapshots
+        if (in_array('admin_services', $normalized, true)) {
+            $normalized[] = SchoolToolkitKey::SCHOOL_FINANCE_FACILITIES->value;
+            if (in_array(SchoolToolkitKey::LEADERSHIP->value, $normalized, true)) {
+                $normalized[] = SchoolToolkitKey::QUALITY_EVALUATION->value;
+            }
+            if (in_array(SchoolToolkitKey::EDUCATIONAL_AFFAIRS->value, $normalized, true)) {
+                $normalized[] = SchoolToolkitKey::EXAMS_ASSESSMENT->value;
+            }
+            if (in_array(SchoolToolkitKey::SCHOOL_FINANCE_FACILITIES->value, $normalized, true)) {
+                $normalized[] = SchoolToolkitKey::SAFETY_SECURITY->value;
+                $normalized[] = SchoolToolkitKey::SCHOOL_ENVIRONMENT->value;
+            }
+            if (in_array(SchoolToolkitKey::SPECIAL_ED_GIFTED->value, $normalized, true)) {
+                $normalized[] = SchoolToolkitKey::SCHOOL_HEALTH->value;
+            }
+            if (in_array(SchoolToolkitKey::COUNSELING_GUIDANCE->value, $normalized, true)) {
+                $normalized[] = SchoolToolkitKey::INTELLECTUAL_AWARENESS->value;
+            }
+            $normalized = array_values(array_unique(array_filter(
+                $normalized,
+                fn (string $k) => $k !== 'admin_services'
+            )));
+        }
+
+        return $normalized;
     }
 
     /**

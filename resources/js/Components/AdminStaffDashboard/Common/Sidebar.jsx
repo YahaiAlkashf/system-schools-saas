@@ -18,9 +18,9 @@ let savedSidebarScrollTop = 0;
 
 const ADMIN_STAFF_TOOLKIT_GROUPS = [
   {
-    key: 'admin_services',
-    labelKey: 'toolkit.admin_services',
-    label: 'الهيئة الإدارية والخدمات',
+    key: 'school_finance_facilities',
+    labelKey: 'toolkit.school_finance_facilities',
+    label: 'الشؤون الإدارية والمالية',
     Icon: DocumentTextIcon,
     links: [
       { href: '/admin-staff/tickets', labelKey: 'admin.link.tickets', label: 'سجل البلاغات والرفع للجهات' },
@@ -56,7 +56,7 @@ export default function Sidebar() {
   const visibleToolkitGroups = ADMIN_STAFF_TOOLKIT_GROUPS.filter((group) => hasToolkit(group.key));
 
   const [openGroups, setOpenGroups] = useState(() => {
-    const initial = { admin_services: true };
+    const initial = { school_finance_facilities: true };
     ADMIN_STAFF_TOOLKIT_GROUPS.forEach((group) => {
       if (group.links.some((item) => url.startsWith(item.href))) {
         initial[group.key] = true;

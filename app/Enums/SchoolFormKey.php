@@ -127,6 +127,23 @@ enum SchoolFormKey: string
     case AS_09_CIRCULARS_DISTRIBUTION_LOG = 'as_09_circulars_distribution_log';
     case AS_10_CIRCULAR_ACKNOWLEDGEMENT = 'as_10_circular_acknowledgement';
     case AS_11_INTERNAL_DECISIONS_ARCHIVE = 'as_11_internal_decisions_archive';
+    // نماذج حقيبة الصحة المدرسية المعتمدة (الدليل الإجرائي للموجه الصحي — 16 نموذجاً)
+    case SH_MT100_HEALTH_COUNSELOR_PLAN = 'sh_mt100_health_counselor_plan';
+    case SH_MT101_PROGRAMS_TIMELINE = 'sh_mt101_programs_timeline';
+    case SH_MT102_HEALTH_COMMITTEE_FORMATION = 'sh_mt102_health_committee_formation';
+    case SH_MT103_COMMITTEE_MEETINGS_TIMELINE = 'sh_mt103_committee_meetings_timeline';
+    case SH_MT104_COMMITTEE_MEETING_MINUTES = 'sh_mt104_committee_meeting_minutes';
+    case SH_MT105_CLINIC_STANDARDS_EVAL = 'sh_mt105_clinic_standards_eval';
+    case SH_MT106_ENV_INSPECTION_TIMELINE = 'sh_mt106_env_inspection_timeline';
+    case SH_MT107_ENV_INSPECTION_FORM = 'sh_mt107_env_inspection_form';
+    case SH_MT109_CHRONIC_DAILY_FOLLOWUP = 'sh_mt109_chronic_daily_followup';
+    case SH_MT110_ANNUAL_HEALTH_REPORT = 'sh_mt110_annual_health_report';
+    case SH_MS100_CLINIC_REGISTRY = 'sh_ms100_clinic_registry';
+    case SH_MS101_HEALTH_CENTER_REFERRALS = 'sh_ms101_health_center_referrals';
+    case SH_MS102_CHRONIC_CASES_REGISTRY = 'sh_ms102_chronic_cases_registry';
+    case SH_MS103_INFECTIOUS_CASES_REGISTRY = 'sh_ms103_infectious_cases_registry';
+    case SH_MS104_INCOMING_HEALTH_CORRESPONDENCE = 'sh_ms104_incoming_health_correspondence';
+    case SH_MN108_UNHEALTHY_HABITS_FOLLOWUP = 'sh_mn108_unhealthy_habits_followup';
 
     public function code(): string
     {
@@ -219,6 +236,22 @@ enum SchoolFormKey: string
             self::AS_09_CIRCULARS_DISTRIBUTION_LOG => 'AS-09',
             self::AS_10_CIRCULAR_ACKNOWLEDGEMENT => 'AS-10',
             self::AS_11_INTERNAL_DECISIONS_ARCHIVE => 'AS-11',
+            self::SH_MT100_HEALTH_COUNSELOR_PLAN => 'م ت 100',
+            self::SH_MT101_PROGRAMS_TIMELINE => 'م ت 101',
+            self::SH_MT102_HEALTH_COMMITTEE_FORMATION => 'م ت 102',
+            self::SH_MT103_COMMITTEE_MEETINGS_TIMELINE => 'م ت 103',
+            self::SH_MT104_COMMITTEE_MEETING_MINUTES => 'م ت 104',
+            self::SH_MT105_CLINIC_STANDARDS_EVAL => 'م ت 105',
+            self::SH_MT106_ENV_INSPECTION_TIMELINE => 'م ت 106',
+            self::SH_MT107_ENV_INSPECTION_FORM => 'م ت 107',
+            self::SH_MT109_CHRONIC_DAILY_FOLLOWUP => 'م ت 109',
+            self::SH_MT110_ANNUAL_HEALTH_REPORT => 'م ت 110',
+            self::SH_MS100_CLINIC_REGISTRY => 'م س 100',
+            self::SH_MS101_HEALTH_CENTER_REFERRALS => 'م س 101',
+            self::SH_MS102_CHRONIC_CASES_REGISTRY => 'م س 102',
+            self::SH_MS103_INFECTIOUS_CASES_REGISTRY => 'م س 103',
+            self::SH_MS104_INCOMING_HEALTH_CORRESPONDENCE => 'م س 104',
+            self::SH_MN108_UNHEALTHY_HABITS_FOLLOWUP => 'م ن 108',
         };
     }
 
@@ -310,7 +343,23 @@ enum SchoolFormKey: string
             self::CN_05_GUIDANCE_TERM_REPORT,
             self::AS_05_STUDENT_ADMISSION,
             self::AS_06_DROPOUT_STUDENTS_LOG,
-            self::AS_07_STUDENT_FILE_HANDOVER => SchoolFormDepartment::STUDENT_AFFAIRS,
+            self::AS_07_STUDENT_FILE_HANDOVER,
+            self::SH_MT100_HEALTH_COUNSELOR_PLAN,
+            self::SH_MT101_PROGRAMS_TIMELINE,
+            self::SH_MT102_HEALTH_COMMITTEE_FORMATION,
+            self::SH_MT103_COMMITTEE_MEETINGS_TIMELINE,
+            self::SH_MT104_COMMITTEE_MEETING_MINUTES,
+            self::SH_MT105_CLINIC_STANDARDS_EVAL,
+            self::SH_MT106_ENV_INSPECTION_TIMELINE,
+            self::SH_MT107_ENV_INSPECTION_FORM,
+            self::SH_MT109_CHRONIC_DAILY_FOLLOWUP,
+            self::SH_MT110_ANNUAL_HEALTH_REPORT,
+            self::SH_MS100_CLINIC_REGISTRY,
+            self::SH_MS101_HEALTH_CENTER_REFERRALS,
+            self::SH_MS102_CHRONIC_CASES_REGISTRY,
+            self::SH_MS103_INFECTIOUS_CASES_REGISTRY,
+            self::SH_MS104_INCOMING_HEALTH_CORRESPONDENCE,
+            self::SH_MN108_UNHEALTHY_HABITS_FOLLOWUP => SchoolFormDepartment::STUDENT_AFFAIRS,
 
             self::FORM_16_COUNCIL_MEETING_MINUTES,
             self::FORM_17_SELF_EVALUATION_INDICATORS,
@@ -425,6 +474,23 @@ enum SchoolFormKey: string
             self::FORM_23_SWOT_ANALYSIS,
             self::FORM_24_OPERATIONAL_PLAN_MATRIX,
             self::FORM_40_GUIDANCE_MEETING_MINUTES => 'meetings-quality',
+
+            self::SH_MT100_HEALTH_COUNSELOR_PLAN,
+            self::SH_MT101_PROGRAMS_TIMELINE,
+            self::SH_MT102_HEALTH_COMMITTEE_FORMATION,
+            self::SH_MT103_COMMITTEE_MEETINGS_TIMELINE,
+            self::SH_MT104_COMMITTEE_MEETING_MINUTES,
+            self::SH_MT105_CLINIC_STANDARDS_EVAL,
+            self::SH_MT106_ENV_INSPECTION_TIMELINE,
+            self::SH_MT107_ENV_INSPECTION_FORM,
+            self::SH_MT109_CHRONIC_DAILY_FOLLOWUP,
+            self::SH_MT110_ANNUAL_HEALTH_REPORT,
+            self::SH_MS100_CLINIC_REGISTRY,
+            self::SH_MS101_HEALTH_CENTER_REFERRALS,
+            self::SH_MS102_CHRONIC_CASES_REGISTRY,
+            self::SH_MS103_INFECTIOUS_CASES_REGISTRY,
+            self::SH_MS104_INCOMING_HEALTH_CORRESPONDENCE,
+            self::SH_MN108_UNHEALTHY_HABITS_FOLLOWUP => 'school-health',
         };
     }
 
@@ -439,6 +505,11 @@ enum SchoolFormKey: string
             self::VP_17_REFUSAL_TO_SIGN,
             self::CN_01_COUNSELING_SESSIONS_LOG,
             self::CN_02_BEHAVIOR_MODIFICATION_PLAN,
+            self::SH_MT109_CHRONIC_DAILY_FOLLOWUP,
+            self::SH_MS101_HEALTH_CENTER_REFERRALS,
+            self::SH_MS102_CHRONIC_CASES_REGISTRY,
+            self::SH_MS103_INFECTIOUS_CASES_REGISTRY,
+            self::SH_MN108_UNHEALTHY_HABITS_FOLLOWUP,
         ], true);
     }
 
@@ -533,6 +604,22 @@ enum SchoolFormKey: string
             self::AS_09_CIRCULARS_DISTRIBUTION_LOG => 'سجل قيد وتوزيع التعاميم الوزارية والداخلية',
             self::AS_10_CIRCULAR_ACKNOWLEDGEMENT => 'نموذج توقيع المنسوبين بالعلم والاطلاع على التعميم',
             self::AS_11_INTERNAL_DECISIONS_ARCHIVE => 'أرشيف القرارات الإدارية الداخلية وتوزيع اللجان',
+            self::SH_MT100_HEALTH_COUNSELOR_PLAN => 'خطة عمل الموجه الصحي للعام الدراسي (م ت 100)',
+            self::SH_MT101_PROGRAMS_TIMELINE => 'الخطة الزمنية للبرامج والفعاليات الصحية (م ت 101)',
+            self::SH_MT102_HEALTH_COMMITTEE_FORMATION => 'قرار تشكيل لجنة الصحة المدرسية (م ت 102)',
+            self::SH_MT103_COMMITTEE_MEETINGS_TIMELINE => 'الخطة الزمنية لاجتماعات لجنة الصحة المدرسية (م ت 103)',
+            self::SH_MT104_COMMITTEE_MEETING_MINUTES => 'محضر اجتماع لجنة الصحة المدرسية (م ت 104)',
+            self::SH_MT105_CLINIC_STANDARDS_EVAL => 'تقييم توافر معايير العيادة المدرسية (م ت 105)',
+            self::SH_MT106_ENV_INSPECTION_TIMELINE => 'الخطة الزمنية لتفقد البيئة المدرسية الصحية (م ت 106)',
+            self::SH_MT107_ENV_INSPECTION_FORM => 'استمارة تفقد البيئة المدرسية الصحية (م ت 107)',
+            self::SH_MT109_CHRONIC_DAILY_FOLLOWUP => 'المتابعة اليومية للأمراض المزمنة (م ت 109)',
+            self::SH_MT110_ANNUAL_HEALTH_REPORT => 'التقرير السنوي أو الختامي للموجه الصحي (م ت 110)',
+            self::SH_MS100_CLINIC_REGISTRY => 'سجل بيانات العيادة المدرسية والتجهيزات (م س 100)',
+            self::SH_MS101_HEALTH_CENTER_REFERRALS => 'حصر الطلاب المحولين للمراكز الصحية (م س 101)',
+            self::SH_MS102_CHRONIC_CASES_REGISTRY => 'حصر الحالات المرضية المزمنة (م س 102)',
+            self::SH_MS103_INFECTIOUS_CASES_REGISTRY => 'حصر الحالات المعدية في المدرسة (م س 103)',
+            self::SH_MS104_INCOMING_HEALTH_CORRESPONDENCE => 'سجل تصنيفات المعاملات الصحية الواردة (م س 104)',
+            self::SH_MN108_UNHEALTHY_HABITS_FOLLOWUP => 'حصر ومتابعة السلوكيات والعادات الصحية الخاطئة (م ن 108)',
         };
     }
 }

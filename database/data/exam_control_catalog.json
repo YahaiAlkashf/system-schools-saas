@@ -1,0 +1,733 @@
+{
+    "summary": {
+        "sections_count": 14,
+        "forms_count": 111,
+        "sensitive_count": 3
+    },
+    "sections": [
+        {
+            "id": "sec1",
+            "title": "1. التخطيط والتنظيم"
+        },
+        {
+            "id": "sec2",
+            "title": "2. اللجان والتكليفات"
+        },
+        {
+            "id": "sec3",
+            "title": "3. إعداد الأسئلة ومراجعتها"
+        },
+        {
+            "id": "sec4",
+            "title": "4. التجهيز والاستعداد"
+        },
+        {
+            "id": "sec5",
+            "title": "5. سير الاختبارات الفصلية"
+        },
+        {
+            "id": "sec6",
+            "title": "6. الاختبارات المركزية"
+        },
+        {
+            "id": "sec7",
+            "title": "7. التصحيح والمراجعة"
+        },
+        {
+            "id": "sec8",
+            "title": "8. رصد الدرجات والنتائج"
+        },
+        {
+            "id": "sec9",
+            "title": "9. الغياب والأعذار والحالات الخاصة"
+        },
+        {
+            "id": "sec10",
+            "title": "10. تحليل النتائج والتحسين"
+        },
+        {
+            "id": "sec11",
+            "title": "11. التقارير والاعتمادات"
+        },
+        {
+            "id": "sec12",
+            "title": "12. الأرشفة والإغلاق"
+        },
+        {
+            "id": "sec13",
+            "title": "13. نماذج مِدراك المبتكرة"
+        },
+        {
+            "id": "sec14",
+            "title": "14. لوحة دورة العمل الموحدة"
+        }
+    ],
+    "forms": [
+        {
+            "code": "EX-001",
+            "sec": "sec1",
+            "title": "الخطة التشغيلية للاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-002",
+            "sec": "sec1",
+            "title": "الخطة الزمنية للاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-003",
+            "sec": "sec1",
+            "title": "سجل متابعة الاستعداد للاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-004",
+            "sec": "sec1",
+            "title": "سجل حصر المواد الدراسية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-005",
+            "sec": "sec1",
+            "title": "سجل حصر الطلاب المختبرين (حساس)",
+            "is_sensitive": true
+        },
+        {
+            "code": "EX-006",
+            "sec": "sec1",
+            "title": "سجل توزيع القاعات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-007",
+            "sec": "sec1",
+            "title": "سجل توزيع الطلاب على القاعات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-008",
+            "sec": "sec1",
+            "title": "سجل احتياجات الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-009",
+            "sec": "sec1",
+            "title": "سجل المخاطر والحلول البديلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-010",
+            "sec": "sec1",
+            "title": "محضر اعتماد خطة الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-011",
+            "sec": "sec2",
+            "title": "قرار تشكيل لجنة الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-012",
+            "sec": "sec2",
+            "title": "سجل أعضاء لجنة الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-013",
+            "sec": "sec2",
+            "title": "سجل توزيع المهام والمسؤوليات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-014",
+            "sec": "sec2",
+            "title": "سجل اجتماعات لجنة الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-015",
+            "sec": "sec2",
+            "title": "محضر الاجتماع التحضيري",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-016",
+            "sec": "sec2",
+            "title": "سجل تكليف الملاحظين",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-017",
+            "sec": "sec2",
+            "title": "سجل تكليف المصححين",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-018",
+            "sec": "sec2",
+            "title": "سجل تكليف مراجعي التصحيح",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-019",
+            "sec": "sec2",
+            "title": "سجل متابعة تنفيذ التكليفات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-020",
+            "sec": "sec2",
+            "title": "محضر الاجتماع الختامي للجنة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-021",
+            "sec": "sec3",
+            "title": "سجل تكليف إعداد الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-022",
+            "sec": "sec3",
+            "title": "جدول مواصفات الاختبار",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-023",
+            "sec": "sec3",
+            "title": "سجل مراجعة الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-024",
+            "sec": "sec3",
+            "title": "نموذج تدقيق سلامة الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-025",
+            "sec": "sec3",
+            "title": "سجل استلام الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-026",
+            "sec": "sec3",
+            "title": "سجل تسليم نماذج الإجابة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-027",
+            "sec": "sec3",
+            "title": "سجل حفظ الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-028",
+            "sec": "sec3",
+            "title": "محضر تجهيز مظاريف الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-029",
+            "sec": "sec3",
+            "title": "سجل ملاحظات الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-030",
+            "sec": "sec3",
+            "title": "محضر معالجة خطأ في سؤال",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-031",
+            "sec": "sec4",
+            "title": "سجل جاهزية القاعات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-032",
+            "sec": "sec4",
+            "title": "سجل توزيع المقاعد",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-033",
+            "sec": "sec4",
+            "title": "سجل تجهيز أدوات الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-034",
+            "sec": "sec4",
+            "title": "سجل جاهزية الأنظمة الإلكترونية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-035",
+            "sec": "sec4",
+            "title": "سجل فحص وسائل السلامة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-036",
+            "sec": "sec4",
+            "title": "سجل متابعة النظافة والتهيئة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-037",
+            "sec": "sec4",
+            "title": "سجل اختبار خطة الطوارئ",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-038",
+            "sec": "sec4",
+            "title": "محضر الجاهزية النهائية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-039",
+            "sec": "sec5",
+            "title": "سجل الحضور اليومي للطلاب",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-040",
+            "sec": "sec5",
+            "title": "سجل غياب الطلاب",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-041",
+            "sec": "sec5",
+            "title": "سجل تأخر الطلاب",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-042",
+            "sec": "sec5",
+            "title": "سجل توزيع الملاحظين اليومي",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-043",
+            "sec": "sec5",
+            "title": "سجل استلام أوراق الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-044",
+            "sec": "sec5",
+            "title": "سجل تسليم أوراق الإجابة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-045",
+            "sec": "sec5",
+            "title": "محضر فتح مظروف الاختبار",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-046",
+            "sec": "sec5",
+            "title": "محضر سير الاختبار",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-047",
+            "sec": "sec5",
+            "title": "سجل الملاحظات اليومية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-048",
+            "sec": "sec5",
+            "title": "سجل الحالات الطارئة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-049",
+            "sec": "sec5",
+            "title": "سجل المخالفات والإجراءات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-050",
+            "sec": "sec5",
+            "title": "التقرير اليومي للاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-051",
+            "sec": "sec6",
+            "title": "خطة تنفيذ الاختبارات المركزية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-052",
+            "sec": "sec6",
+            "title": "سجل حصر الطلاب المستهدفين",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-053",
+            "sec": "sec6",
+            "title": "سجل جاهزية الأجهزة والاتصال",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-054",
+            "sec": "sec6",
+            "title": "سجل التحقق من حسابات المستفيدين",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-055",
+            "sec": "sec6",
+            "title": "سجل توزيع مجموعات التنفيذ",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-056",
+            "sec": "sec6",
+            "title": "سجل متابعة دخول الطلاب",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-057",
+            "sec": "sec6",
+            "title": "سجل الأعطال التقنية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-058",
+            "sec": "sec6",
+            "title": "سجل متابعة إكمال الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-059",
+            "sec": "sec6",
+            "title": "تقرير نتائج الاختبارات المركزية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-060",
+            "sec": "sec6",
+            "title": "خطة تحسين نتائج الاختبارات المركزية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-061",
+            "sec": "sec7",
+            "title": "سجل توزيع أوراق الإجابة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-062",
+            "sec": "sec7",
+            "title": "سجل استلام أوراق الإجابة للتصحيح",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-063",
+            "sec": "sec7",
+            "title": "سجل متابعة التصحيح",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-064",
+            "sec": "sec7",
+            "title": "سجل مراجعة التصحيح",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-065",
+            "sec": "sec7",
+            "title": "سجل مراجعة جمع الدرجات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-066",
+            "sec": "sec7",
+            "title": "سجل الأخطاء المكتشفة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-067",
+            "sec": "sec7",
+            "title": "محضر معالجة اختلاف الدرجات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-068",
+            "sec": "sec7",
+            "title": "سجل تسليم الأوراق بعد التصحيح",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-069",
+            "sec": "sec7",
+            "title": "سجل طلب مراجعة ورقة إجابة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-070",
+            "sec": "sec7",
+            "title": "محضر انتهاء أعمال التصحيح",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-071",
+            "sec": "sec8",
+            "title": "سجل متابعة رصد الدرجات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-072",
+            "sec": "sec8",
+            "title": "سجل مطابقة الدرجات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-073",
+            "sec": "sec8",
+            "title": "سجل معالجة أخطاء الرصد",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-074",
+            "sec": "sec8",
+            "title": "سجل تدقيق نتائج الطلاب",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-075",
+            "sec": "sec8",
+            "title": "محضر اعتماد النتائج",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-076",
+            "sec": "sec8",
+            "title": "سجل متابعة الطلاب غير المجتازين",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-077",
+            "sec": "sec8",
+            "title": "سجل طلبات مراجعة النتائج",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-078",
+            "sec": "sec8",
+            "title": "سجل إشعارات النتائج",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-079",
+            "sec": "sec9",
+            "title": "سجل غياب الطلاب عن الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-080",
+            "sec": "sec9",
+            "title": "طلب تقديم عذر غياب",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-081",
+            "sec": "sec9",
+            "title": "سجل دراسة الأعذار",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-082",
+            "sec": "sec9",
+            "title": "محضر البت في العذر",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-083",
+            "sec": "sec9",
+            "title": "سجل متابعة اختبارات الغائبين",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-084",
+            "sec": "sec9",
+            "title": "سجل الحالات الصحية أثناء الاختبارات (حساس)",
+            "is_sensitive": true
+        },
+        {
+            "code": "EX-085",
+            "sec": "sec9",
+            "title": "سجل الترتيبات المناسبة لذوي الإعاقة (حساس)",
+            "is_sensitive": true
+        },
+        {
+            "code": "EX-086",
+            "sec": "sec9",
+            "title": "سجل متابعة الحالات الاستثنائية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-087",
+            "sec": "sec10",
+            "title": "سجل التحليل الكمي للنتائج",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-088",
+            "sec": "sec10",
+            "title": "سجل تحليل المهارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-089",
+            "sec": "sec10",
+            "title": "سجل مقارنة نتائج الفصول",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-090",
+            "sec": "sec10",
+            "title": "سجل تحديد الطلاب المحتاجين للدعم",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-091",
+            "sec": "sec10",
+            "title": "الخطة العلاجية والتحسينية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-092",
+            "sec": "sec10",
+            "title": "سجل قياس أثر الخطة العلاجية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-093",
+            "sec": "sec11",
+            "title": "التقرير الأسبوعي للاستعداد للاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-094",
+            "sec": "sec11",
+            "title": "التقرير اليومي المجمع للاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-095",
+            "sec": "sec11",
+            "title": "التقرير الختامي للاختبارات الفصلية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-096",
+            "sec": "sec11",
+            "title": "التقرير الختامي للاختبارات المركزية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-097",
+            "sec": "sec12",
+            "title": "سجل أرشفة وثائق الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-098",
+            "sec": "sec12",
+            "title": "سجل تسليم واستلام الوثائق",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-099",
+            "sec": "sec12",
+            "title": "سجل صلاحيات الوصول إلى الوثائق",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-100",
+            "sec": "sec12",
+            "title": "محضر إغلاق أعمال الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-101",
+            "sec": "sec13",
+            "title": "بطاقة جاهزية الاختبارات الذكية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-102",
+            "sec": "sec13",
+            "title": "سجل التنبيهات الآلية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-103",
+            "sec": "sec13",
+            "title": "سجل التعارضات في الجداول",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-104",
+            "sec": "sec13",
+            "title": "بطاقة عدالة توزيع الملاحظين",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-105",
+            "sec": "sec13",
+            "title": "سجل القرارات والاعتمادات الرقمية",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-106",
+            "sec": "sec13",
+            "title": "سجل جودة الأسئلة",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-107",
+            "sec": "sec13",
+            "title": "بطاقة الإنذار المبكر للتعثر",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-108",
+            "sec": "sec13",
+            "title": "سجل متابعة التوصيات",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-109",
+            "sec": "sec13",
+            "title": "سجل تدقيق استخدام الذكاء الاصطناعي",
+            "is_sensitive": false
+        },
+        {
+            "code": "EX-110",
+            "sec": "sec13",
+            "title": "لوحة مؤشرات دورة الاختبارات",
+            "is_sensitive": false
+        },
+        {
+            "code": "WORKFLOW",
+            "sec": "sec14",
+            "title": "لوحة دورة العمل الموحدة ومتطلبات السجل الـ 16",
+            "is_sensitive": false
+        }
+    ]
+}

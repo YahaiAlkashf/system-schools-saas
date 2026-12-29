@@ -50,7 +50,7 @@ class Phase13ToolkitsTest extends TestCase
             ->get('/principal/toolkits')
             ->assertForbidden();
 
-        // 2. Principal views /principal/toolkits & lists 12 toolkits
+        // 2. Principal views /principal/toolkits & lists 16 toolkits
         $this->actingAs($principalA)
             ->get('/principal/toolkits')
             ->assertOk();
@@ -58,8 +58,8 @@ class Phase13ToolkitsTest extends TestCase
         $this->actingAs($principalA)
             ->getJson('/principal/toolkits/data')
             ->assertOk()
-            ->assertJsonPath('stats.total', 12)
-            ->assertJsonPath('stats.enabled', 12);
+            ->assertJsonPath('stats.total', 17)
+            ->assertJsonPath('stats.enabled', 17);
 
         // Initially VP A can access /vice-principal/timetable (educational_affairs)
         $this->actingAs($vpA)
@@ -134,6 +134,7 @@ class Phase13ToolkitsTest extends TestCase
                 'name' => 'باقة أساسية',
                 'allowed_toolkit_keys' => [
                     SchoolToolkitKey::LEADERSHIP->value,
+                    SchoolToolkitKey::QUALITY_EVALUATION->value,
                     SchoolToolkitKey::STUDENT_FAMILY_PORTAL->value,
                 ],
             ],
@@ -149,22 +150,59 @@ class Phase13ToolkitsTest extends TestCase
         $this->actingAs($principal)->get('/principal/toolkits')->assertOk();
         $this->actingAs($principal)->get('/principal/calendar')->assertOk();
 
-        // Included toolkits are accessible (including fixed whatsapp & evidence-matrix routes)
+        // Included toolkits are accessible (leadership + quality_evaluation + student_family_portal)
+        $this->actingAs($principal)->get('/principal/daily-operations')->assertOk();
         $this->actingAs($principal)->get('/principal/excellence')->assertOk();
         $this->actingAs($principal)->get('/principal/evidence-matrix')->assertOk();
         $this->actingAs($principal)->get('/principal/whatsapp')->assertOk();
 
         // Excluded toolkits return 403 even for Principal
         $this->actingAs($principal)->get('/principal/timetable')->assertForbidden();
-        $this->actingAs($principal)->get('/principal/daily-operations')->assertForbidden();
+        $this->actingAs($principal)->get('/principal/smart-exams')->assertForbidden();
         $this->actingAs($principal)->get('/principal/school-fund-axes')->assertForbidden();
         $this->actingAs($principal)->get('/principal/custom-forms')->assertForbidden();
 
         // Accessible toolkits list matches plan snapshot
         $accessible = app(ToolkitPermissionService::class)->accessibleKeysForUser($principal);
         $this->assertEqualsCanonicalizing(
-            [SchoolToolkitKey::LEADERSHIP->value, SchoolToolkitKey::STUDENT_FAMILY_PORTAL->value],
+            [
+                SchoolToolkitKey::LEADERSHIP->value,
+                SchoolToolkitKey::QUALITY_EVALUATION->value,
+                SchoolToolkitKey::STUDENT_FAMILY_PORTAL->value,
+            ],
             $accessible
         );
+    }
+
+    public function test_legacy_12_toolkit_snapshot_with_admin_services_expands_automatically(): void
+    {
+        $school = School::create([
+            'name' => 'مدرسة باقة قديمة',
+            'email' => 'legacy-' . uniqid() . '@example.test',
+            'is_active' => true,
+            'subscription_plan_snapshot' => [
+                'name' => 'باقة شاملة قديمة',
+                'allowed_toolkit_keys' => [
+                    'leadership',
+                    'educational_affairs',
+                    'school_finance_facilities',
+                    'special_ed_gifted',
+                    'admin_services',
+                ],
+            ],
+        ]);
+
+        $principal = User::factory()->create([
+            'school_id' => $school->id,
+            'role' => UserRole::PRINCIPAL,
+        ]);
+
+        $accessible = app(ToolkitPermissionService::class)->accessibleKeysForUser($principal);
+        $this->assertContains(SchoolToolkitKey::QUALITY_EVALUATION->value, $accessible);
+        $this->assertContains(SchoolToolkitKey::EXAMS_ASSESSMENT->value, $accessible);
+        $this->assertContains(SchoolToolkitKey::SAFETY_SECURITY->value, $accessible);
+        $this->assertContains(SchoolToolkitKey::SCHOOL_ENVIRONMENT->value, $accessible);
+        $this->assertContains(SchoolToolkitKey::SCHOOL_HEALTH->value, $accessible);
+        $this->assertNotContains('admin_services', $accessible);
     }
 }

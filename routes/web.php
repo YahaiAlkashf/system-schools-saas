@@ -45,6 +45,11 @@ use App\Http\Controllers\Principal\PlatformsHubController;
 use App\Http\Controllers\Principal\ProfessionalBagController;
 use App\Http\Controllers\Principal\QuduratAcademyController;
 use App\Http\Controllers\Principal\ResourceBookingController;
+use App\Http\Controllers\Guard\GuardPortalController;
+use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
+use App\Http\Controllers\Teacher\SettingsController as TeacherSettingsController;
+use App\Http\Controllers\Teacher\SpecialistBagController as TeacherSpecialistBagController;
+use App\Http\Controllers\Teacher\TimetableController as TeacherTimetableController;
 use App\Http\Controllers\Student\StudentPortalController;
 use App\Http\Controllers\Principal\SchoolAssetController;
 use App\Http\Controllers\Principal\SchoolExcellenceController;
@@ -57,6 +62,9 @@ use App\Http\Controllers\Principal\SettingsController;
 use App\Http\Controllers\Principal\SmartExamController;
 use App\Http\Controllers\Principal\StudentCareController;
 use App\Http\Controllers\Principal\StudentController;
+use App\Http\Controllers\Principal\BagsRegistryController;
+use App\Http\Controllers\Principal\ExamControlCenterController;
+use App\Http\Controllers\Principal\IntellectualAwarenessController;
 use App\Http\Controllers\Principal\ToolkitController;
 use App\Http\Controllers\Principal\TeacherAbsenceInquiryController as PrincipalTeacherAbsenceInquiryController;
 use App\Http\Controllers\Principal\TeacherController;
@@ -230,6 +238,12 @@ Route::get('/dashboard', function () {
     }
     if ($user?->isAdminStaff()) {
         return redirect()->route('admin-staff.dashboard');
+    }
+    if ($user?->isTeacher()) {
+        return redirect()->route('teacher.dashboard');
+    }
+    if ($user?->isGuard()) {
+        return redirect()->route('guard.dashboard');
     }
     if ($user?->isStudent()) {
         return redirect()->route('student.dashboard');
@@ -685,6 +699,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     });
 
     // Specialized Student Care (التطوع 40 ساعة + العيادة الصحية + التربية الخاصة IEP)
+    Route::get('/school-health', fn () => Inertia::render('Principal/SchoolHealth/Index'))->name('school-health.index');
     Route::prefix('student-care')->name('student-care.')->group(function () {
         Route::get('/', [StudentCareController::class, 'index'])->name('index');
         Route::get('/data', [StudentCareController::class, 'data'])->name('data');
@@ -748,6 +763,37 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::get('/data', [ToolkitController::class, 'data'])->name('data');
         Route::put('/{toolkitKey}', [ToolkitController::class, 'update'])->name('update');
         Route::post('/reset-defaults', [ToolkitController::class, 'resetDefaults'])->name('reset-defaults');
+    });
+    // Comprehensive School Bags & Records Registry (السجل الشامل للحقائب المدرسية: 14 حقيبة / 137 فرعية / 892 سجلاً)
+    Route::prefix('bags-registry')->name('bags-registry.')->group(function () {
+        Route::get('/', [BagsRegistryController::class, 'index'])->name('index');
+        Route::get('/catalog', [BagsRegistryController::class, 'catalog'])->name('catalog');
+        Route::get('/records', [BagsRegistryController::class, 'records'])->name('records.index');
+        Route::post('/records', [BagsRegistryController::class, 'store'])->name('records.store');
+        Route::put('/records/{schoolBagRecord}', [BagsRegistryController::class, 'update'])->name('records.update');
+        Route::delete('/records/{schoolBagRecord}', [BagsRegistryController::class, 'destroy'])->name('records.destroy');
+    });
+    // Toolkit 17: Intellectual Awareness Bag (حقيبة مِدراك للوعي الفكري)
+    Route::prefix('intellectual-awareness')->name('intellectual-awareness.')->group(function () {
+        Route::get('/', [IntellectualAwarenessController::class, 'index'])->name('index');
+        Route::get('/data', [IntellectualAwarenessController::class, 'data'])->name('data');
+        Route::put('/weeks/{week}', [IntellectualAwarenessController::class, 'updatePlanWeek'])->name('weeks.update');
+        Route::post('/scenarios', [IntellectualAwarenessController::class, 'storeScenario'])->name('scenarios.store');
+        Route::post('/bulletins/{bulletin}/dispatch', [IntellectualAwarenessController::class, 'dispatchBulletin'])->name('bulletins.dispatch');
+        Route::post('/surveys', [IntellectualAwarenessController::class, 'storeSurvey'])->name('surveys.store');
+        Route::post('/cases', [IntellectualAwarenessController::class, 'storeCase'])->name('cases.store');
+        Route::put('/cases/{case}', [IntellectualAwarenessController::class, 'updateCase'])->name('cases.update');
+        Route::post('/crises/log', [IntellectualAwarenessController::class, 'logCrisis'])->name('crises.log');
+        Route::get('/audit/export', [IntellectualAwarenessController::class, 'exportAuditCsv'])->name('audit.export');
+    });
+    // Toolkit 05: Exam Control & 110 Models Center (حقيبة سجلات الاختبارات والكنترول)
+    Route::prefix('exam-control')->name('exam-control.')->group(function () {
+        Route::get('/', [ExamControlCenterController::class, 'index'])->name('index');
+        Route::get('/data', [ExamControlCenterController::class, 'data'])->name('data');
+        Route::post('/meta', [ExamControlCenterController::class, 'saveMeta'])->name('meta.save');
+        Route::post('/records', [ExamControlCenterController::class, 'saveRecord'])->name('records.save');
+        Route::delete('/records/{schoolBagRecord}', [ExamControlCenterController::class, 'destroyRecord'])->name('records.destroy');
+        Route::post('/import', [ExamControlCenterController::class, 'importRoster'])->name('import');
     });
 
     // Phase 14: Daily Operations Room & AI Governor (غرفة العمليات اليومية ومؤشر الحاكم الذكي)
@@ -1159,5 +1205,31 @@ Route::get('/contracts/sign/{token}', [SchoolContractSignController::class, 'sho
 Route::post('/contracts/sign/{token}', [SchoolContractSignController::class, 'sign'])
     ->middleware('throttle:public-portal-write')
     ->name('public.contract.sign');
+
+
+// Teacher & Specialist Coordinators Portal (بوابة المعلم والمنسوبين التخصصيين: T, A, L, S, M)
+Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->group(function () {
+    Route::get('/dashboard', [TeacherDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/timetable', [TeacherTimetableController::class, 'index'])->name('timetable');
+    Route::prefix('specialist-bag')->name('specialist-bag.')->group(function () {
+        Route::get('/', [TeacherSpecialistBagController::class, 'index'])->name('index');
+        Route::get('/records', [TeacherSpecialistBagController::class, 'list'])->name('records.index');
+        Route::post('/records', [TeacherSpecialistBagController::class, 'store'])->name('records.store');
+        Route::delete('/records/{schoolBagRecord}', [TeacherSpecialistBagController::class, 'destroy'])->name('records.destroy');
+    });
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [TeacherSettingsController::class, 'index'])->name('index');
+        Route::post('/signature', [TeacherSettingsController::class, 'updateSignature'])->name('signature.update');
+        Route::delete('/signature', [TeacherSettingsController::class, 'deleteSignature'])->name('signature.delete');
+    });
+});
+
+// Guard & School Security Portal (بوابة الحارس والأمن المدرسي: G)
+Route::middleware(['auth', 'guard'])->prefix('guard')->name('guard.')->group(function () {
+    Route::get('/dashboard', [GuardPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/visitors', [GuardPortalController::class, 'visitors'])->name('visitors.index');
+    Route::post('/visitors', [GuardPortalController::class, 'checkIn'])->name('visitors.store');
+    Route::post('/visitors/{visitorLog}/check-out', [GuardPortalController::class, 'checkOut'])->name('visitors.checkout');
+});
 
 require __DIR__.'/auth.php';

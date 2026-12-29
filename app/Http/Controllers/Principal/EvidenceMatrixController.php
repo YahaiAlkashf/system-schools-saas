@@ -33,8 +33,8 @@ class EvidenceMatrixController extends Controller
         $domainToolkitMap = [
             EtecDomain::SCHOOL_ADMINISTRATION->value => SchoolToolkitKey::LEADERSHIP,
             EtecDomain::TEACHING_LEARNING->value => SchoolToolkitKey::EDUCATIONAL_AFFAIRS,
-            EtecDomain::LEARNING_OUTCOMES->value => SchoolToolkitKey::STUDENT_AFFAIRS,
-            EtecDomain::SCHOOL_ENVIRONMENT->value => SchoolToolkitKey::SCHOOL_FINANCE_FACILITIES,
+            EtecDomain::LEARNING_OUTCOMES->value => SchoolToolkitKey::EXAMS_ASSESSMENT,
+            EtecDomain::SCHOOL_ENVIRONMENT->value => SchoolToolkitKey::SCHOOL_ENVIRONMENT,
         ];
 
         $matrixRows = $indicators->map(function (SchoolEtecIndicator $ind) use ($domainToolkitMap) {
@@ -98,16 +98,16 @@ class EvidenceMatrixController extends Controller
             ['M11', 'جاهزية الصندوق المدرسي والمحاور الـ 17', 'المالية والمرافق', SchoolToolkitKey::SCHOOL_FINANCE_FACILITIES->value, 93],
             ['M12', 'جرد الأصول والعُهد بوسم QR الذكي', 'المالية والمرافق', SchoolToolkitKey::SCHOOL_FINANCE_FACILITIES->value, 87],
             ['M13', 'نسبة استخدام المختبرات ومصادر التعلم', 'المختبرات والمصادر', SchoolToolkitKey::LABS_DIGITAL_LIBRARY->value, 81],
-            ['M14', 'متوسط جاهزية الطلاب في القدرات والتحصيلي', 'الشؤون التعليمية', SchoolToolkitKey::EDUCATIONAL_AFFAIRS->value, 79],
+            ['M14', 'متوسط جاهزية الطلاب في القدرات والتحصيلي', 'الاختبارات والتقويم', SchoolToolkitKey::EXAMS_ASSESSMENT->value, 79],
             ['M15', 'التطوير المهني الفردي للمعلمين (ساعات)', 'المعلم الذكي', SchoolToolkitKey::SMART_TEACHER->value, 86],
             ['M16', 'الانضباط الوظيفي الصباحي والمناوبات', 'المعلم الذكي', SchoolToolkitKey::SMART_TEACHER->value, 94],
             ['M17', 'نسبة تنفيذ الإذاعة المدرسية الذكية', 'النشاط والإعلام', SchoolToolkitKey::ACTIVITIES_MEDIA->value, 90],
             ['M18', 'التغطية الإعلامية للفعاليات المدرسية', 'النشاط والإعلام', SchoolToolkitKey::ACTIVITIES_MEDIA->value, 83],
             ['M19', 'إتقان مهارات الطفولة المبكرة والتهيئة', 'الطفولة المبكرة', SchoolToolkitKey::VOCATIONAL_EARLY_CHILDHOOD->value, 88],
             ['M20', 'تفعيل وحدات التعليم المهني والتقني', 'التعليم المهني', SchoolToolkitKey::VOCATIONAL_EARLY_CHILDHOOD->value, 80],
-            ['M21', 'كفاءة استهلاك الورق والمدرسة الخضراء', 'الاستدامة', SchoolToolkitKey::SCHOOL_FINANCE_FACILITIES->value, 85],
+            ['M21', 'كفاءة استهلاك الورق والمدرسة الخضراء', 'البيئة المدرسية', SchoolToolkitKey::SCHOOL_ENVIRONMENT->value, 85],
             ['M22', 'التكامل والربط مع المنصات الرسمية الـ 18', 'القيادة', SchoolToolkitKey::LEADERSHIP->value, 95],
-            ['M23', 'درجة النضج الرقمي اليومي (AI Governor)', 'القيادة', SchoolToolkitKey::LEADERSHIP->value, 91],
+            ['M23', 'درجة النضج الرقمي اليومي (AI Governor)', 'الجودة والتقويم', SchoolToolkitKey::QUALITY_EVALUATION->value, 91],
         ];
 
         $created = 0;

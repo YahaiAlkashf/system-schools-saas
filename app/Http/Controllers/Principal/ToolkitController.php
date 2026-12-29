@@ -105,7 +105,7 @@ class ToolkitController extends Controller
         $this->service->forgetSchoolCache($schoolId);
 
         return response()->json([
-            'message' => 'تمت استعادة الصلاحيات الافتراضية لجميع الحقائب التنظيمية الـ 12.',
+            'message' => 'تمت استعادة الصلاحيات الافتراضية لجميع الحقائب التنظيمية الـ 17.',
         ]);
     }
 }

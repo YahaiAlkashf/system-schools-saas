@@ -10,6 +10,7 @@ enum UserRole: string
     case COUNSELOR = 'counselor';
     case TEACHER = 'teacher';
     case ADMIN_STAFF = 'admin_staff';
+    case GUARD = 'guard';
     case STUDENT = 'student';
 
     public function label(): string
@@ -19,8 +20,9 @@ enum UserRole: string
             self::PRINCIPAL => 'مدير المدرسة (Principal)',
             self::VICE_PRINCIPAL => 'وكيل المدرسة (Vice Principal)',
             self::COUNSELOR => 'المرشد الطلابي (Counselor)',
-            self::TEACHER => 'المعلم (Teacher)',
+            self::TEACHER => 'المعلم / المنسّق التخصصي (Teacher)',
             self::ADMIN_STAFF => 'موظف إداري (Admin Staff)',
+            self::GUARD => 'الحارس / الأمن المدرسي (Guard)',
             self::STUDENT => 'طالب (Student)',
         };
     }

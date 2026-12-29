@@ -126,11 +126,11 @@ export default function ToolkitsWorkspace({ schoolName, roles = [], staff = [] }
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#2B3036] dark:bg-[#1E2328]">
                     <div className="text-xs text-slate-500">إجمالي الحقائب التنظيمية</div>
-                    <div className="mt-1 text-2xl font-bold text-[#1B5E4B]">{stats.total ?? 12}</div>
+                    <div className="mt-1 text-2xl font-bold text-[#1B5E4B]">{stats.total ?? 17}</div>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#2B3036] dark:bg-[#1E2328]">
                     <div className="text-xs text-slate-500">حقائب مفتوحة ومفعّلة</div>
-                    <div className="mt-1 text-2xl font-bold text-emerald-600">{stats.enabled ?? 12}</div>
+                    <div className="mt-1 text-2xl font-bold text-emerald-600">{stats.enabled ?? 17}</div>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#2B3036] dark:bg-[#1E2328]">
                     <div className="text-xs text-slate-500">حقائب مغلقة / مخفية</div>
@@ -168,9 +168,28 @@ export default function ToolkitsWorkspace({ schoolName, roles = [], staff = [] }
                                             <span className="material-symbols-outlined text-[20px]">{tk.icon}</span>
                                         </div>
                                         <div>
-                                            <h2 className="text-sm font-bold text-slate-800 dark:text-white">
-                                                {tk.label}
-                                            </h2>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {tk.code && (
+                                                    <span className="rounded-md bg-[#1B5E4B]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#1B5E4B] dark:bg-[#2D8A6E]/25 dark:text-[#7AC7AE]">
+                                                        {tk.code}
+                                                    </span>
+                                                )}
+                                                <div className="flex items-center gap-2">
+                                                {tk.official_code && (
+                                                    <span className="rounded-md bg-[#EEF5F2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1B5E4B] dark:bg-[#1F332C] dark:text-[#7AC7AE]">
+                                                        {tk.official_code}
+                                                    </span>
+                                                )}
+                                                <h2 className="text-sm font-bold text-slate-800 dark:text-white">
+                                                    {tk.label}
+                                                </h2>
+                                            </div>
+                                            </div>
+                                            {tk.section_label && (
+                                                <div className="mt-0.5 text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">
+                                                    {tk.section_label}
+                                                </div>
+                                            )}
                                             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                                                 {tk.description}
                                             </p>

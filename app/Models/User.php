@@ -3,7 +3,9 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\StaffTypeCode;
 use App\Enums\UserRole;
+use App\Services\UnifiedStaffNumberService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,6 +32,8 @@ class User extends Authenticatable
         'phone',
         'password',
         'role',
+        'staff_type_code',
+        'unified_staff_number',
         'signature_data',
     ];
 
@@ -54,6 +58,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'staff_type_code' => StaffTypeCode::class,
         ];
     }
 
@@ -80,6 +85,20 @@ class User extends Authenticatable
 
         static::creating($guardSinglePrincipal);
         static::updating($guardSinglePrincipal);
+
+        static::creating(function (self $user): void {
+            if (! $user->school_id) {
+                return;
+            }
+            $svc = app(UnifiedStaffNumberService::class);
+            $type = $svc->resolveStaffType($user);
+            if ($type) {
+                $user->staff_type_code = $type;
+                if (empty($user->unified_staff_number)) {
+                    $user->unified_staff_number = $svc->generateForUser($user);
+                }
+            }
+        });
     }
 
     /**
@@ -161,6 +180,11 @@ class User extends Authenticatable
     public function isAdminStaff(): bool
     {
         return $this->role === UserRole::ADMIN_STAFF || $this->role?->value === UserRole::ADMIN_STAFF->value;
+    }
+
+    public function isGuard(): bool
+    {
+        return $this->role === UserRole::GUARD || $this->role?->value === UserRole::GUARD->value;
     }
 
     public function isStudent(): bool

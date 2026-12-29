@@ -46,13 +46,22 @@ const VP_TOOLKIT_GROUPS = [
     links: [
       { href: '/vice-principal/timetable', labelKey: 'vp.link.timetable', label: 'الجدول وحصص الانتظار' },
       { href: '/vice-principal/academic/supervision', labelKey: 'vp.link.supervision', label: 'المتابعة الصفية والمناوبة' },
+    ],
+  },
+  {
+    key: 'exams_assessment',
+    labelKey: 'toolkit.exams_assessment',
+    label: 'الاختبارات والتقويم',
+    Icon: DocumentTextIcon,
+    trackMatch: 'academic',
+    links: [
       { href: '/vice-principal/academic/exams', labelKey: 'vp.link.exams', label: 'الاختبارات والكنترول' },
     ],
   },
   {
     key: 'school_finance_facilities',
     labelKey: 'vp.toolkit.school_finance_facilities',
-    label: 'الشؤون المدرسية والعُهد',
+    label: 'الشؤون الإدارية والمالية',
     Icon: BuildingOffice2Icon,
     trackMatch: 'school_affairs',
     links: [
@@ -62,12 +71,21 @@ const VP_TOOLKIT_GROUPS = [
   },
   {
     key: 'student_affairs',
-    labelKey: 'vp.toolkit.student_affairs',
-    label: 'شؤون الطلاب والنشاط',
+    labelKey: 'toolkit.student_affairs',
+    label: 'شؤون الطلاب',
     Icon: UserGroupIcon,
     trackMatch: 'student_affairs',
     links: [
       { href: '/vice-principal/student-affairs/behavior-permissions', labelKey: 'vp.link.behavior_permissions', label: 'السلوك والمواظبة والاستئذان' },
+    ],
+  },
+  {
+    key: 'activities_media',
+    labelKey: 'toolkit.activities_media',
+    label: 'النشاط الطلابي والإعلام',
+    Icon: UserGroupIcon,
+    trackMatch: 'student_affairs',
+    links: [
       { href: '/vice-principal/student-affairs/activities-guidance', labelKey: 'vp.link.activities_guidance', label: 'التميز والأندية والمسابقات' },
     ],
   },

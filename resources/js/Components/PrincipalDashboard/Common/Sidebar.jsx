@@ -116,6 +116,11 @@ export default function Sidebar() {
             <span>{t('nav.toolkits')}</span>
           </Link>
 
+          <Link href="/principal/bags-registry" className={navLinkClass(url.startsWith('/principal/bags-registry'))}>
+            <span className="material-symbols-outlined text-[18px]">inventory_2</span>
+            <span>{t('nav.bags_registry', 'السجل الشامل للحقائب (892)')}</span>
+          </Link>
+
           <Link href="/principal/calendar" className={navLinkClass(url.startsWith('/principal/calendar'))}>
             <span className="material-symbols-outlined text-[18px]">calendar_month</span>
             <span>{t('nav.calendar')}</span>

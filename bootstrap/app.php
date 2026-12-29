@@ -28,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'vice_principal' => \App\Http\Middleware\VicePrincipalMiddleware::class,
             'counselor' => \App\Http\Middleware\CounselorMiddleware::class,
             'admin_staff' => \App\Http\Middleware\AdminStaffMiddleware::class,
+            'teacher' => \App\Http\Middleware\TeacherMiddleware::class,
+            'guard' => \App\Http\Middleware\GuardMiddleware::class,
             'student' => \App\Http\Middleware\StudentMiddleware::class,
             'toolkit' => \App\Http\Middleware\EnforceToolkitPermission::class,
         ]);
