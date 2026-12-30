@@ -4,10 +4,11 @@ import axios from 'axios';
 import { SwatchIcon } from '@heroicons/react/24/outline';
 
 const PRESET_COLORS = [
-  { hex: '#1B5E4B', label: 'الزمردي الرسمي (بنين)' },
-  { hex: '#7C3AED', label: 'البنفسجي (بنات)' },
-  { hex: '#D97706', label: 'الكهرماني (طفولة مبكرة)' },
-  { hex: '#0369A1', label: 'الأزرق الملكي (عالمي)' },
+  { hex: '#1B5E4B', label: 'الأخضر الوزاري الرسمي' },
+  { hex: '#1E3A5F', label: 'الكحلي التنفيذي' },
+  { hex: '#7C3AED', label: 'البنفسجي الملكي (بنات)' },
+  { hex: '#B45309', label: 'الذهبي التراثي' },
+  { hex: '#0369A1', label: 'الأزرق التعليمي' },
 ];
 
 export default function SchoolIdentityCard({
@@ -51,15 +52,22 @@ export default function SchoolIdentityCard({
 
   return (
     <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-xl p-5 mt-6">
-      <div className="flex items-center gap-2 mb-4">
-        <SwatchIcon className="w-5 h-5 text-[#1B5E4B] dark:text-[#7AC7AE]" />
-        <div>
-          <h2 className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4]">
-            هوية المدرسة ونوع التعليم والقطاع
-          </h2>
-          <p className="text-xs text-[#5A6577] dark:text-[#9AA3AF]">
-            تخصيص نوع المدرسة (حكومي / أهلي / عالمي) والقطاع (بنين / بنات / طفولة مبكرة) والرقم الوزاري ولون الهوية.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2">
+          <SwatchIcon className="w-5 h-5 text-[#1B5E4B] dark:text-[#7AC7AE]" />
+          <div>
+            <h2 className="text-sm font-bold text-[#1A202C] dark:text-[#ECEFF4]">
+              هوية المدرسة والشعارات الرسمية وقوالب الألوان
+            </h2>
+            <p className="text-xs text-[#5A6577] dark:text-[#9AA3AF]">
+              تخصيص نوع المدرسة (حكومي / أهلي / عالمي) والقطاع والرقم الوزاري وقالب الهوية المعتمد.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 bg-[#F7F9FB] dark:bg-[#14171A] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg px-2.5 py-1.5">
+          <img src="/images/brand/midrak-logo.jpg" alt="مدراك" className="h-9 w-auto rounded object-contain bg-white p-0.5" />
+          <span className="text-[#CBD5E1]">|</span>
+          <img src="/images/brand/moe-logo.jpeg" alt="وزارة التعليم" className="h-9 w-auto rounded object-contain bg-white p-0.5" />
         </div>
       </div>
 

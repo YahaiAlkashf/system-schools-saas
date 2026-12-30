@@ -4,20 +4,26 @@ namespace App\Http\Controllers\Principal;
 
 use App\Enums\CurriculumStagePlan;
 use App\Enums\DutySlotType;
+use App\Enums\TimetableApprovalStep;
 use App\Enums\TimetableSeason;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Principal\AdvanceTimetableApprovalRequest;
 use App\Http\Requests\Principal\AutoGenerateTimetableRequest;
 use App\Http\Requests\Principal\SaveBellScheduleRequest;
 use App\Http\Requests\Principal\SaveTimetableEntryRequest;
+use App\Http\Requests\Principal\SimulateTeacherAbsenceRequest;
 use App\Models\DailyDutySchedule;
 use App\Models\SchoolBellSchedule;
 use App\Models\SchoolClassroom;
+use App\Models\TimetableApprovalWorkflow;
 use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Models\WaitingAssignment;
 use App\Services\AiTimetableGeneratorService;
+use App\Services\TimetableAbsenceSimulatorService;
 use App\Services\TimetableAutoGeneratorService;
+use App\Services\TimetableFairnessAuditService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -359,6 +365,86 @@ class TimetableController extends Controller
                 'periods_per_day' => $p->periodsPerDay(),
                 'subjects_count' => count($p->subjects()),
             ])->values(),
+            'approval_steps' => TimetableApprovalStep::options(),
+            'approval_workflow' => TimetableApprovalWorkflow::firstOrCreate(
+                ['school_id' => $schoolId, 'academic_year' => '1447-1448', 'term' => 'term_1'],
+                ['current_step' => TimetableApprovalStep::DRAFT->value, 'step_history' => []]
+            ),
         ];
+    }
+
+    public function fairnessAudit(Request $request, TimetableFairnessAuditService $auditService): JsonResponse
+    {
+        $schoolId = $request->user()->school_id;
+        $report = $auditService->audit($schoolId);
+
+        TimetableApprovalWorkflow::updateOrCreate(
+            ['school_id' => $schoolId, 'academic_year' => '1447-1448', 'term' => 'term_1'],
+            [
+                'audit_passed' => $report['passed'],
+                'audit_summary' => $report,
+                'updated_by' => $request->user()->id,
+            ]
+        );
+
+        return response()->json($report);
+    }
+
+    public function simulateAbsence(SimulateTeacherAbsenceRequest $request, TimetableAbsenceSimulatorService $simulator): JsonResponse
+    {
+        $v = $request->validated();
+        $result = $simulator->simulate(
+            $request->user()->school_id,
+            (int) $v['teacher_user_id'],
+            (int) $v['day_of_week']
+        );
+
+        return response()->json($result);
+    }
+
+    public function advanceApproval(AdvanceTimetableApprovalRequest $request, TimetableFairnessAuditService $auditService): JsonResponse
+    {
+        $schoolId = $request->user()->school_id;
+        $v = $request->validated();
+        $year = $v['academic_year'] ?? '1447-1448';
+        $term = $v['term'] ?? 'term_1';
+
+        $workflow = TimetableApprovalWorkflow::firstOrCreate(
+            ['school_id' => $schoolId, 'academic_year' => $year, 'term' => $term],
+            ['current_step' => TimetableApprovalStep::DRAFT->value, 'step_history' => []]
+        );
+
+        $current = $workflow->current_step instanceof TimetableApprovalStep
+            ? $workflow->current_step
+            : (TimetableApprovalStep::tryFrom((string) $workflow->current_step) ?? TimetableApprovalStep::DRAFT);
+
+        $next = ! empty($v['target_step'])
+            ? TimetableApprovalStep::from($v['target_step'])
+            : ($current->next() ?? $current);
+
+        $audit = $auditService->audit($schoolId);
+        $history = is_array($workflow->step_history) ? $workflow->step_history : [];
+        $history[] = [
+            'from' => $current->value,
+            'to' => $next->value,
+            'to_label' => $next->label(),
+            'notes' => $v['notes'] ?? '',
+            'by' => $request->user()->name,
+            'at' => now()->format('Y-m-d H:i'),
+        ];
+
+        $workflow->update([
+            'current_step' => $next->value,
+            'audit_passed' => $audit['passed'],
+            'audit_summary' => $audit,
+            'step_history' => $history,
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'message' => "تم الانتقال إلى المرحلة: {$next->label()}",
+            'workflow' => $workflow->fresh(),
+            'audit' => $audit,
+        ]);
     }
 }

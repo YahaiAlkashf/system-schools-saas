@@ -23,6 +23,10 @@ class SchoolEtecIndicator extends Model
         'maturity_level',
         'score_pct',
         'target_pct',
+        'cadence',
+        'sla_status',
+        'due_date',
+        'visit_target_date',
         'owner_name',
         'notes',
         'updated_by',
@@ -33,6 +37,8 @@ class SchoolEtecIndicator extends Model
         'maturity_level' => EtecMaturityLevel::class,
         'score_pct' => 'integer',
         'target_pct' => 'integer',
+        'due_date' => 'date',
+        'visit_target_date' => 'date',
     ];
 
     public function school(): BelongsTo

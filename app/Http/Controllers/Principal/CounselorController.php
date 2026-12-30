@@ -35,6 +35,7 @@ class CounselorController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('unified_staff_number', 'like', "%{$search}%")
                     ->orWhereHas('counselor', function ($cq) use ($search) {
                         $cq->where('national_id', 'like', "%{$search}%")
                             ->orWhere('job_number', 'like', "%{$search}%");
@@ -51,6 +52,8 @@ class CounselorController extends Controller
             'initial' => mb_substr(preg_replace('/^(أ\.|د\.|م\.)\s*/u', '', $u->name), 0, 1, 'UTF-8') ?: 'م',
             'name' => $u->name,
             'title' => $u->counselor?->assigned_grades ? 'مرشد: ' . $u->counselor->assigned_grades : 'مرشد طلابي',
+            'staff_type_code' => $u->staff_type_code?->value ?? 'C',
+            'unified_staff_number' => $u->unified_staff_number ?? '',
             'national_id' => $u->counselor?->national_id ?? '',
             'job_number' => $u->counselor?->job_number ?? '',
             'qualification' => $u->counselor?->qualification ?? '',

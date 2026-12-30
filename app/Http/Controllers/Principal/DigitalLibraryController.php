@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\LibraryCollectionType;
 use App\Enums\LibraryResourceType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\StoreDigitalResourceRequest;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DigitalLibraryController extends Controller
 {
@@ -22,6 +24,7 @@ class DigitalLibraryController extends Controller
                 'value' => $t->value,
                 'label' => $t->label(),
             ])->values(),
+            'referenceCollections' => LibraryCollectionType::options(),
         ]);
     }
 
@@ -112,5 +115,80 @@ class DigitalLibraryController extends Controller
         $resource->delete();
 
         return response()->json(['message' => 'تم حذف المورد من المكتبة الرقمية.']);
+    }
+
+    /**
+     * @return array{total: int, counts: array<string, int>, items: list<array<string, mixed>>}
+     */
+    private function loadReferenceIndex(): array
+    {
+        $path = database_path('data/reference_library_index.json');
+        if (! is_file($path)) {
+            return ['total' => 0, 'counts' => [], 'items' => []];
+        }
+
+        $decoded = json_decode((string) file_get_contents($path), true);
+
+        return is_array($decoded)
+            ? [
+                'total' => (int) ($decoded['total'] ?? 0),
+                'counts' => is_array($decoded['counts'] ?? null) ? $decoded['counts'] : [],
+                'items' => is_array($decoded['items'] ?? null) ? $decoded['items'] : [],
+            ]
+            : ['total' => 0, 'counts' => [], 'items' => []];
+    }
+
+    public function referenceList(Request $request): JsonResponse
+    {
+        $index = $this->loadReferenceIndex();
+        $items = collect($index['items']);
+
+        if ($collection = LibraryCollectionType::tryFrom((string) $request->input('collection', ''))) {
+            $items = $items->where('collection', $collection->value);
+        }
+
+        if ($search = trim((string) $request->input('search', ''))) {
+            $needle = mb_strtolower($search, 'UTF-8');
+            $items = $items->filter(function (array $item) use ($needle) {
+                $haystack = mb_strtolower(
+                    ($item['title'] ?? '') . ' ' . ($item['subfolder'] ?? '') . ' ' . ($item['filename'] ?? ''),
+                    'UTF-8'
+                );
+
+                return str_contains($haystack, $needle);
+            });
+        }
+
+        $filtered = $items->values();
+
+        return response()->json([
+            'total' => $filtered->count(),
+            'counts' => $index['counts'],
+            'items' => $filtered->take(120)->all(),
+        ]);
+    }
+
+    public function downloadReference(string $refId): BinaryFileResponse
+    {
+        $index = $this->loadReferenceIndex();
+        $entry = collect($index['items'])->firstWhere('id', $refId);
+
+        if (! $entry || empty($entry['relative_path'])) {
+            abort(404, 'الملف المرجعي غير موجود.');
+        }
+
+        $relative = str_replace(['..', '\\'], ['', DIRECTORY_SEPARATOR], (string) $entry['relative_path']);
+        $candidates = [
+            storage_path('app/reference-library' . DIRECTORY_SEPARATOR . $relative),
+            rtrim((string) env('MIDRAK_REFERENCE_LIBRARY_PATH', 'd:\\New folder (3)\\المكتبة'), '\\/') . DIRECTORY_SEPARATOR . $relative,
+        ];
+
+        foreach ($candidates as $filePath) {
+            if (is_file($filePath)) {
+                return response()->download($filePath, (string) ($entry['filename'] ?? basename($filePath)));
+            }
+        }
+
+        abort(404, 'تعذر العثور على الملف الفعلي على الخادم.');
     }
 }

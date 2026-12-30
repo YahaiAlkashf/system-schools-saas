@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\StaffTypeCode;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Principal\StoreAdminStaffRequest;
+use App\Http\Requests\Principal\UpdateAdminStaffRequest;
+use App\Services\UnifiedStaffNumberService;
 use App\Models\AdministrativeStaff;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -28,13 +32,14 @@ class AdminStaffController extends Controller
         $query = User::query()
             ->with('administrativeStaff')
             ->where('school_id', $schoolId)
-            ->where('role', UserRole::ADMIN_STAFF->value);
+            ->whereIn('role', [UserRole::ADMIN_STAFF->value, UserRole::GUARD->value]);
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('unified_staff_number', 'like', "%{$search}%")
                     ->orWhereHas('administrativeStaff', function ($aq) use ($search) {
                         $aq->where('national_id', 'like', "%{$search}%")
                             ->orWhere('job_title', 'like', "%{$search}%")
@@ -44,14 +49,17 @@ class AdminStaffController extends Controller
         }
 
         $total = User::where('school_id', $schoolId)
-            ->where('role', UserRole::ADMIN_STAFF->value)
+            ->whereIn('role', [UserRole::ADMIN_STAFF->value, UserRole::GUARD->value])
             ->count();
 
         $items = $query->latest()->get()->map(fn (User $u) => [
             'id' => $u->id,
             'initial' => mb_substr(preg_replace('/^(أ\.|د\.|م\.)\s*/u', '', $u->name), 0, 1, 'UTF-8') ?: 'إ',
             'name' => $u->name,
-            'title' => $u->administrativeStaff?->job_title ?: 'كادر إداري',
+            'title' => $u->administrativeStaff?->job_title ?: ($u->isGuard() ? 'حارس / أمن مدرسي' : 'كادر إداري'),
+            'staff_type_code' => ($u->staff_type_code instanceof StaffTypeCode ? $u->staff_type_code->value : ($u->isGuard() ? StaffTypeCode::G->value : StaffTypeCode::R->value)),
+            'staff_type_label' => ($u->staff_type_code instanceof StaffTypeCode ? $u->staff_type_code->label() : ($u->isGuard() ? StaffTypeCode::G->label() : StaffTypeCode::R->label())),
+            'unified_staff_number' => $u->unified_staff_number ?? '',
             'national_id' => $u->administrativeStaff?->national_id ?? '',
             'job_title' => $u->administrativeStaff?->job_title ?? '',
             'job_number' => $u->administrativeStaff?->job_number ?? '',
@@ -68,30 +76,14 @@ class AdminStaffController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreAdminStaffRequest $request): JsonResponse
     {
         $schoolId = $request->user()->school_id;
+        $validated = $request->validated();
+        $staffType = StaffTypeCode::tryFrom((string) ($validated['staff_type_code'] ?? 'R')) ?? StaffTypeCode::R;
+        $role = $staffType === StaffTypeCode::G ? UserRole::GUARD : UserRole::ADMIN_STAFF;
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:25'],
-            'password' => ['required', 'string', 'min:6'],
-            'national_id' => ['nullable', 'string', 'max:20'],
-            'job_title' => ['nullable', 'string', 'max:100'],
-            'job_number' => ['nullable', 'string', 'max:30'],
-            'department' => ['nullable', 'string', 'max:100'],
-            'qualification' => ['nullable', 'string', 'max:80'],
-            'hire_date' => ['nullable', 'string', 'max:30'],
-        ], [
-            'name.required' => 'اسم الإداري مطلوب.',
-            'email.required' => 'البريد الإلكتروني مطلوب.',
-            'email.unique' => 'البريد الإلكتروني مسجل مسبقاً.',
-            'password.required' => 'كلمة المرور مطلوبة.',
-            'password.min' => 'كلمة المرور يجب ألا تقل عن 6 خانات.',
-        ]);
-
-        $user = DB::transaction(function () use ($validated, $schoolId) {
+        $user = DB::transaction(function () use ($validated, $schoolId, $staffType, $role) {
             $user = User::create([
                 'school_id' => $schoolId,
                 'name' => $validated['name'],
@@ -99,7 +91,8 @@ class AdminStaffController extends Controller
                 'national_id' => isset($validated['national_id']) && trim((string) $validated['national_id']) !== '' ? trim((string) $validated['national_id']) : null,
                 'phone' => $validated['phone'] ?? null,
                 'password' => Hash::make($validated['password']),
-                'role' => UserRole::ADMIN_STAFF,
+                'role' => $role,
+                'staff_type_code' => $staffType,
             ]);
 
             AdministrativeStaff::create([
@@ -122,36 +115,28 @@ class AdminStaffController extends Controller
         ], 201);
     }
 
-    public function update(Request $request, User $user): JsonResponse
+    public function update(UpdateAdminStaffRequest $request, User $user): JsonResponse
     {
-        if ($user->school_id !== $request->user()->school_id || ! $user->isAdminStaff()) {
+        if ($user->school_id !== $request->user()->school_id || (! $user->isAdminStaff() && ! $user->isGuard())) {
             abort(403, 'غير مصرح لك بتعديل هذا الحساب.');
         }
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:25'],
-            'password' => ['nullable', 'string', 'min:6'],
-            'national_id' => ['nullable', 'string', 'max:20'],
-            'job_title' => ['nullable', 'string', 'max:100'],
-            'job_number' => ['nullable', 'string', 'max:30'],
-            'department' => ['nullable', 'string', 'max:100'],
-            'qualification' => ['nullable', 'string', 'max:80'],
-            'hire_date' => ['nullable', 'string', 'max:30'],
-        ], [
-            'name.required' => 'اسم الإداري مطلوب.',
-            'email.required' => 'البريد الإلكتروني مطلوب.',
-            'email.unique' => 'البريد الإلكتروني مسجل لمستخدم آخر.',
-            'password.min' => 'كلمة المرور يجب ألا تقل عن 6 خانات.',
-        ]);
+        $validated = $request->validated();
+        $staffType = StaffTypeCode::tryFrom((string) ($validated['staff_type_code'] ?? ($user->isGuard() ? 'G' : 'R'))) ?? StaffTypeCode::R;
+        $role = $staffType === StaffTypeCode::G ? UserRole::GUARD : UserRole::ADMIN_STAFF;
 
-        DB::transaction(function () use ($user, $validated) {
+        DB::transaction(function () use ($user, $validated, $staffType, $role) {
             $data = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'phone' => $validated['phone'] ?? null,
+                'role' => $role,
+                'staff_type_code' => $staffType,
             ];
+            if ($user->staff_type_code !== $staffType) {
+                $user->staff_type_code = $staffType;
+                $data['unified_staff_number'] = app(UnifiedStaffNumberService::class)->generateForUser($user);
+            }
 
             if (! empty($validated['password'])) {
                 $data['password'] = Hash::make($validated['password']);
@@ -180,7 +165,7 @@ class AdminStaffController extends Controller
 
     public function destroy(Request $request, User $user): JsonResponse
     {
-        if ($user->school_id !== $request->user()->school_id || ! $user->isAdminStaff()) {
+        if ($user->school_id !== $request->user()->school_id || (! $user->isAdminStaff() && ! $user->isGuard())) {
             abort(403, 'غير مصرح لك بحذف هذا الحساب.');
         }
 
@@ -198,7 +183,7 @@ class AdminStaffController extends Controller
     {
         $users = User::with('administrativeStaff')
             ->where('school_id', $request->user()->school_id)
-            ->where('role', UserRole::ADMIN_STAFF->value)
+            ->whereIn('role', [UserRole::ADMIN_STAFF->value, UserRole::GUARD->value])
             ->latest()
             ->get();
 

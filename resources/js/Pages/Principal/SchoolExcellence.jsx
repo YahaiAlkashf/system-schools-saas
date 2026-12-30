@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import PrincipalLayout from '../../Layouts/PrincipalLayout';
 import SchoolExcellenceWorkspace from '../../Components/PrincipalDashboard/Excellence/SchoolExcellenceWorkspace';
+import VisitWhatIfSimulator from '../../Components/PrincipalDashboard/Excellence/VisitWhatIfSimulator';
 
 export default function SchoolExcellence({
   schoolName,
@@ -11,6 +12,7 @@ export default function SchoolExcellence({
   return (
     <PrincipalLayout>
       <Head title="التميز المؤسسي والتقويم الذاتي (ETEC)" />
+      <VisitWhatIfSimulator schoolName={schoolName} domains={domains} />
       <SchoolExcellenceWorkspace
         schoolName={schoolName}
         domains={domains}

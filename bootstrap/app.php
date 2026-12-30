@@ -31,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'teacher' => \App\Http\Middleware\TeacherMiddleware::class,
             'guard' => \App\Http\Middleware\GuardMiddleware::class,
             'student' => \App\Http\Middleware\StudentMiddleware::class,
+            'parent' => \App\Http\Middleware\ParentMiddleware::class,
+            'judge' => \App\Http\Middleware\JudgeMiddleware::class,
             'toolkit' => \App\Http\Middleware\EnforceToolkitPermission::class,
         ]);
     })

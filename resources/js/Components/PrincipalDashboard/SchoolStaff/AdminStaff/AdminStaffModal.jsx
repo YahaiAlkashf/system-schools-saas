@@ -8,6 +8,7 @@ const inputCls =
 export default function AdminStaffModal({ isOpen, onClose, initialData, onSuccess }) {
   const [form, setForm] = useState({
     name: '',
+    staff_type_code: 'R',
     job_title: 'مساعد إداري',
     national_id: '',
     job_number: '',
@@ -25,6 +26,7 @@ export default function AdminStaffModal({ isOpen, onClose, initialData, onSucces
     if (initialData) {
       setForm({
         name: initialData.name || '',
+        staff_type_code: initialData.staff_type_code || 'R',
         job_title: initialData.job_title || 'مساعد إداري',
         national_id: initialData.national_id || '',
         job_number: initialData.job_number || '',
@@ -38,6 +40,7 @@ export default function AdminStaffModal({ isOpen, onClose, initialData, onSucces
     } else {
       setForm({
         name: '',
+        staff_type_code: 'R',
         job_title: 'مساعد إداري',
         national_id: '',
         job_number: '',
@@ -65,6 +68,7 @@ export default function AdminStaffModal({ isOpen, onClose, initialData, onSucces
 
       const payload = {
         name: form.name.trim(),
+        staff_type_code: form.staff_type_code || 'R',
         job_title: form.job_title.trim() || null,
         national_id: form.national_id.trim() || null,
         job_number: form.job_number.trim() || null,
@@ -111,6 +115,24 @@ export default function AdminStaffModal({ isOpen, onClose, initialData, onSucces
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1 sm:col-span-2">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">فئة الحساب وبوابة الدخول</label>
+              <select
+                value={form.staff_type_code}
+                onChange={(e) => {
+                  const nextCode = e.target.value;
+                  setForm((p) => ({
+                    ...p,
+                    staff_type_code: nextCode,
+                    job_title: nextCode === 'G' ? 'حارس مدرسة' : (p.job_title === 'حارس مدرسة' ? 'مساعد إداري' : p.job_title),
+                  }));
+                }}
+                className={inputCls}
+              >
+                <option value="R">R — سكرتارية / مساعد إداري (بوابة الهيئة الإدارية)</option>
+                <option value="G">G — حارس / أمن مدرسي (بوابة الحارس وسجل الزوار)</option>
+              </select>
+            </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">الاسم الكامل *</label>
               <input type="text" required value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="مثال: أ. بندر الحربي" className={inputCls} />
@@ -124,6 +146,8 @@ export default function AdminStaffModal({ isOpen, onClose, initialData, onSucces
                 <option value="أمين مصادر تعلم">أمين مصادر تعلم</option>
                 <option value="محضر مختبر">محضر مختبر</option>
                 <option value="مسجل معلومات">مسجل معلومات</option>
+                <option value="حارس مدرسة">حارس مدرسة</option>
+                <option value="أمن مدرسي">أمن مدرسي</option>
               </select>
             </div>
           </div>

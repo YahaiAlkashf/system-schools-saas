@@ -1,5 +1,6 @@
 import Sidebar from '../Components/PrincipalDashboard/Common/Sidebar';
 import Header from '../Components/PrincipalDashboard/Common/Header';
+import FirstLoginDisclaimerModal from '../Components/PrincipalDashboard/Compliance/FirstLoginDisclaimerModal';
 import { useTranslation } from '../hooks/useTranslation';
 
 export default function PrincipalLayout({ children }) {
@@ -10,6 +11,7 @@ export default function PrincipalLayout({ children }) {
       dir={dir}
       className="bg-[#F7F8FA] dark:bg-[#14171A] text-[#1A202C] dark:text-[#ECEFF4] antialiased min-h-screen flex flex-row transition-colors duration-200"
     >
+      <FirstLoginDisclaimerModal />
       <Sidebar />
       <div className="ps-64 flex-1 flex flex-col min-h-screen min-w-0">
         <Header />

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\StaffTypeCode;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\VicePrincipal;
+use App\Services\UnifiedStaffNumberService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +44,7 @@ class VicePrincipalController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('unified_staff_number', 'like', "%{$search}%")
                     ->orWhereHas('vicePrincipal', function ($vq) use ($search) {
                         $vq->where('national_id', 'like', "%{$search}%")
                             ->orWhere('job_number', 'like', "%{$search}%");
@@ -62,6 +65,8 @@ class VicePrincipalController extends Controller
                 'name' => $u->name,
                 'title' => self::TRACK_LABELS[$track] ?? 'وكيل المدرسة',
                 'vp_track' => $track,
+                'staff_type_code' => $u->staff_type_code?->value ?? 'ED',
+                'unified_staff_number' => $u->unified_staff_number ?? '',
                 'national_id' => $u->vicePrincipal?->national_id ?? '',
                 'job_number' => $u->vicePrincipal?->job_number ?? '',
                 'qualification' => $u->vicePrincipal?->qualification ?? '',
@@ -101,7 +106,14 @@ class VicePrincipalController extends Controller
             'password.min' => 'كلمة المرور يجب ألا تقل عن 6 خانات.',
         ]);
 
-        $user = DB::transaction(function () use ($validated, $schoolId) {
+        $vpTrack = $validated['vp_track'] ?? 'general';
+        $staffType = match ($vpTrack) {
+            'student_affairs' => StaffTypeCode::SD,
+            'school_affairs' => StaffTypeCode::AD,
+            default => StaffTypeCode::ED,
+        };
+
+        $user = DB::transaction(function () use ($validated, $schoolId, $vpTrack, $staffType) {
             $user = User::create([
                 'school_id' => $schoolId,
                 'name' => $validated['name'],
@@ -110,13 +122,14 @@ class VicePrincipalController extends Controller
                 'phone' => $validated['phone'] ?? null,
                 'password' => Hash::make($validated['password']),
                 'role' => UserRole::VICE_PRINCIPAL,
+                'staff_type_code' => $staffType,
             ]);
 
             VicePrincipal::create([
                 'user_id' => $user->id,
                 'school_id' => $schoolId,
                 'national_id' => $validated['national_id'] ?? null,
-                'vp_track' => $validated['vp_track'] ?? 'general',
+                'vp_track' => $vpTrack,
                 'job_number' => $validated['job_number'] ?? null,
                 'qualification' => $validated['qualification'] ?? null,
                 'specialty' => $validated['specialty'] ?? null,
@@ -156,12 +169,25 @@ class VicePrincipalController extends Controller
             'password.min' => 'كلمة المرور يجب ألا تقل عن 6 خانات.',
         ]);
 
-        DB::transaction(function () use ($user, $validated) {
+        $vpTrack = $validated['vp_track'] ?? 'general';
+        $staffType = match ($vpTrack) {
+            'student_affairs' => StaffTypeCode::SD,
+            'school_affairs' => StaffTypeCode::AD,
+            default => StaffTypeCode::ED,
+        };
+
+        DB::transaction(function () use ($user, $validated, $vpTrack, $staffType) {
             $data = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'phone' => $validated['phone'] ?? null,
+                'staff_type_code' => $staffType,
             ];
+
+            if ($user->staff_type_code !== $staffType) {
+                $user->staff_type_code = $staffType;
+                $data['unified_staff_number'] = app(UnifiedStaffNumberService::class)->generateForUser($user);
+            }
 
             if (! empty($validated['password'])) {
                 $data['password'] = Hash::make($validated['password']);
@@ -173,7 +199,7 @@ class VicePrincipalController extends Controller
                 [
                     'school_id' => $user->school_id,
                     'national_id' => $validated['national_id'] ?? null,
-                    'vp_track' => $validated['vp_track'] ?? 'general',
+                    'vp_track' => $vpTrack,
                     'job_number' => $validated['job_number'] ?? null,
                     'qualification' => $validated['qualification'] ?? null,
                     'specialty' => $validated['specialty'] ?? null,

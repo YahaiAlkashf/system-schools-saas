@@ -191,4 +191,14 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::STUDENT || $this->role?->value === UserRole::STUDENT->value;
     }
+
+    public function isParent(): bool
+    {
+        return $this->role === UserRole::PARENT || $this->role?->value === UserRole::PARENT->value;
+    }
+
+    public function isJudge(): bool
+    {
+        return $this->role === UserRole::JUDGE || $this->role?->value === UserRole::JUDGE->value;
+    }
 }

@@ -24,6 +24,7 @@ use App\Http\Controllers\Principal\AssignmentRecordController;
 use App\Http\Controllers\Principal\CircularController;
 use App\Http\Controllers\Principal\ClassroomController;
 use App\Http\Controllers\Principal\CommitteeRecordController;
+use App\Http\Controllers\Principal\ComplianceCenterController;
 use App\Http\Controllers\Principal\CounselorController;
 use App\Http\Controllers\Principal\CurriculumPortalController;
 use App\Http\Controllers\Principal\CustomFormTemplateController;
@@ -248,6 +249,12 @@ Route::get('/dashboard', function () {
     if ($user?->isStudent()) {
         return redirect()->route('student.dashboard');
     }
+    if ($user?->isParent()) {
+        return redirect()->route('parent.dashboard');
+    }
+    if ($user?->isJudge()) {
+        return redirect()->route('judge.dashboard');
+    }
 
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
@@ -256,6 +263,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/compliance/accept', [ComplianceCenterController::class, 'accept'])->name('compliance.accept');
 });
 
 Route::middleware(['auth', 'super_admin'])->prefix('super-admin')->name('super-admin.')->group(function () {
@@ -442,6 +450,9 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::post('/auto-generate', [TimetableController::class, 'autoGenerate'])->name('auto-generate');
         Route::post('/ai-suggest', [TimetableController::class, 'aiSuggest'])->name('ai-suggest');
         Route::post('/ai-apply', [TimetableController::class, 'aiApply'])->name('ai-apply');
+        Route::get('/fairness-audit', [TimetableController::class, 'fairnessAudit'])->name('fairness-audit');
+        Route::post('/simulate-absence', [TimetableController::class, 'simulateAbsence'])->name('simulate-absence');
+        Route::post('/approval/advance', [TimetableController::class, 'advanceApproval'])->name('approval.advance');
 
         Route::post('/classrooms/sync-from-students', [ClassroomController::class, 'syncFromStudents'])->name('classrooms.sync');
         Route::post('/classrooms', [ClassroomController::class, 'store'])->name('classrooms.store');
@@ -581,6 +592,8 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::get('/', [SchoolExcellenceController::class, 'index'])->name('index');
         Route::get('/data', [SchoolExcellenceController::class, 'data'])->name('data');
         Route::get('/export', [SchoolExcellenceController::class, 'exportCsv'])->name('export');
+        Route::post('/simulate-visit', [SchoolExcellenceController::class, 'simulateVisit'])->name('simulate-visit');
+        Route::put('/indicators/{indicator}/sla', [SchoolExcellenceController::class, 'updateSla'])->name('indicators.sla');
         Route::post('/seed-defaults', [SchoolExcellenceController::class, 'seedDefaults'])->name('seed-defaults');
         Route::post('/indicators', [SchoolExcellenceController::class, 'storeIndicator'])->name('indicators.store');
         Route::put('/indicators/{indicator}', [SchoolExcellenceController::class, 'updateIndicator'])->name('indicators.update');
@@ -743,9 +756,21 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
     Route::prefix('digital-library')->name('digital-library.')->group(function () {
         Route::get('/', [DigitalLibraryController::class, 'index'])->name('index');
         Route::get('/records', [DigitalLibraryController::class, 'list'])->name('list');
+        Route::get('/reference', [DigitalLibraryController::class, 'referenceList'])->name('reference.list');
+        Route::get('/reference/{refId}/download', [DigitalLibraryController::class, 'downloadReference'])->name('reference.download');
         Route::post('/', [DigitalLibraryController::class, 'store'])->name('store');
         Route::post('/{resource}/download', [DigitalLibraryController::class, 'trackDownload'])->name('download');
         Route::delete('/{resource}', [DigitalLibraryController::class, 'destroy'])->name('destroy');
+    });
+
+    // Regulatory Compliance & Disclaimer Center (مركز التوافق التنظيمي وإخلاء المسؤولية)
+    Route::get('/compliance-center', [ComplianceCenterController::class, 'index'])->name('compliance-center.index');
+
+    // National Excellence & Innovation Program (برنامج مِدراك الوطني للتميز والابتكار)
+    Route::prefix('national-excellence')->name('national-excellence.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Principal\NationalExcellenceController::class, 'index'])->name('index');
+        Route::post('/submissions', [\App\Http\Controllers\Principal\NationalExcellenceController::class, 'store'])->name('submissions.store');
+        Route::post('/submissions/{submission}/appeal', [\App\Http\Controllers\Principal\NationalExcellenceController::class, 'appeal'])->name('submissions.appeal');
     });
 
     // Phase 11: Qudurat & Tahsili Academy Management (أكاديمية القدرات والتحصيلي)
@@ -1230,6 +1255,26 @@ Route::middleware(['auth', 'guard'])->prefix('guard')->name('guard.')->group(fun
     Route::get('/visitors', [GuardPortalController::class, 'visitors'])->name('visitors.index');
     Route::post('/visitors', [GuardPortalController::class, 'checkIn'])->name('visitors.store');
     Route::post('/visitors/{visitorLog}/check-out', [GuardPortalController::class, 'checkOut'])->name('visitors.checkout');
+});
+
+// Parent & Family Portal (بوابة ولي الأمر والأسرة)
+Route::middleware(['auth', 'parent'])->prefix('parent')->name('parent.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Parent\ParentPortalController::class, 'index'])->name('dashboard');
+    Route::post('/leave-requests', [\App\Http\Controllers\Parent\ParentPortalController::class, 'storeLeaveRequest'])->name('leave-requests.store');
+    Route::post('/messages', [\App\Http\Controllers\Parent\ParentPortalController::class, 'storeMessage'])->name('messages.store');
+});
+
+// Blind Judging Portal (بوابة المحكمين السرية - برنامج مِدراك الوطني للتميز)
+Route::middleware(['auth', 'judge'])->prefix('judge')->name('judge.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Judge\JudgePortalController::class, 'index'])->name('dashboard');
+    Route::post('/submissions/{submission}/evaluate', [\App\Http\Controllers\Judge\JudgePortalController::class, 'evaluate'])->name('submissions.evaluate');
+});
+
+// SuperAdmin National Excellence Judging Management (إدارة التحكيم السري واعتماد النتائج)
+Route::middleware(['auth', 'super_admin'])->prefix('super-admin/awards')->name('super-admin.awards.')->group(function () {
+    Route::get('/submissions', [\App\Http\Controllers\SuperAdmin\AwardManagementController::class, 'list'])->name('submissions.list');
+    Route::post('/submissions/{submission}/assign-judge', [\App\Http\Controllers\SuperAdmin\AwardManagementController::class, 'assignJudge'])->name('submissions.assign-judge');
+    Route::post('/submissions/{submission}/approve', [\App\Http\Controllers\SuperAdmin\AwardManagementController::class, 'approve'])->name('submissions.approve');
 });
 
 require __DIR__.'/auth.php';

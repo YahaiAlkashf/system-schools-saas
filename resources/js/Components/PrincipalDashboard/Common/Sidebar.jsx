@@ -86,12 +86,17 @@ export default function Sidebar() {
       className="fixed start-0 top-0 h-screen w-64 bg-white dark:bg-[#1C2024] border-e border-[#E2E6EC] dark:border-[#2B3036] z-40 flex flex-col justify-between overflow-y-auto transition-colors duration-200"
     >
       <div className="flex flex-col">
-        {/* School Identity */}
-        <div className="px-5 py-4 border-b border-[#E2E6EC] dark:border-[#2B3036]">
+        {/* School Identity & Official Midrak Logo */}
+        <div
+          className="px-4 py-3.5 border-b border-[#E2E6EC] dark:border-[#2B3036]"
+          style={{ borderTopWidth: '3px', borderTopColor: props.auth?.branding?.brand_color || '#1B5E4B' }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#1B5E4B] dark:bg-[#2D8A6E] flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-white text-[20px]">account_balance</span>
-            </div>
+            <img
+              src="/images/brand/midrak-logo.jpg"
+              alt="منصة مدراك"
+              className="w-11 h-11 rounded-lg object-cover border border-[#E2E6EC] dark:border-[#2B3036] bg-white shrink-0 shadow-xs"
+            />
             <div className="flex flex-col min-w-0">
               <span className="font-bold text-sm text-[#1A202C] dark:text-[#ECEFF4] truncate" title={schoolName}>
                 {schoolName}
@@ -119,6 +124,16 @@ export default function Sidebar() {
           <Link href="/principal/bags-registry" className={navLinkClass(url.startsWith('/principal/bags-registry'))}>
             <span className="material-symbols-outlined text-[18px]">inventory_2</span>
             <span>{t('nav.bags_registry', 'السجل الشامل للحقائب (892)')}</span>
+          </Link>
+
+          <Link href="/principal/compliance-center" className={navLinkClass(url.startsWith('/principal/compliance-center'))}>
+            <span className="material-symbols-outlined text-[18px]">verified_user</span>
+            <span>مركز التوافق التنظيمي</span>
+          </Link>
+
+          <Link href="/principal/national-excellence" className={navLinkClass(url.startsWith('/principal/national-excellence'))}>
+            <span className="material-symbols-outlined text-[18px]">emoji_events</span>
+            <span>التميز الوطني والتحكيم السري</span>
           </Link>
 
           <Link href="/principal/calendar" className={navLinkClass(url.startsWith('/principal/calendar'))}>

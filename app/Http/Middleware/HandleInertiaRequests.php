@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Enums\AppLocale;
+use App\Enums\ComplianceAgreementType;
 use App\Enums\SchoolFormStatus;
 use App\Enums\TeacherInquiryStatus;
+use App\Models\ComplianceAcknowledgment;
 use App\Models\SchoolFormRecord;
 use App\Models\TeacherAbsenceInquiry;
 use App\Services\ToolkitPermissionService;
@@ -76,7 +78,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user()?->loadMissing('school:id,name,is_complex,ministry_code,stage,city,education_type,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region,updated_at');
+        $user = $request->user()?->loadMissing('school:id,name,is_complex,ministry_code,stage,city,education_type,brand_color,is_active,is_trial,subscription_ends_at,official_stamp_path,calendar_region,updated_at');
         if ($user?->school && $this->hasTableCached('school_branches')) {
             $user->school->loadMissing('branches');
         }
@@ -152,6 +154,15 @@ class HandleInertiaRequests extends Middleware
             $unreadNotificationsCount = $user->unreadNotifications()->count();
         }
 
+        $complianceAccepted = true;
+        if ($user && $user->school_id && $this->hasTableCached('compliance_acknowledgments')) {
+            $complianceAccepted = ComplianceAcknowledgment::query()
+                ->where('user_id', $user->id)
+                ->where('agreement_type', ComplianceAgreementType::FIRST_LOGIN_DISCLAIMER->value)
+                ->where('version', ComplianceAcknowledgment::CURRENT_VERSION)
+                ->exists();
+        }
+
         $activeLocale = AppLocale::tryFrom(app()->getLocale()) ?? AppLocale::AR;
         $translations = $this->loadTranslations($activeLocale->value);
 
@@ -164,7 +175,11 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
                 'accessibleToolkits' => $accessibleToolkits,
                 'unreadNotificationsCount' => $unreadNotificationsCount,
+                'compliance_accepted' => $complianceAccepted,
                 'branding' => $user ? [
+                    'brand_color' => $school?->brand_color ?: '#1B5E4B',
+                    'midrak_logo_url' => '/images/brand/midrak-logo.jpg',
+                    'moe_logo_url' => '/images/brand/moe-logo.jpeg',
                     'has_stamp' => $anyStampAvailable,
                     'stamp_url' => $hasStamp && $user->isPrincipal()
                         ? route('principal.settings.stamp', ['v' => $school->updated_at?->timestamp ?? 1])

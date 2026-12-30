@@ -12,6 +12,8 @@ enum UserRole: string
     case ADMIN_STAFF = 'admin_staff';
     case GUARD = 'guard';
     case STUDENT = 'student';
+    case PARENT = 'parent';
+    case JUDGE = 'judge';
 
     public function label(): string
     {
@@ -24,6 +26,8 @@ enum UserRole: string
             self::ADMIN_STAFF => 'موظف إداري (Admin Staff)',
             self::GUARD => 'الحارس / الأمن المدرسي (Guard)',
             self::STUDENT => 'طالب (Student)',
+            self::PARENT => 'ولي أمر (Parent)',
+            self::JUDGE => 'محكم سري (Judge)',
         };
     }
 }

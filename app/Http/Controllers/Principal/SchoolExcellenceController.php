@@ -2,18 +2,23 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\ComplianceCadence;
+use App\Enums\ComplianceSlaStatus;
 use App\Enums\EtecDomain;
 use App\Enums\EtecMaturityLevel;
 use App\Enums\ImprovementActionStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Principal\SimulateVisitRequest;
 use App\Http\Requests\Principal\StoreEtecEvidenceRequest;
 use App\Http\Requests\Principal\StoreEtecIndicatorRequest;
 use App\Http\Requests\Principal\StoreImprovementActionRequest;
+use App\Http\Requests\Principal\UpdateComplianceSlaRequest;
 use App\Http\Requests\Principal\UpdateEtecIndicatorRequest;
 use App\Http\Requests\Principal\UpdateImprovementActionRequest;
 use App\Models\SchoolEtecEvidence;
 use App\Models\SchoolEtecIndicator;
 use App\Models\SchoolImprovementAction;
+use App\Services\ComplianceVisitSimulatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -455,6 +460,45 @@ class SchoolExcellenceController extends Controller
             fclose($out);
         }, 'school-etec-excellence-'.now()->format('Y-m-d').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function simulateVisit(SimulateVisitRequest $request, ComplianceVisitSimulatorService $simulator): JsonResponse
+    {
+        $v = $request->validated();
+        $result = $simulator->simulate(
+            $request->user()->school_id,
+            $v['academic_year'] ?? '1447-1448',
+            $v['visit_date'] ?? null,
+            $v['boosts'] ?? []
+        );
+
+        return response()->json($result);
+    }
+
+    public function updateSla(UpdateComplianceSlaRequest $request, SchoolEtecIndicator $indicator): JsonResponse
+    {
+        if ($indicator->school_id !== $request->user()->school_id) {
+            abort(403);
+        }
+
+        $v = $request->validated();
+        $indicator->update([
+            'cadence' => $v['cadence'],
+            'sla_status' => $v['sla_status'],
+            'due_date' => $v['due_date'] ?? null,
+            'visit_target_date' => $v['visit_target_date'] ?? null,
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'message' => 'تم تحديث إعدادات المهلة النظامية (SLA) بنجاح.',
+            'indicator' => [
+                'id' => $indicator->id,
+                'cadence' => $indicator->cadence,
+                'sla_status' => $indicator->sla_status,
+                'due_date' => $indicator->due_date?->toDateString(),
+            ],
         ]);
     }
 

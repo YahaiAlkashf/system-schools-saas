@@ -8,6 +8,7 @@ const inputCls =
 export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }) {
   const [form, setForm] = useState({
     name: '',
+    staff_type_code: 'T',
     subject: '',
     national_id: '',
     job_number: '',
@@ -31,6 +32,7 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
     if (initialData) {
       setForm({
         name: initialData.name || '',
+        staff_type_code: initialData.staff_type_code || 'T',
         subject: initialData.subject === '—' ? '' : initialData.subject || '',
         national_id: initialData.national_id || '',
         job_number: initialData.job_number || '',
@@ -50,6 +52,7 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
     } else {
       setForm({
         name: '',
+        staff_type_code: 'T',
         subject: '',
         national_id: '',
         job_number: '',
@@ -83,6 +86,7 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
 
       const payload = {
         name: form.name.trim(),
+        staff_type_code: form.staff_type_code || 'T',
         subject: form.subject.trim(),
         national_id: form.national_id.trim() || null,
         job_number: form.job_number.trim() || null,
@@ -135,6 +139,16 @@ export default function TeacherModal({ isOpen, onClose, initialData, onSuccess }
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1 sm:col-span-3">
+              <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">فئة المنسوب / التخصص الوظيفي (الترقيم الموحد)</label>
+              <select value={form.staff_type_code} onChange={(e) => setField('staff_type_code', e.target.value)} className={inputCls}>
+                <option value="T">T — معلم / معلمة (بوابة المعلمين)</option>
+                <option value="A">A — رائد / رائدة نشاط طلابي (بوابة المعلمين والمتخصصين)</option>
+                <option value="L">L — أمين مصادر / محضر مختبر (بوابة المعلمين والمتخصصين)</option>
+                <option value="S">S — معلم تربية خاصة / موهوبين (بوابة المعلمين والمتخصصين)</option>
+                <option value="M">M — منسق التعليم المهني (بوابة المعلمين والمتخصصين)</option>
+              </select>
+            </div>
             <div className="space-y-1 sm:col-span-1">
               <label className="text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]">اسم المعلم الكامل *</label>
               <input type="text" required value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="مثال: أ. فيصل العتيبي" className={inputCls} />

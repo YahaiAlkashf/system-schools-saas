@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\StaffTypeCode;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Principal\StoreTeacherRequest;
+use App\Http\Requests\Principal\UpdateTeacherRequest;
+use App\Services\UnifiedStaffNumberService;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +39,7 @@ class TeacherController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('unified_staff_number', 'like', "%{$search}%")
                     ->orWhereHas('teacher', function ($tq) use ($search) {
                         $tq->where('subject', 'like', "%{$search}%")
                             ->orWhere('national_id', 'like', "%{$search}%")
@@ -52,7 +57,10 @@ class TeacherController extends Controller
             'id' => $u->id,
             'initial' => mb_substr(preg_replace('/^(أ\.|د\.|م\.)\s*/u', '', $u->name), 0, 1, 'UTF-8') ?: 'م',
             'name' => $u->name,
-            'rank' => 'معلم',
+            'rank' => ($u->staff_type_code instanceof StaffTypeCode ? $u->staff_type_code->label() : 'معلم'),
+            'staff_type_code' => ($u->staff_type_code instanceof StaffTypeCode ? $u->staff_type_code->value : StaffTypeCode::T->value),
+            'staff_type_label' => ($u->staff_type_code instanceof StaffTypeCode ? $u->staff_type_code->label() : StaffTypeCode::T->label()),
+            'unified_staff_number' => $u->unified_staff_number ?? '',
             'subject' => $u->teacher?->subject ?? '—',
             'national_id' => $u->teacher?->national_id ?? '',
             'job_number' => $u->teacher?->job_number ?? '',
@@ -75,37 +83,13 @@ class TeacherController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreTeacherRequest $request): JsonResponse
     {
         $schoolId = $request->user()->school_id;
+        $validated = $request->validated();
+        $staffType = StaffTypeCode::tryFrom((string) ($validated['staff_type_code'] ?? 'T')) ?? StaffTypeCode::T;
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'subject' => ['required', 'string', 'max:100'],
-            'national_id' => ['nullable', 'string', 'max:20'],
-            'job_number' => ['nullable', 'string', 'max:30'],
-            'job_title' => ['nullable', 'string', 'max:100'],
-            'rank_level' => ['nullable', 'string', 'max:60'],
-            'current_work' => ['nullable', 'string', 'max:100'],
-            'specialty' => ['nullable', 'string', 'max:100'],
-            'qualification' => ['nullable', 'string', 'max:80'],
-            'qualification_date' => ['nullable', 'string', 'max:30'],
-            'professional_license' => ['nullable', 'string', 'max:20'],
-            'weekly_quota' => ['nullable', 'integer', 'min:0', 'max:45'],
-            'hire_date' => ['nullable', 'string', 'max:30'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:25'],
-            'password' => ['required', 'string', 'min:6'],
-        ], [
-            'name.required' => 'اسم المعلم مطلوب.',
-            'subject.required' => 'المادة الدراسية مطلوبة.',
-            'email.required' => 'البريد الإلكتروني مطلوب.',
-            'email.unique' => 'البريد الإلكتروني مسجل مسبقاً.',
-            'password.required' => 'كلمة المرور مطلوبة.',
-            'password.min' => 'كلمة المرور يجب ألا تقل عن 6 خانات.',
-        ]);
-
-        $user = DB::transaction(function () use ($validated, $schoolId) {
+        $user = DB::transaction(function () use ($validated, $schoolId, $staffType) {
             $user = User::create([
                 'school_id' => $schoolId,
                 'name' => $validated['name'],
@@ -114,6 +98,7 @@ class TeacherController extends Controller
                 'phone' => $validated['phone'] ?? null,
                 'password' => Hash::make($validated['password']),
                 'role' => UserRole::TEACHER,
+                'staff_type_code' => $staffType,
             ]);
 
             Teacher::create([
@@ -142,43 +127,26 @@ class TeacherController extends Controller
         ], 201);
     }
 
-    public function update(Request $request, User $user): JsonResponse
+    public function update(UpdateTeacherRequest $request, User $user): JsonResponse
     {
         if ($user->school_id !== $request->user()->school_id || ! $user->isTeacher()) {
             abort(403, 'غير مصرح لك بتعديل هذا الحساب.');
         }
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'subject' => ['required', 'string', 'max:100'],
-            'national_id' => ['nullable', 'string', 'max:20'],
-            'job_number' => ['nullable', 'string', 'max:30'],
-            'job_title' => ['nullable', 'string', 'max:100'],
-            'rank_level' => ['nullable', 'string', 'max:60'],
-            'current_work' => ['nullable', 'string', 'max:100'],
-            'specialty' => ['nullable', 'string', 'max:100'],
-            'qualification' => ['nullable', 'string', 'max:80'],
-            'qualification_date' => ['nullable', 'string', 'max:30'],
-            'professional_license' => ['nullable', 'string', 'max:20'],
-            'weekly_quota' => ['nullable', 'integer', 'min:0', 'max:45'],
-            'hire_date' => ['nullable', 'string', 'max:30'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:25'],
-            'password' => ['nullable', 'string', 'min:6'],
-        ], [
-            'name.required' => 'اسم المعلم مطلوب.',
-            'subject.required' => 'المادة الدراسية مطلوبة.',
-            'email.required' => 'البريد الإلكتروني مطلوب.',
-            'email.unique' => 'البريد الإلكتروني مسجل لمستخدم آخر.',
-            'password.min' => 'كلمة المرور يجب ألا تقل عن 6 خانات.',
-        ]);
+        $validated = $request->validated();
+        $staffType = StaffTypeCode::tryFrom((string) ($validated['staff_type_code'] ?? ($user->staff_type_code?->value ?? 'T'))) ?? StaffTypeCode::T;
 
-        DB::transaction(function () use ($user, $validated) {
+        DB::transaction(function () use ($user, $validated, $staffType) {
             $data = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'phone' => $validated['phone'] ?? null,
+                'staff_type_code' => $staffType,
             ];
+            if ($user->staff_type_code !== $staffType) {
+                $user->staff_type_code = $staffType;
+                $data['unified_staff_number'] = app(UnifiedStaffNumberService::class)->generateForUser($user);
+            }
 
             if (! empty($validated['password'])) {
                 $data['password'] = Hash::make($validated['password']);

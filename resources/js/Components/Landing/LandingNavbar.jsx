@@ -7,25 +7,22 @@ export default function LandingNavbar({ auth, canLogin = true, canRegister = tru
   return (
     <header className="sticky top-0 z-40 bg-[#F7F8F5]/95 backdrop-blur-sm border-b border-[#DCE3DE]">
       <div className="max-w-7xl mx-auto px-6 lg:px-10 h-20 flex items-center justify-between gap-6">
-        {/* Right: Wordmark */}
+        {/* Right: Official Midrak Logo & Wordmark */}
         <a
           href="#"
-          className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C35] rounded"
+          className="flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C35] rounded"
         >
-          <div
-            className="w-9 h-9 rounded-md bg-[#0F4C35] flex items-center justify-center text-white shrink-0"
-            aria-hidden="true"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-              <path d="M14 17.5h7M17.5 14v7" />
-            </svg>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-xl font-semibold text-[#14211C] tracking-tight">{nameAr}</span>
-            <span className="font-midrak-mono text-xs text-[#526059] hidden sm:inline">{nameEn}</span>
+          <img
+            src="/images/brand/midrak-logo.jpg"
+            alt="شعار منصة مدراك"
+            className="h-12 w-auto rounded-lg object-contain border border-[#DCE3DE] bg-white p-0.5 shadow-sm shrink-0"
+          />
+          <div className="flex flex-col">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-bold text-[#14211C] tracking-tight">{nameAr}</span>
+              <span className="font-midrak-mono text-xs text-[#526059] hidden sm:inline">{nameEn}</span>
+            </div>
+            <span className="text-[10px] font-medium text-[#526059] hidden sm:inline">التحول الرقمي في التعليم</span>
           </div>
         </a>
 

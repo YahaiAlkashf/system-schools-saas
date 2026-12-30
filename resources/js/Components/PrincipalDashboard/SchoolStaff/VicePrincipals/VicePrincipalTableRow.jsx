@@ -9,7 +9,12 @@ export default function VicePrincipalTableRow({ item, onEdit, onDelete }) {
             {item.initial}
           </div>
           <div className="flex flex-col">
-            <span className="font-semibold text-[#1A202C] dark:text-[#ECEFF4] text-[13px]">{item.name}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded bg-[#EEF2F7] dark:bg-[#1E293B] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#1F3A5F] dark:text-[#93C5FD]">
+                {item.staff_type_code || 'ED'}
+              </span>
+              <span className="font-semibold text-[#1A202C] dark:text-[#ECEFF4] text-[13px]">{item.name}</span>
+            </div>
             <span className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">
               {[item.qualification, item.specialty].filter(Boolean).join(' • ') || 'وكيل المدرسة'}
             </span>
@@ -23,6 +28,9 @@ export default function VicePrincipalTableRow({ item, onEdit, onDelete }) {
       </td>
       <td className="py-3.5 px-4 font-mono text-[11px] text-[#4A5568] dark:text-[#CBD5E1]">
         <div>{item.national_id || '—'}</div>
+        {item.unified_staff_number && (
+          <div className="text-[10px] font-bold text-[#1B5E4B] dark:text-[#7AC7AE]" dir="ltr">{item.unified_staff_number}</div>
+        )}
         {item.job_number && (
           <div className="text-[10.5px] text-[#7A869A]">وظيفي: {item.job_number}</div>
         )}
