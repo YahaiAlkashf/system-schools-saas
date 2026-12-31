@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { confirmDialog } from '../../../Context/ConfirmContext';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 import { CheckCircleIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 
 export default function TrialsManagerWorkspace({ initialData }) {
@@ -8,6 +10,9 @@ export default function TrialsManagerWorkspace({ initialData }) {
     const [toast, setToast] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [saving, setSaving] = useState(false);
+
+    const trials = data.trials || [];
+    const pag = usePagination(trials, 10);
 
     const [form, setForm] = useState({
         school_name: '',
@@ -161,7 +166,7 @@ export default function TrialsManagerWorkspace({ initialData }) {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {(data.trials || []).map((t) => (
+                            {pag.paginatedItems.map((t) => (
                                 <tr key={t.id}>
                                     <td className="px-3 py-2 font-bold">{t.name}</td>
                                     <td className="px-3 py-2">{t.education_type_label} • {t.stage}</td>
@@ -186,6 +191,14 @@ export default function TrialsManagerWorkspace({ initialData }) {
                         </tbody>
                     </table>
                 </div>
+                <TablePagination
+                    page={pag.page}
+                    totalPages={pag.totalPages}
+                    totalItems={pag.totalItems}
+                    perPage={pag.perPage}
+                    onPageChange={pag.setPage}
+                    className="mt-3 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036]"
+                />
             </div>
         </div>
     );

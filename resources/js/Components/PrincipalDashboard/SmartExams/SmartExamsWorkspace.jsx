@@ -19,6 +19,9 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import SubjectBagsBar from './SubjectBagsBar';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const OPTIONS_KEYS = ['A', 'B', 'C', 'D'];
 
@@ -159,6 +162,9 @@ export default function SmartExamsWorkspace({
     if (!selectedSubject) return questions;
     return questions.filter((q) => q.subject_name === selectedSubject);
   }, [questions, selectedSubject]);
+
+  const questionsPag = usePagination(filteredQuestions, 10);
+  const submissionsPag = usePagination(analytics?.submissions || [], 10);
 
   const examModalQuestions = useMemo(() => {
     if (!examQuestionSubjectFilter) return questions;
@@ -537,13 +543,29 @@ export default function SmartExamsWorkspace({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                    {filteredQuestions.map((q) => (
+                    {questionsPag.paginatedItems.map((q) => (
                       <tr key={q.id}>
                         <td className="py-2.5 px-3">
                           <div className="font-bold">{q.subject_name}</div>
                           <div className="text-[11px] text-[#5A6577]">{q.grade_name} {q.unit_name ? `• ${q.unit_name}` : ''}</div>
                         </td>
-                        <td className="py-2.5 px-3 max-w-md">{q.question_text}</td>
+                        <td className="py-2.5 px-3">
+                          <ContentModalButton
+                            label="عرض السؤال"
+                            title={`سؤال — ${q.subject_name || ''}`}
+                            subtitle={[q.grade_name, q.unit_name].filter(Boolean).join(' • ')}
+                            content={q.question_text}
+                            metadata={[
+                              { label: 'المادة', value: q.subject_name },
+                              { label: 'الصف', value: q.grade_name },
+                              { label: 'الوحدة / المهارة', value: q.unit_name },
+                              { label: 'مستوى بلوم', value: q.bloom_label },
+                              { label: 'الصعوبة', value: q.difficulty_label },
+                              { label: 'الإجابة الصحيحة', value: q.correct_option },
+                              { label: 'الدرجة', value: q.points },
+                            ]}
+                          />
+                        </td>
                         <td className="py-2.5 px-3">{q.bloom_label}</td>
                         <td className="py-2.5 px-3">{q.difficulty_label}</td>
                         <td className="py-2.5 px-3 font-mono font-extrabold text-[#1B5E4B]">{q.correct_option}</td>
@@ -559,6 +581,14 @@ export default function SmartExamsWorkspace({
                 </table>
               )}
             </div>
+            <TablePagination
+              page={questionsPag.page}
+              totalPages={questionsPag.totalPages}
+              totalItems={questionsPag.totalItems}
+              perPage={questionsPag.perPage}
+              onPageChange={questionsPag.setPage}
+              className="rounded-lg border border-[#E2E6EC] dark:border-[#2B3036]"
+            />
           </div>
         )}
 
@@ -863,39 +893,49 @@ export default function SmartExamsWorkspace({
             )}
 
             {analytics?.submissions?.length > 0 && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-right text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] text-[#5A6577]">
-                      <th className="py-2 px-3">الطالب</th>
-                      <th className="py-2 px-3">الفصل</th>
-                      <th className="py-2 px-3">الدرجة</th>
-                      <th className="py-2 px-3">النسبة</th>
-                      <th className="py-2 px-3">الحالة</th>
-                      <th className="py-2 px-3 text-center">حذف</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E6EC]">
-                    {analytics.submissions.map((sub) => (
-                      <tr key={sub.id}>
-                        <td className="py-2 px-3 font-bold">{sub.student_name}</td>
-                        <td className="py-2 px-3">{sub.classroom_name || '—'}</td>
-                        <td className="py-2 px-3 font-mono font-bold">{sub.score} / {sub.max_score}</td>
-                        <td className="py-2 px-3 font-mono font-bold">{sub.percentage}%</td>
-                        <td className="py-2 px-3">
-                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${sub.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                            {sub.passed ? 'ناجح' : 'يحتاج خطة علاجية'}
-                          </span>
-                        </td>
-                        <td className="py-2 px-3 text-center">
-                          <button type="button" onClick={() => handleDeleteSubmission(sub.id)} className="text-rose-600">
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                        </td>
+              <div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] text-[#5A6577]">
+                        <th className="py-2 px-3">الطالب</th>
+                        <th className="py-2 px-3">الفصل</th>
+                        <th className="py-2 px-3">الدرجة</th>
+                        <th className="py-2 px-3">النسبة</th>
+                        <th className="py-2 px-3">الحالة</th>
+                        <th className="py-2 px-3 text-center">حذف</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E6EC]">
+                      {submissionsPag.paginatedItems.map((sub) => (
+                        <tr key={sub.id}>
+                          <td className="py-2 px-3 font-bold">{sub.student_name}</td>
+                          <td className="py-2 px-3">{sub.classroom_name || '—'}</td>
+                          <td className="py-2 px-3 font-mono font-bold">{sub.score} / {sub.max_score}</td>
+                          <td className="py-2 px-3 font-mono font-bold">{sub.percentage}%</td>
+                          <td className="py-2 px-3">
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${sub.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                              {sub.passed ? 'ناجح' : 'يحتاج خطة علاجية'}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            <button type="button" onClick={() => handleDeleteSubmission(sub.id)} className="text-rose-600">
+                              <TrashIcon className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <TablePagination
+                  page={submissionsPag.page}
+                  totalPages={submissionsPag.totalPages}
+                  totalItems={submissionsPag.totalItems}
+                  perPage={submissionsPag.perPage}
+                  onPageChange={submissionsPag.setPage}
+                  className="rounded-lg border border-[#E2E6EC] dark:border-[#2B3036]"
+                />
               </div>
             )}
           </div>

@@ -5,6 +5,34 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --midrak-brand: #1B5E4B;
+}
+
+/* Propagate saved school brand color (Boys / Girls / Lavender) across the entire school portals */
+.bg-\[\#1B5E4B\] {
+  background-color: var(--midrak-brand, #1B5E4B) !important;
+}
+.hover\:bg-\[\#144839\]:hover,
+.hover\:bg-\[\#154A3B\]:hover {
+  background-color: color-mix(in srgb, var(--midrak-brand, #1B5E4B) 85%, #000000) !important;
+}
+.text-\[\#1B5E4B\] {
+  color: var(--midrak-brand, #1B5E4B) !important;
+}
+.border-\[\#1B5E4B\] {
+  border-color: var(--midrak-brand, #1B5E4B) !important;
+}
+.bg-\[\#EEF5F2\] {
+  background-color: color-mix(in srgb, var(--midrak-brand, #1B5E4B) 11%, #ffffff) !important;
+}
+.dark .dark\:bg-\[\#1F332C\] {
+  background-color: color-mix(in srgb, var(--midrak-brand, #1B5E4B) 24%, #14171A) !important;
+}
+.dark .dark\:text-\[\#7AC7AE\] {
+  color: color-mix(in srgb, var(--midrak-brand, #1B5E4B) 55%, #ffffff) !important;
+}
+
 body {
   font-family: 'Cairo', sans-serif;
   @apply bg-slate-50 text-slate-800 dark:bg-[#0b0f19] dark:text-slate-100;

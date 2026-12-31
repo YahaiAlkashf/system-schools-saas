@@ -15,6 +15,9 @@ import {
   WalletIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 function formatMoney(value) {
   const num = Number(value || 0);
@@ -52,6 +55,8 @@ export default function FinanceOperationsWorkspace({
   const [transactions, setTransactions] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [feedback, setFeedback] = useState(null);
+
+  const transactionsPag = usePagination(transactions, 10);
 
   // Modals
   const [showAllocModal, setShowAllocModal] = useState(false);
@@ -511,7 +516,7 @@ export default function FinanceOperationsWorkspace({
                       </td>
                     </tr>
                   ) : (
-                    transactions.map((tx) => (
+                    transactionsPag.paginatedItems.map((tx) => (
                       <tr key={tx.id} className="hover:bg-[#F9FAFB] dark:hover:bg-[#22272D]">
                         <td className="py-2.5 px-3 font-mono font-semibold text-[#1A202C] dark:text-[#ECEFF4]">
                           {tx.voucher_number}
@@ -523,9 +528,23 @@ export default function FinanceOperationsWorkspace({
                         </td>
                         <td className="py-2.5 px-3 text-[#4A5568] dark:text-[#CBD5E1]">{tx.budget_category_label}</td>
                         <td className="py-2.5 px-3">
-                          <div className="font-semibold text-[#1A202C] dark:text-[#ECEFF4]">{tx.description}</div>
+                          <ContentModalButton
+                            label="عرض البيان"
+                            title="البيان التفصيلي للسند"
+                            subtitle={tx.voucher_number}
+                            content={tx.description}
+                            metadata={[
+                              { label: 'رقم السند', value: tx.voucher_number },
+                              { label: 'النوع', value: tx.type_label },
+                              { label: 'البند', value: tx.budget_category_label },
+                              { label: 'الجهة / المستفيد', value: tx.party_name },
+                              { label: 'المرجع', value: tx.reference_no },
+                              { label: 'التاريخ', value: tx.transaction_date },
+                              { label: 'المبلغ', value: `${formatMoney(tx.amount)} ريال` },
+                            ]}
+                          />
                           {(tx.party_name || tx.reference_no) && (
-                            <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">
+                            <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] mt-1">
                               {[tx.party_name, tx.reference_no ? `مرجع: ${tx.reference_no}` : ''].filter(Boolean).join(' • ')}
                             </div>
                           )}
@@ -551,6 +570,13 @@ export default function FinanceOperationsWorkspace({
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={transactionsPag.page}
+              totalPages={transactionsPag.totalPages}
+              totalItems={transactionsPag.totalItems}
+              perPage={transactionsPag.perPage}
+              onPageChange={transactionsPag.setPage}
+            />
           </div>
         )}
 

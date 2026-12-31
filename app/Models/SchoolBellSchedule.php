@@ -22,6 +22,8 @@ class SchoolBellSchedule extends Model
         'break_minutes',
         'periods_per_day',
         'periods_json',
+        'whatsapp_period_alerts_enabled',
+        'whatsapp_alert_minutes_before',
     ];
 
     protected function casts(): array
@@ -33,6 +35,8 @@ class SchoolBellSchedule extends Model
             'break_minutes' => 'integer',
             'periods_per_day' => 'integer',
             'periods_json' => 'array',
+            'whatsapp_period_alerts_enabled' => 'boolean',
+            'whatsapp_alert_minutes_before' => 'integer',
         ];
     }
 
@@ -105,6 +109,8 @@ class SchoolBellSchedule extends Model
                 'break_minutes' => $record->break_minutes,
                 'periods_per_day' => $record->periods_per_day,
                 'periods' => $periods,
+                'whatsapp_period_alerts_enabled' => (bool) ($record->whatsapp_period_alerts_enabled ?? false),
+                'whatsapp_alert_minutes_before' => (int) ($record->whatsapp_alert_minutes_before ?? 5),
             ];
         }
 
@@ -114,6 +120,8 @@ class SchoolBellSchedule extends Model
             'season' => TimetableSeason::SUMMER->value,
             'season_label' => TimetableSeason::SUMMER->label(),
             ...$preset,
+            'whatsapp_period_alerts_enabled' => false,
+            'whatsapp_alert_minutes_before' => 5,
             'periods' => self::computePeriods(
                 $preset['first_period_time'],
                 $preset['period_minutes'],

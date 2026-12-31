@@ -11,6 +11,10 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { PERIOD_LABELS, WEEK_DAYS } from './timetableConstants';
+import AvailableTeachersGeneratorCard from './AvailableTeachersGeneratorCard';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const DEFAULT_CRITERIA = {
   prefer_same_subject: true,
@@ -21,6 +25,7 @@ const DEFAULT_CRITERIA = {
 
 export default function WaitingSubstitutionTab({
   teachers,
+  classrooms = [],
   waitings,
   waitingDate,
   schoolName,
@@ -40,6 +45,7 @@ export default function WaitingSubstitutionTab({
   const [notesMap, setNotesMap] = useState({});
   const [assigningKey, setAssigningKey] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const waitingsPag = usePagination(waitings, 10);
 
   const isDefaultCriteria =
     criteria.prefer_same_subject === DEFAULT_CRITERIA.prefer_same_subject &&
@@ -163,6 +169,17 @@ export default function WaitingSubstitutionTab({
 
   return (
     <div className="space-y-5">
+      <AvailableTeachersGeneratorCard
+        teachers={teachers}
+        classrooms={classrooms}
+        waitingDate={waitingDate}
+        apiPrefix={apiBase}
+        onAssigned={(res) => {
+          if (res?.data) {
+            onDataUpdated?.(res.data);
+          }
+        }}
+      />
       {/* Smart Assignment Control Panel */}
       <div className="no-print bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6EC] dark:border-[#2B3036] pb-3">
@@ -448,7 +465,7 @@ export default function WaitingSubstitutionTab({
                   </td>
                 </tr>
               ) : (
-                waitings.map((w) => (
+                waitingsPag.paginatedItems.map((w) => (
                   <tr key={w.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-2.5 px-3 border border-[#CBD5E1] dark:border-[#2B3036] font-bold">
                       الحصة {PERIOD_LABELS[w.period_number] || w.period_number}
@@ -466,7 +483,18 @@ export default function WaitingSubstitutionTab({
                       {w.substitute_teacher_name}
                     </td>
                     <td className="py-2.5 px-3 border border-[#CBD5E1] dark:border-[#2B3036] text-[#5A6577]">
-                      {w.notes || '—'}
+                      <ContentModalButton
+                        label="عرض الملاحظات"
+                        title="ملاحظات حصة الانتظار"
+                        subtitle={`الحصة ${PERIOD_LABELS[w.period_number] || w.period_number} • ${w.classroom_name}`}
+                        content={w.notes}
+                        metadata={[
+                          { label: 'التاريخ', value: waitingDate },
+                          { label: 'المادة', value: w.subject },
+                          { label: 'المعلم الغائب', value: w.absent_teacher_name },
+                          { label: 'المعلم البديل', value: w.substitute_teacher_name },
+                        ]}
+                      />
                     </td>
                     <td className="py-2.5 px-3 border border-[#CBD5E1] dark:border-[#2B3036]" />
                     <td className="no-print py-2.5 px-2 border border-[#CBD5E1] dark:border-[#2B3036] text-center">
@@ -485,6 +513,14 @@ export default function WaitingSubstitutionTab({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={waitingsPag.page}
+          totalPages={waitingsPag.totalPages}
+          totalItems={waitingsPag.totalItems}
+          perPage={waitingsPag.perPage}
+          onPageChange={waitingsPag.setPage}
+          className="no-print"
+        />
 
         {/* Official Stamp & Principal Signature Footer */}
         <div className="p-4 border-t border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between gap-4">

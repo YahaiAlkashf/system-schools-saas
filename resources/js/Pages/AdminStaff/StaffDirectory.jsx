@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Head } from '@inertiajs/react';
 import { MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
 import AdminStaffLayout from '../../Layouts/AdminStaffLayout';
+import usePagination from '../../hooks/usePagination';
+import TablePagination from '../../Components/Common/TablePagination';
 
 export default function StaffDirectory({ staff = [] }) {
   const [search, setSearch] = useState('');
@@ -17,6 +19,8 @@ export default function StaffDirectory({ staff = [] }) {
         String(u.job_number || '').toLowerCase().includes(q)
     );
   }, [staff, search]);
+
+  const pag = usePagination(filtered, 10);
 
   return (
     <AdminStaffLayout>
@@ -54,6 +58,7 @@ export default function StaffDirectory({ staff = [] }) {
               <p className="text-xs text-[#5A6577]">لا يوجد منسوبون مطابقون للبحث.</p>
             </div>
           ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead>
@@ -66,7 +71,7 @@ export default function StaffDirectory({ staff = [] }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                  {filtered.map((u) => (
+                  {pag.paginatedItems.map((u) => (
                     <tr key={u.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                       <td className="py-2.5 px-3 font-bold text-[#1A202C] dark:text-[#ECEFF4]">{u.name}</td>
                       <td className="py-2.5 px-3">
@@ -82,6 +87,14 @@ export default function StaffDirectory({ staff = [] }) {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={pag.page}
+              totalPages={pag.totalPages}
+              totalItems={pag.totalItems}
+              perPage={pag.perPage}
+              onPageChange={pag.setPage}
+            />
+            </>
           )}
         </div>
       </div>

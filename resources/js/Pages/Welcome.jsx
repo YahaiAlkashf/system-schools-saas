@@ -1,11 +1,10 @@
 import '../../css/landing.css';
+import { useEffect } from 'react';
 import { Head } from '@inertiajs/react';
 import LandingNavbar from '../Components/Landing/LandingNavbar';
 import LandingHero from '../Components/Landing/LandingHero';
-import LandingMetricsStrip from '../Components/Landing/LandingMetricsStrip';
-import LandingStorySection from '../Components/Landing/LandingStorySection';
+import LandingFeatures from '../Components/Landing/LandingFeatures';
 import LandingToolkitsDirectory from '../Components/Landing/LandingToolkitsDirectory';
-import LandingComparison from '../Components/Landing/LandingComparison';
 import LandingPricingSection from '../Components/Landing/LandingPricingSection';
 import LandingGovernanceFaqFooter from '../Components/Landing/LandingGovernanceFaqFooter';
 
@@ -22,36 +21,29 @@ export default function Welcome({
   const onboarding = landingConfig.onboarding || {};
   const fallbackPlans = landingConfig.fallback_plans || [];
 
+  useEffect(() => {
+    const root = document.querySelector('.mx');
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      root?.style.setProperty('--scroll', h > 0 ? (window.scrollY / h).toFixed(4) : 0);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
     <>
       <Head title="مدراك (MIDRAK) — نظام التشغيل المدرسي المعياري للمدارس في المملكة" />
 
-      <div
-        dir="rtl"
-        className="midrak-landing min-h-screen flex flex-col antialiased selection:bg-[#E6F0EC] selection:text-[#0F4C35]"
-      >
-        <LandingNavbar
-          auth={auth}
-          canLogin={canLogin}
-          canRegister={canRegister}
-          brand={brand}
-        />
+      <div dir="rtl" className="mx min-h-screen flex flex-col antialiased">
+        <div className="progress" aria-hidden="true" />
+        <LandingNavbar auth={auth} canLogin={canLogin} canRegister={canRegister} brand={brand} />
 
         <main className="flex-1">
-          <LandingHero
-            auth={auth}
-            onboarding={onboarding}
-            demoUrl={contact.demo_url}
-          />
-
-          <LandingMetricsStrip />
-
-          <LandingStorySection />
-
+          <LandingHero auth={auth} onboarding={onboarding} demoUrl={contact.demo_url} />
+          <LandingFeatures />
           <LandingToolkitsDirectory demoSchoolName={brand.demo_school_name} />
-
-          <LandingComparison />
-
           <LandingPricingSection
             auth={auth}
             plans={plans}
@@ -60,13 +52,7 @@ export default function Welcome({
             onboarding={onboarding}
             contact={contact}
           />
-
-          <LandingGovernanceFaqFooter
-            auth={auth}
-            brand={brand}
-            contact={contact}
-            onboarding={onboarding}
-          />
+          <LandingGovernanceFaqFooter auth={auth} brand={brand} contact={contact} onboarding={onboarding} />
         </main>
       </div>
     </>

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import axios from 'axios';
 import PrincipalLayout from '../../Layouts/PrincipalLayout';
+import usePagination from '../../hooks/usePagination';
+import TablePagination from '../../Components/Common/TablePagination';
 import {
     ArrowTopRightOnSquareIcon,
     CheckCircleIcon,
@@ -28,6 +30,7 @@ export default function BagsRegistry({ school }) {
     const [bags, setBags] = useState([]);
     const [countsByCode, setCountsByCode] = useState({});
     const [savedRecords, setSavedRecords] = useState([]);
+    const savedPag = usePagination(savedRecords, 10);
 
     const [sectionFilter, setSectionFilter] = useState('ALL');
     const [selectedBagId, setSelectedBagId] = useState('01');
@@ -529,6 +532,7 @@ export default function BagsRegistry({ school }) {
                                 لم يتم حفظ أي سجلات من المستكشف بعد. اختر أي سجل من الـ 892 واضغط «إنشاء سجل A4».
                             </div>
                         ) : (
+                            <>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-right text-xs">
                                     <thead>
@@ -541,7 +545,7 @@ export default function BagsRegistry({ school }) {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
-                                        {savedRecords.map((r) => (
+                                        {savedPag.paginatedItems.map((r) => (
                                             <tr key={r.id}>
                                                 <td className="py-2.5 font-mono text-[11px] text-slate-500">{r.record_code}</td>
                                                 <td className="py-2.5 font-bold text-slate-800 dark:text-white">{r.record_title}</td>
@@ -580,6 +584,15 @@ export default function BagsRegistry({ school }) {
                                     </tbody>
                                 </table>
                             </div>
+                            <TablePagination
+                                page={savedPag.page}
+                                totalPages={savedPag.totalPages}
+                                totalItems={savedPag.totalItems}
+                                perPage={savedPag.perPage}
+                                onPageChange={savedPag.setPage}
+                                className="mt-3 rounded-xl border border-slate-200 dark:border-[#2B3036]"
+                            />
+                            </>
                         )}
                     </div>
                 )}

@@ -14,6 +14,8 @@ import {
   WrenchScrewdriverIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -45,6 +47,8 @@ export default function SchoolAssetsWorkspace({
   const [conditionFilter, setConditionFilter] = useState('');
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState(null);
+
+  const assetsPag = usePagination(assets, 10);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -333,7 +337,7 @@ export default function SchoolAssetsWorkspace({
                   </td>
                 </tr>
               ) : (
-                assets.map((asset) => (
+                assetsPag.paginatedItems.map((asset) => (
                   <tr key={asset.id} className="hover:bg-[#F9FAFB] dark:hover:bg-[#22272D]">
                     <td className="py-2.5 px-3 font-mono font-bold text-[#1B5E4B] dark:text-[#7AC7AE]">
                       {asset.asset_tag}
@@ -392,6 +396,13 @@ export default function SchoolAssetsWorkspace({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={assetsPag.page}
+          totalPages={assetsPag.totalPages}
+          totalItems={assetsPag.totalItems}
+          perPage={assetsPag.perPage}
+          onPageChange={assetsPag.setPage}
+        />
       </div>
 
       {/* Add Asset Modal */}

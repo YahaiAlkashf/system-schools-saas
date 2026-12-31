@@ -15,6 +15,9 @@ import {
   XCircleIcon,
 } from '@heroicons/react/24/outline';
 import SelfUpdateManagementTab from './SelfUpdateManagementTab';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const MESSAGE_TEMPLATES = {
   absence_late: 'السلام عليكم ولي أمر الطالب [الاسم]، نحيطكم علماً بتسجيل غياب/تأخر اليوم، نأمل التواصل مع إدارة المدرسة لتقديم العذر.',
@@ -44,6 +47,9 @@ export default function WhatsAppHubWorkspace({
   const [signLinks, setSignLinks] = useState([]);
   const [selfUpdates, setSelfUpdates] = useState([]);
   const [feedback, setFeedback] = useState(null);
+
+  const signLinksPag = usePagination(signLinks, 10);
+  const messagesPag = usePagination(messages, 10);
 
   // Send message form
   const [sendForm, setSendForm] = useState({
@@ -494,37 +500,58 @@ export default function WhatsAppHubWorkspace({
               </button>
             </form>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs border-collapse">
-                <thead>
-                  <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
-                    <th className="py-2 px-3">العنوان</th>
-                    <th className="py-2 px-3">المستفيد</th>
-                    <th className="py-2 px-3">الرابط</th>
-                    <th className="py-2 px-3">حالة التوقيع</th>
-                    <th className="py-2 px-3">الإفادة</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {signLinks.map((s) => (
-                    <tr key={s.id}>
-                      <td className="py-2 px-3 font-bold">{s.title}</td>
-                      <td className="py-2 px-3">{s.recipient_name} ({s.recipient_phone})</td>
-                      <td className="py-2 px-3">
-                        <a href={s.url} target="_blank" rel="noreferrer" className="text-[#1B5E4B] font-bold hover:underline">
-                          فتح صفحة التوقيع
-                        </a>
-                      </td>
-                      <td className="py-2 px-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${s.has_signature ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                          {s.has_signature ? `تم التوقيع (${s.signed_at})` : 'بانتظار التوقيع'}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 max-w-xs truncate">{s.statement_text || '—'}</td>
+            <div className="rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
+                      <th className="py-2 px-3">العنوان</th>
+                      <th className="py-2 px-3">المستفيد</th>
+                      <th className="py-2 px-3">الرابط</th>
+                      <th className="py-2 px-3">حالة التوقيع</th>
+                      <th className="py-2 px-3">الإفادة</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y">
+                    {signLinksPag.paginatedItems.map((s) => (
+                      <tr key={s.id}>
+                        <td className="py-2 px-3 font-bold">{s.title}</td>
+                        <td className="py-2 px-3">{s.recipient_name} ({s.recipient_phone})</td>
+                        <td className="py-2 px-3">
+                          <a href={s.url} target="_blank" rel="noreferrer" className="text-[#1B5E4B] font-bold hover:underline">
+                            فتح صفحة التوقيع
+                          </a>
+                        </td>
+                        <td className="py-2 px-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${s.has_signature ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                            {s.has_signature ? `تم التوقيع (${s.signed_at})` : 'بانتظار التوقيع'}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3">
+                          <ContentModalButton
+                            label="عرض الإفادة"
+                            title="إفادة المستفيد"
+                            subtitle={s.title}
+                            content={s.statement_text}
+                            metadata={[
+                              { label: 'المستفيد', value: s.recipient_name },
+                              { label: 'الجوال', value: s.recipient_phone },
+                              { label: 'حالة التوقيع', value: s.has_signature ? `تم التوقيع (${s.signed_at})` : 'بانتظار التوقيع' },
+                            ]}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <TablePagination
+                page={signLinksPag.page}
+                totalPages={signLinksPag.totalPages}
+                totalItems={signLinksPag.totalItems}
+                perPage={signLinksPag.perPage}
+                onPageChange={signLinksPag.setPage}
+              />
             </div>
           </div>
         )}
@@ -544,38 +571,63 @@ export default function WhatsAppHubWorkspace({
 
         {/* Tab 5: Message Log */}
         {activeTab === 'log' && (
-          <div className="p-5 overflow-x-auto">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
-                  <th className="py-2 px-3">المستلم</th>
-                  <th className="py-2 px-3">النوع</th>
-                  <th className="py-2 px-3">الرسالة</th>
-                  <th className="py-2 px-3">الحالة</th>
-                  <th className="py-2 px-3">التاريخ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {loading ? (
-                  <tr><td colSpan={5} className="py-6 text-center text-[#5A6577]">جاري التحميل...</td></tr>
-                ) : messages.length === 0 ? (
-                  <tr><td colSpan={5} className="py-6 text-center text-[#5A6577]">لا توجد رسائل مسجلة بعد.</td></tr>
-                ) : (
-                  messages.map((m) => (
-                    <tr key={m.id}>
-                      <td className="py-2 px-3">
-                        <div className="font-bold">{m.recipient_name || '—'}</div>
-                        <div className="font-mono text-[11px] text-[#5A6577]">{m.recipient_phone}</div>
-                      </td>
-                      <td className="py-2 px-3">{m.message_type_label}</td>
-                      <td className="py-2 px-3 max-w-md whitespace-pre-line">{m.message_body}</td>
-                      <td className="py-2 px-3 font-bold">{m.status_label}</td>
-                      <td className="py-2 px-3 tabular-nums text-[#5A6577]">{m.created_at}</td>
+          <div className="p-5">
+            <div className="rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
+                      <th className="py-2 px-3">المستلم</th>
+                      <th className="py-2 px-3">النوع</th>
+                      <th className="py-2 px-3">الرسالة</th>
+                      <th className="py-2 px-3">الحالة</th>
+                      <th className="py-2 px-3">التاريخ</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody className="divide-y">
+                    {loading ? (
+                      <tr><td colSpan={5} className="py-6 text-center text-[#5A6577]">جاري التحميل...</td></tr>
+                    ) : messages.length === 0 ? (
+                      <tr><td colSpan={5} className="py-6 text-center text-[#5A6577]">لا توجد رسائل مسجلة بعد.</td></tr>
+                    ) : (
+                      messagesPag.paginatedItems.map((m) => (
+                        <tr key={m.id}>
+                          <td className="py-2 px-3">
+                            <div className="font-bold">{m.recipient_name || '—'}</div>
+                            <div className="font-mono text-[11px] text-[#5A6577]">{m.recipient_phone}</div>
+                          </td>
+                          <td className="py-2 px-3">{m.message_type_label}</td>
+                          <td className="py-2 px-3">
+                            <ContentModalButton
+                              label="عرض الرسالة"
+                              title="نص رسالة الواتساب"
+                              subtitle={m.recipient_name || m.recipient_phone}
+                              content={m.message_body}
+                              metadata={[
+                                { label: 'المستلم', value: m.recipient_name },
+                                { label: 'الجوال', value: m.recipient_phone },
+                                { label: 'النوع', value: m.message_type_label },
+                                { label: 'الحالة', value: m.status_label },
+                                { label: 'التاريخ', value: m.created_at },
+                              ]}
+                            />
+                          </td>
+                          <td className="py-2 px-3 font-bold">{m.status_label}</td>
+                          <td className="py-2 px-3 tabular-nums text-[#5A6577]">{m.created_at}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <TablePagination
+                page={messagesPag.page}
+                totalPages={messagesPag.totalPages}
+                totalItems={messagesPag.totalItems}
+                perPage={messagesPag.perPage}
+                onPageChange={messagesPag.setPage}
+              />
+            </div>
           </div>
         )}
       </div>

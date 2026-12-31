@@ -1,4 +1,6 @@
 import { Link } from '@inertiajs/react';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 import TableRow from './TableRow';
 
 export default function RecentSchoolsTable({
@@ -7,6 +9,7 @@ export default function RecentSchoolsTable({
   totalSchools = 0,
   onRefresh = () => {},
 }) {
+  const pag = usePagination(schools, 10);
   return (
     <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg overflow-hidden transition-colors">
       <div className="px-5 py-3.5 border-b border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between">
@@ -56,7 +59,7 @@ export default function RecentSchoolsTable({
                 </td>
               </tr>
             ) : (
-              schools.map((school) => (
+              pag.paginatedItems.map((school) => (
                 <TableRow
                   key={school.id}
                   school={school}
@@ -67,6 +70,14 @@ export default function RecentSchoolsTable({
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={pag.page}
+        totalPages={pag.totalPages}
+        totalItems={pag.totalItems}
+        perPage={pag.perPage}
+        onPageChange={pag.setPage}
+      />
 
       <div className="px-5 py-3 bg-[#F7F8FA] dark:bg-[#14171A] border-t border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between text-xs text-[#5A6577] dark:text-[#9AA3AF]">
         <span>عرض {schools.length} من أصل {totalSchools} مدرسة مسجلة</span>

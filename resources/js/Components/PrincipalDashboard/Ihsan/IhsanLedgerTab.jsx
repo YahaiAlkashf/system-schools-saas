@@ -6,6 +6,8 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { formatSar } from './ihsanUtils';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function IhsanLedgerTab({
   board,
@@ -31,6 +33,8 @@ export default function IhsanLedgerTab({
       return true;
     });
   }, [board, search, methodFilter]);
+
+  const donationsPag = usePagination(filteredDonations, 10);
 
   return (
     <div className="space-y-4">
@@ -83,6 +87,7 @@ export default function IhsanLedgerTab({
             لا توجد عمليات مالية مسجلة مطابقة للفلتر.
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -97,7 +102,7 @@ export default function IhsanLedgerTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {filteredDonations.map((d) => (
+                {donationsPag.paginatedItems.map((d) => (
                   <tr key={d.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-2.5 px-3 font-mono font-bold text-[#1F3A5F] dark:text-[#93C5FD]">
                       {d.receipt_number}
@@ -148,6 +153,14 @@ export default function IhsanLedgerTab({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={donationsPag.page}
+            totalPages={donationsPag.totalPages}
+            totalItems={donationsPag.totalItems}
+            perPage={donationsPag.perPage}
+            onPageChange={donationsPag.setPage}
+          />
+          </>
         )}
       </div>
     </div>

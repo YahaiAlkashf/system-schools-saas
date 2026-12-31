@@ -8,6 +8,8 @@ import {
     TrashIcon,
     TrophyIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function QuduratAcademyWorkspace({ schoolName, tracks = [], difficulties = [] }) {
     const [data, setData] = useState({ stats: {}, questions: [], leaderboard: [] });
@@ -93,6 +95,7 @@ export default function QuduratAcademyWorkspace({ schoolName, tracks = [], diffi
     };
 
     const stats = data.stats || {};
+    const leaderboardPag = usePagination(data.leaderboard || [], 10);
 
     return (
         <div dir="rtl" className="space-y-6">
@@ -236,30 +239,40 @@ export default function QuduratAcademyWorkspace({ schoolName, tracks = [], diffi
                                 لم يُكمل الطلاب محاولات تدريبية بعد.
                             </p>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-right text-xs">
-                                    <thead className="bg-slate-50 text-slate-500 dark:bg-[#252A30]">
-                                        <tr>
-                                            <th className="px-3 py-2">الطالب</th>
-                                            <th className="px-3 py-2">رقم الهوية</th>
-                                            <th className="px-3 py-2">المحاولات</th>
-                                            <th className="px-3 py-2">أعلى درجة</th>
-                                            <th className="px-3 py-2">المتوسط</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
-                                        {data.leaderboard.map((row, idx) => (
-                                            <tr key={idx}>
-                                                <td className="px-3 py-2 font-bold">{row.student_name}</td>
-                                                <td className="px-3 py-2 text-slate-400">{row.national_id || '—'}</td>
-                                                <td className="px-3 py-2">{row.attempts_count}</td>
-                                                <td className="px-3 py-2 font-bold text-emerald-700">{row.best_score}%</td>
-                                                <td className="px-3 py-2 font-bold text-[#1B5E4B]">{row.avg_score}%</td>
+                            <>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-right text-xs">
+                                        <thead className="bg-slate-50 text-slate-500 dark:bg-[#252A30]">
+                                            <tr>
+                                                <th className="px-3 py-2">الطالب</th>
+                                                <th className="px-3 py-2">رقم الهوية</th>
+                                                <th className="px-3 py-2">المحاولات</th>
+                                                <th className="px-3 py-2">أعلى درجة</th>
+                                                <th className="px-3 py-2">المتوسط</th>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
+                                            {leaderboardPag.paginatedItems.map((row, idx) => (
+                                                <tr key={idx}>
+                                                    <td className="px-3 py-2 font-bold">{row.student_name}</td>
+                                                    <td className="px-3 py-2 text-slate-400">{row.national_id || '—'}</td>
+                                                    <td className="px-3 py-2">{row.attempts_count}</td>
+                                                    <td className="px-3 py-2 font-bold text-emerald-700">{row.best_score}%</td>
+                                                    <td className="px-3 py-2 font-bold text-[#1B5E4B]">{row.avg_score}%</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <TablePagination
+                                    page={leaderboardPag.page}
+                                    totalPages={leaderboardPag.totalPages}
+                                    totalItems={leaderboardPag.totalItems}
+                                    perPage={leaderboardPag.perPage}
+                                    onPageChange={leaderboardPag.setPage}
+                                    className="mt-3 rounded-xl border border-slate-200 dark:border-[#2B3036]"
+                                />
+                            </>
                         )}
                     </div>
 

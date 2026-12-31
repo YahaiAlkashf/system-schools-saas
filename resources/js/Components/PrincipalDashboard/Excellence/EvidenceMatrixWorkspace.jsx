@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { ChartBarSquareIcon, SparklesIcon } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function EvidenceMatrixWorkspace({ schoolName }) {
     const [tab, setTab] = useState('innovative');
@@ -10,6 +12,8 @@ export default function EvidenceMatrixWorkspace({ schoolName }) {
     const [loading, setLoading] = useState(true);
     const [seeding, setSeeding] = useState(false);
     const [toast, setToast] = useState('');
+
+    const matrixPag = usePagination(matrix, 10);
 
     const fetchData = async () => {
         setLoading(true);
@@ -157,6 +161,7 @@ export default function EvidenceMatrixWorkspace({ schoolName }) {
                             لا توجد مؤشرات ETEC محمّلة بعد — قم بتحميل المؤشرات الـ 52 من صفحة التميز المؤسسي.
                         </p>
                     ) : (
+                        <>
                         <div className="overflow-x-auto">
                             <table className="w-full text-right text-xs">
                                 <thead className="bg-slate-50 text-slate-500">
@@ -169,7 +174,7 @@ export default function EvidenceMatrixWorkspace({ schoolName }) {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {matrix.map((m) => (
+                                    {matrixPag.paginatedItems.map((m) => (
                                         <tr key={m.id}>
                                             <td className="px-3 py-2 font-bold">{m.code}</td>
                                             <td className="px-3 py-2">{m.title}</td>
@@ -185,6 +190,14 @@ export default function EvidenceMatrixWorkspace({ schoolName }) {
                                 </tbody>
                             </table>
                         </div>
+                        <TablePagination
+                            page={matrixPag.page}
+                            totalPages={matrixPag.totalPages}
+                            totalItems={matrixPag.totalItems}
+                            perPage={matrixPag.perPage}
+                            onPageChange={matrixPag.setPage}
+                        />
+                        </>
                     )}
                 </div>
             )}

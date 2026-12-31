@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Head } from '@inertiajs/react';
 import { MagnifyingGlassIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import AdminStaffLayout from '../../Layouts/AdminStaffLayout';
+import usePagination from '../../hooks/usePagination';
+import TablePagination from '../../Components/Common/TablePagination';
 
 export default function StudentsDirectory({ students = [] }) {
   const [search, setSearch] = useState('');
@@ -25,6 +27,8 @@ export default function StudentsDirectory({ students = [] }) {
       );
     });
   }, [students, search, gradeFilter]);
+
+  const pag = usePagination(filtered, 10);
 
   return (
     <AdminStaffLayout>
@@ -72,6 +76,7 @@ export default function StudentsDirectory({ students = [] }) {
               <p className="text-xs text-[#5A6577]">لا يوجد طلاب مطابقون للبحث.</p>
             </div>
           ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead>
@@ -84,7 +89,7 @@ export default function StudentsDirectory({ students = [] }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                  {filtered.map((st) => (
+                  {pag.paginatedItems.map((st) => (
                     <tr key={st.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                       <td className="py-2.5 px-3 font-bold text-[#1A202C] dark:text-[#ECEFF4]">{st.name}</td>
                       <td className="py-2.5 px-3 font-mono text-[11px] text-[#4A5568] dark:text-[#9AA3AF]">{st.national_id || '—'}</td>
@@ -98,6 +103,14 @@ export default function StudentsDirectory({ students = [] }) {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={pag.page}
+              totalPages={pag.totalPages}
+              totalItems={pag.totalItems}
+              perPage={pag.perPage}
+              onPageChange={pag.setPage}
+            />
+            </>
           )}
         </div>
       </div>

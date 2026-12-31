@@ -1,4 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 export default function PlanWeeksTab({ weeks, planStatuses, axes, onUpdateWeek }) {
     const [termFilter, setTermFilter] = useState('ALL');
@@ -12,6 +15,8 @@ export default function PlanWeeksTab({ weeks, planStatuses, axes, onUpdateWeek }
             return true;
         });
     }, [weeks, termFilter, axisFilter]);
+
+    const weeksPag = usePagination(filtered, 10);
 
     const handleStatusChange = async (week, nextStatus) => {
         setSavingId(week.id);
@@ -66,7 +71,7 @@ export default function PlanWeeksTab({ weeks, planStatuses, axes, onUpdateWeek }
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
-                        {filtered.map((w) => (
+                        {weeksPag.paginatedItems.map((w) => (
                             <tr key={w.id} className="hover:bg-slate-50/70 dark:hover:bg-[#252A30]/50">
                                 <td className="py-2.5 font-bold text-[#1B5E4B]">أسبوع {w.week_number}</td>
                                 <td className="py-2.5 text-slate-500">{w.term}</td>
@@ -75,7 +80,20 @@ export default function PlanWeeksTab({ weeks, planStatuses, axes, onUpdateWeek }
                                         {w.axis_label}
                                     </span>
                                 </td>
-                                <td className="py-2.5 font-medium text-slate-800 dark:text-slate-200">{w.title}</td>
+                                <td className="py-2.5">
+                                    <ContentModalButton
+                                        label="عرض النشاط"
+                                        title={`مبادرة ونشاط الأسبوع ${w.week_number}`}
+                                        subtitle={`${w.term} — ${w.axis_label}`}
+                                        content={[w.title, w.notes ? `ملاحظات:\n${w.notes}` : null].filter(Boolean).join('\n\n')}
+                                        metadata={[
+                                            { label: 'الأسبوع', value: `أسبوع ${w.week_number}` },
+                                            { label: 'الفصل', value: w.term },
+                                            { label: 'المحور', value: w.axis_label },
+                                            { label: 'المسؤول', value: w.owner },
+                                        ]}
+                                    />
+                                </td>
                                 <td className="py-2.5 text-slate-500">{w.owner}</td>
                                 <td className="py-2.5">
                                     <select
@@ -96,6 +114,13 @@ export default function PlanWeeksTab({ weeks, planStatuses, axes, onUpdateWeek }
                     </tbody>
                 </table>
             </div>
+            <TablePagination
+                page={weeksPag.page}
+                totalPages={weeksPag.totalPages}
+                totalItems={weeksPag.totalItems}
+                perPage={weeksPag.perPage}
+                onPageChange={weeksPag.setPage}
+            />
         </div>
     );
 }

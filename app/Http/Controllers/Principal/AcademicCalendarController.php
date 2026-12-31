@@ -83,6 +83,11 @@ class AcademicCalendarController extends Controller
     public function summary(Request $request): JsonResponse
     {
         $school = $request->user()->school;
+        if (! $school) {
+            return response()->json([
+                'summary' => null,
+            ]);
+        }
 
         return response()->json([
             'summary' => $this->syncService->buildSummaryForSchool($school),

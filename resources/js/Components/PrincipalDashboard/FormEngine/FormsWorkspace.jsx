@@ -10,6 +10,8 @@ import {
   hydrateFormStateFromRecord,
   extractSubjectName,
 } from './formHelpers';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function FormsWorkspace({
   pageTitle,
@@ -54,6 +56,8 @@ export default function FormsWorkspace({
   const [deletingId, setDeletingId] = useState(null);
   const [formError, setFormError] = useState('');
   const [toast, setToast] = useState(null);
+
+  const recordsPag = usePagination(records, 10);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -422,6 +426,7 @@ export default function FormsWorkspace({
                     </p>
                   </div>
                 ) : (
+                  <>
                   <div className="overflow-x-auto">
                     <table className="w-full text-right text-xs">
                       <thead>
@@ -435,7 +440,7 @@ export default function FormsWorkspace({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                        {records.map((rec) => (
+                        {recordsPag.paginatedItems.map((rec) => (
                           <tr
                             key={rec.id}
                             className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C] transition-colors"
@@ -508,6 +513,14 @@ export default function FormsWorkspace({
                       </tbody>
                     </table>
                   </div>
+                  <TablePagination
+                    page={recordsPag.page}
+                    totalPages={recordsPag.totalPages}
+                    totalItems={recordsPag.totalItems}
+                    perPage={recordsPag.perPage}
+                    onPageChange={recordsPag.setPage}
+                  />
+                  </>
                 )}
               </div>
             </div>

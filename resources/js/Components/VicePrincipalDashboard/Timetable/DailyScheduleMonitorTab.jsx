@@ -11,9 +11,14 @@ import {
   EyeIcon,
   MagnifyingGlassIcon,
   PaperAirplaneIcon,
+  UserPlusIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import SendAbsenceInquiryModal from '../AbsenceInquiries/SendAbsenceInquiryModal';
+import SubstituteTeacherModal from '../../PrincipalDashboard/Timetable/SubstituteTeacherModal';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const STATUS_META = {
   pending_teacher: {
@@ -48,6 +53,7 @@ export default function DailyScheduleMonitorTab({
   const [monitor, setMonitor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [substituteTeacher, setSubstituteTeacher] = useState(null);
 
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState('all');
@@ -114,6 +120,8 @@ export default function DailyScheduleMonitorTab({
       return true;
     });
   }, [rows, search, filterMode, isPrincipal]);
+
+  const pag = usePagination(filteredRows, 10);
 
   const handleCopyLink = async (url) => {
     try {
@@ -273,7 +281,7 @@ export default function DailyScheduleMonitorTab({
                   </td>
                 </tr>
               ) : (
-                filteredRows.map((row) => {
+                pag.paginatedItems.map((row) => {
                   const latest = row.latest_inquiry;
                   const statusMeta = latest ? STATUS_META[latest.status] : null;
                   const canVpReview =
@@ -390,10 +398,18 @@ export default function DailyScheduleMonitorTab({
                       {/* Excuse / Notes */}
                       <td className="py-3 px-4 align-top max-w-xs">
                         {latest?.teacher_excuse ? (
-                          <div className="space-y-1">
-                            <p className="text-[#1A202C] dark:text-[#ECEFF4] leading-relaxed line-clamp-3">
-                              {latest.teacher_excuse}
-                            </p>
+                          <div className="space-y-1.5">
+                            <ContentModalButton
+                              label="عرض العذر"
+                              title="عذر المعلم"
+                              subtitle={`${row.name} — ${latest.inquiry_type_label} (${date})`}
+                              content={latest.teacher_excuse}
+                              metadata={[
+                                { label: 'الحالة', value: statusMeta?.label || latest.status_label },
+                                { label: 'قرار المدير', value: latest.principal_decision_label },
+                                { label: 'توصية الوكيل', value: latest.vp_decision_label },
+                              ]}
+                            />
                             <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
                               {latest.attachment_url && (
                                 <a
@@ -447,6 +463,17 @@ export default function DailyScheduleMonitorTab({
                             <span>استفسار غياب</span>
                           </button>
 
+                          {row.periods?.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setSubstituteTeacher(row)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#EEF5F2] dark:bg-[#1F332C] border border-[#1B5E4B]/30 text-[#1B5E4B] dark:text-[#7AC7AE] hover:bg-[#1B5E4B] hover:text-white text-[11px] font-bold cursor-pointer transition-colors"
+                            >
+                              <UserPlusIcon className="w-3.5 h-3.5" />
+                              <span>إضافة معلم بديل</span>
+                            </button>
+                          )}
+
                           {latest?.status === 'pending_teacher' && (
                             <>
                               <button
@@ -499,6 +526,13 @@ export default function DailyScheduleMonitorTab({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={pag.page}
+          totalPages={pag.totalPages}
+          totalItems={pag.totalItems}
+          perPage={pag.perPage}
+          onPageChange={pag.setPage}
+        />
       </div>
 
       {/* Send Absence Inquiry Modal */}
@@ -628,6 +662,18 @@ export default function DailyScheduleMonitorTab({
           </div>
         </div>
       )}
+
+      <SubstituteTeacherModal
+        isOpen={Boolean(substituteTeacher)}
+        onClose={() => setSubstituteTeacher(null)}
+        teacher={substituteTeacher}
+        date={date}
+        dayOfWeek={monitor?.day_of_week ?? new Date(date).getDay()}
+        apiPrefix={isPrincipal ? '/principal/timetable' : '/vice-principal/timetable'}
+        onAssigned={() => {
+          fetchMonitor?.(date, true);
+        }}
+      />
     </div>
   );
 }

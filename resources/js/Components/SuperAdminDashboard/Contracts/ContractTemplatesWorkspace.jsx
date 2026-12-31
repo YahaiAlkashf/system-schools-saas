@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import axios from 'axios';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 import { ArrowTopRightOnSquareIcon, CheckBadgeIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 
 export default function ContractTemplatesWorkspace({ template, variables = [], contracts = [], ownerSignature = null, ownerName = 'مالك المنصة' }) {
@@ -8,6 +10,7 @@ export default function ContractTemplatesWorkspace({ template, variables = [], c
     const [body, setBody] = useState(template?.body || '');
     const [saving, setSaving] = useState(false);
     const [toast, setToast] = useState('');
+    const contractsPag = usePagination(contracts, 10);
 
     const insertVar = (v) => setBody((b) => `${b} ${v}`);
 
@@ -127,7 +130,7 @@ export default function ContractTemplatesWorkspace({ template, variables = [], c
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {contracts.map((c) => (
+                                {contractsPag.paginatedItems.map((c) => (
                                     <tr key={c.id}>
                                         <td className="px-3 py-2 font-bold">{c.contract_number}</td>
                                         <td className="px-3 py-2 font-bold">{c.school_name}</td>
@@ -154,6 +157,14 @@ export default function ContractTemplatesWorkspace({ template, variables = [], c
                         </table>
                     </div>
                 )}
+                <TablePagination
+                    page={contractsPag.page}
+                    totalPages={contractsPag.totalPages}
+                    totalItems={contractsPag.totalItems}
+                    perPage={contractsPag.perPage}
+                    onPageChange={contractsPag.setPage}
+                    className="mt-3 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036]"
+                />
             </div>
         </div>
     );

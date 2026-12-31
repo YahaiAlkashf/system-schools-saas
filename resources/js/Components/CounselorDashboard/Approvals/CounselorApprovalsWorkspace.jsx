@@ -6,7 +6,6 @@ import {
   CheckBadgeIcon,
   ClipboardDocumentCheckIcon,
   DocumentTextIcon,
-  ExclamationTriangleIcon,
   EyeIcon,
   MagnifyingGlassIcon,
   PrinterIcon,
@@ -15,6 +14,9 @@ import DynamicFormPreview from '../../PrincipalDashboard/FormEngine/DynamicFormP
 import { hydrateFormStateFromRecord } from '../../PrincipalDashboard/FormEngine/formHelpers';
 import { downloadFormAsWord } from '../../PrincipalDashboard/FormEngine/exportFormWord';
 import { ALL_COUNSELOR_SCHEMAS } from '../Forms/counselorSchemas';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const STATUS_BADGE = {
   pending_approval: 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#1D4ED8] dark:text-[#93C5FD]',
@@ -38,6 +40,7 @@ export default function CounselorApprovalsWorkspace() {
   const [selectedSchema, setSelectedSchema] = useState(null);
   const [formState, setFormState] = useState(null);
   const [openingId, setOpeningId] = useState(null);
+  const pag = usePagination(records, 10);
 
   const fetchRecords = useCallback(async () => {
     setLoading(true);
@@ -146,6 +149,7 @@ export default function CounselorApprovalsWorkspace() {
             <p className="text-xs font-semibold text-[#5A6577]">لا توجد معاملات في هذه القائمة حالياً.</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -159,7 +163,7 @@ export default function CounselorApprovalsWorkspace() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {records.map((rec) => (
+                {pag.paginatedItems.map((rec) => (
                   <tr key={rec.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <span className="px-2 py-0.5 rounded bg-[#EEF2F7] dark:bg-[#252A30] text-[#1F3A5F] dark:text-[#93C5FD] text-[11px] font-bold">
@@ -168,10 +172,23 @@ export default function CounselorApprovalsWorkspace() {
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="font-semibold text-[#1A202C] dark:text-[#ECEFF4]">{rec.title}</div>
-                      {rec.status === 'returned' && rec.review_notes && (
-                        <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#B91C1C] dark:text-[#FCA5A5]">
-                          <ExclamationTriangleIcon className="w-3.5 h-3.5 shrink-0" />
-                          <span>ملاحظة المدير: {rec.review_notes}</span>
+                      {rec.review_notes && (
+                        <div className="mt-1">
+                          <ContentModalButton
+                            label="عرض الملاحظة"
+                            title="ملاحظة المدير"
+                            subtitle={`${rec.title} — نموذج ${rec.form_code}`}
+                            content={rec.review_notes}
+                            metadata={[
+                              { label: 'الحالة', value: rec.status_label },
+                              { label: 'المعني / الموضوع', value: rec.subject_name },
+                            ]}
+                            className={
+                              rec.status === 'returned'
+                                ? 'border-red-200 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100'
+                                : ''
+                            }
+                          />
                         </div>
                       )}
                     </td>
@@ -200,6 +217,14 @@ export default function CounselorApprovalsWorkspace() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            totalItems={pag.totalItems}
+            perPage={pag.perPage}
+            onPageChange={pag.setPage}
+          />
+          </>
         )}
       </div>
     </div>

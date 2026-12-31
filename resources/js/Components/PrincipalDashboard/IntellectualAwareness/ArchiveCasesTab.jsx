@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { LockClosedIcon, PlusIcon } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 export default function ArchiveCasesTab({ cases, caseStatuses, anonymize, onCreateCase, onUpdateCase }) {
     const [saving, setSaving] = useState(false);
     const [busyId, setBusyId] = useState(null);
+    const casesPag = usePagination(cases, 10);
     const [form, setForm] = useState({
         student_name: '',
         grade: '',
@@ -116,6 +120,7 @@ export default function ArchiveCasesTab({ cases, caseStatuses, anonymize, onCrea
                         لا توجد حالات مسجلة في الأرشيف السري حتى الآن.
                     </div>
                 ) : (
+                    <>
                     <div className="overflow-x-auto">
                         <table className="w-full text-right text-xs">
                             <thead>
@@ -128,14 +133,26 @@ export default function ArchiveCasesTab({ cases, caseStatuses, anonymize, onCrea
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
-                                {cases.map((c) => (
+                                {casesPag.paginatedItems.map((c) => (
                                     <tr key={c.id}>
                                         <td className="py-2.5 font-mono text-[11px] font-bold text-[#1B5E4B]">{c.case_code}</td>
                                         <td className="py-2.5 font-bold text-slate-800 dark:text-white">
                                             {anonymize ? c.masked_name : c.student_name}
                                         </td>
                                         <td className="py-2.5 text-slate-500">{c.grade || '—'}</td>
-                                        <td className="py-2.5">{c.action_taken}</td>
+                                        <td className="py-2.5">
+                                            <ContentModalButton
+                                                label="عرض الإجراء"
+                                                title="الإجراء التربوي المتخذ"
+                                                subtitle={`${c.case_code} — ${anonymize ? c.masked_name : c.student_name}`}
+                                                content={[c.action_taken, c.notes ? `ملاحظات:\n${c.notes}` : null].filter(Boolean).join('\n\n')}
+                                                metadata={[
+                                                    { label: 'الرمز', value: c.case_code },
+                                                    { label: 'الطالب', value: anonymize ? c.masked_name : c.student_name },
+                                                    { label: 'الصف', value: c.grade },
+                                                ]}
+                                            />
+                                        </td>
                                         <td className="py-2.5">
                                             <select
                                                 disabled={busyId === c.id}
@@ -155,6 +172,14 @@ export default function ArchiveCasesTab({ cases, caseStatuses, anonymize, onCrea
                             </tbody>
                         </table>
                     </div>
+                    <TablePagination
+                        page={casesPag.page}
+                        totalPages={casesPag.totalPages}
+                        totalItems={casesPag.totalItems}
+                        perPage={casesPag.perPage}
+                        onPageChange={casesPag.setPage}
+                    />
+                    </>
                 )}
             </div>
         </div>

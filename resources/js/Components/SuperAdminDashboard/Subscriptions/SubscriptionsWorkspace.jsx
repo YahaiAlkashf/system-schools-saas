@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import axios from 'axios';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 import {
   ArrowPathIcon,
   BanknotesIcon,
@@ -115,6 +117,8 @@ export default function SubscriptionsWorkspace({ initialData }) {
       return true;
     });
   }, [data.schools, search, filter]);
+
+  const pag = usePagination(filteredSchools, 10);
 
   const stats = data.stats || {};
 
@@ -308,7 +312,7 @@ export default function SubscriptionsWorkspace({ initialData }) {
                   </td>
                 </tr>
               ) : (
-                filteredSchools.map((s) => {
+                pag.paginatedItems.map((s) => {
                   const busy = busySchoolId === s.id;
                   return (
                     <tr key={s.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
@@ -408,6 +412,13 @@ export default function SubscriptionsWorkspace({ initialData }) {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={pag.page}
+          totalPages={pag.totalPages}
+          totalItems={pag.totalItems}
+          perPage={pag.perPage}
+          onPageChange={pag.setPage}
+        />
       </div>
 
       <EditSubscriptionModal

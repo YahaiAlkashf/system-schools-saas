@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { PlusIcon } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const MONTHS = [
     { num: 1, label: 'محرم' },
@@ -16,6 +19,7 @@ const MONTHS = [
 
 export default function SurveysTab({ surveys, targetGroups, onCreateSurvey }) {
     const [saving, setSaving] = useState(false);
+    const surveysPag = usePagination(surveys, 10);
     const [form, setForm] = useState({
         month_number: 1,
         month_label: 'محرم',
@@ -118,6 +122,7 @@ export default function SurveysTab({ surveys, targetGroups, onCreateSurvey }) {
                         لم يتم تسجيل أي استبيانات شهرية بعد.
                     </div>
                 ) : (
+                    <>
                     <div className="overflow-x-auto">
                         <table className="w-full text-right text-xs">
                             <thead>
@@ -130,7 +135,7 @@ export default function SurveysTab({ surveys, targetGroups, onCreateSurvey }) {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
-                                {surveys.map((s) => (
+                                {surveysPag.paginatedItems.map((s) => (
                                     <tr key={s.id}>
                                         <td className="py-2.5 font-bold text-slate-800 dark:text-white">{s.month_label}</td>
                                         <td className="py-2.5">{s.target_label}</td>
@@ -146,12 +151,33 @@ export default function SurveysTab({ surveys, targetGroups, onCreateSurvey }) {
                                                 <span className="font-bold text-emerald-700">{s.satisfaction_pct}%</span>
                                             </div>
                                         </td>
-                                        <td className="py-2.5 text-slate-500">{s.notes || '—'}</td>
+                                        <td className="py-2.5">
+                                            <ContentModalButton
+                                                label="عرض الملاحظات"
+                                                title="ملاحظات وتوصيات الاستبيان"
+                                                subtitle={`${s.month_label} — ${s.target_label}`}
+                                                content={s.notes}
+                                                metadata={[
+                                                    { label: 'الشهر', value: s.month_label },
+                                                    { label: 'الفئة', value: s.target_label },
+                                                    { label: 'المشاركون', value: s.responses_count },
+                                                    { label: 'نسبة الرضا', value: `${s.satisfaction_pct}%` },
+                                                ]}
+                                            />
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
+                    <TablePagination
+                        page={surveysPag.page}
+                        totalPages={surveysPag.totalPages}
+                        totalItems={surveysPag.totalItems}
+                        perPage={surveysPag.perPage}
+                        onPageChange={surveysPag.setPage}
+                    />
+                    </>
                 )}
             </div>
         </div>

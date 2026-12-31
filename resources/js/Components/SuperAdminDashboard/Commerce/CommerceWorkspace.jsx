@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { confirmDialog } from '../../../Context/ConfirmContext';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 import axios from 'axios';
 import QRCode from 'qrcode';
 import {
@@ -48,6 +50,10 @@ export default function CommerceWorkspace({
   const [affiliates, setAffiliates] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [feedback, setFeedback] = useState(null);
+
+  const invoicesPag = usePagination(invoices, 10);
+  const couponsPag = usePagination(coupons, 10);
+  const affiliatesPag = usePagination(affiliates, 10);
 
   // Modals
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -308,62 +314,71 @@ export default function CommerceWorkspace({
 
         {/* Tab 1: Invoices */}
         {activeTab === 'invoices' && (
-          <div className="p-5 overflow-x-auto">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
-                  <th className="py-2.5 px-3">رقم الفاتورة</th>
-                  <th className="py-2.5 px-3">المدرسة / الباقة</th>
-                  <th className="py-2.5 px-3">قبل الضريبة</th>
-                  <th className="py-2.5 px-3">الخصم</th>
-                  <th className="py-2.5 px-3">ضريبة 15%</th>
-                  <th className="py-2.5 px-3">الإجمالي</th>
-                  <th className="py-2.5 px-3">الحالة</th>
-                  <th className="py-2.5 px-3 text-center">ZATCA / حذف</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {loading ? (
-                  <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">جاري التحميل...</td></tr>
-                ) : invoices.length === 0 ? (
-                  <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">لا توجد فواتير ضريبية بعد.</td></tr>
-                ) : (
-                  invoices.map((inv) => (
-                    <tr key={inv.id}>
-                      <td className="py-2.5 px-3 font-mono font-bold text-[#1B5E4B]">{inv.invoice_number}</td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-bold">{inv.school_name}</div>
-                        <div className="text-[11px] text-[#5A6577]">{inv.plan_name}</div>
-                      </td>
-                      <td className="py-2.5 px-3 tabular-nums">{formatMoney(inv.subtotal)}</td>
-                      <td className="py-2.5 px-3 tabular-nums text-emerald-700">{formatMoney(inv.discount_amount)}</td>
-                      <td className="py-2.5 px-3 tabular-nums">{formatMoney(inv.vat_amount)}</td>
-                      <td className="py-2.5 px-3 font-extrabold tabular-nums">{formatMoney(inv.total_amount)}</td>
-                      <td className="py-2.5 px-3">
-                        <select
-                          value={inv.status}
-                          onChange={(e) => updateInvStatus(inv.id, e.target.value)}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${INV_BADGE[inv.status] || ''}`}
-                        >
-                          {invoiceStatuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                        </select>
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button type="button" onClick={() => openZatcaInvoice(inv)} className="px-2 py-1 rounded bg-[#EEF5F2] text-[#1B5E4B] font-bold text-[11px]">
-                            طباعة QR
-                          </button>
-                          <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف الفاتورة رقم ${inv.invoice_number || inv.id}؟`))) return; await axios.delete(`/super-admin/commerce/invoices/${inv.id}`); fetchData(); }} className="text-rose-600 p-1">
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="p-5 overflow-x-auto">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
+                    <th className="py-2.5 px-3">رقم الفاتورة</th>
+                    <th className="py-2.5 px-3">المدرسة / الباقة</th>
+                    <th className="py-2.5 px-3">قبل الضريبة</th>
+                    <th className="py-2.5 px-3">الخصم</th>
+                    <th className="py-2.5 px-3">ضريبة 15%</th>
+                    <th className="py-2.5 px-3">الإجمالي</th>
+                    <th className="py-2.5 px-3">الحالة</th>
+                    <th className="py-2.5 px-3 text-center">ZATCA / حذف</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {loading ? (
+                    <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">جاري التحميل...</td></tr>
+                  ) : invoices.length === 0 ? (
+                    <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">لا توجد فواتير ضريبية بعد.</td></tr>
+                  ) : (
+                    invoicesPag.paginatedItems.map((inv) => (
+                      <tr key={inv.id}>
+                        <td className="py-2.5 px-3 font-mono font-bold text-[#1B5E4B]">{inv.invoice_number}</td>
+                        <td className="py-2.5 px-3">
+                          <div className="font-bold">{inv.school_name}</div>
+                          <div className="text-[11px] text-[#5A6577]">{inv.plan_name}</div>
+                        </td>
+                        <td className="py-2.5 px-3 tabular-nums">{formatMoney(inv.subtotal)}</td>
+                        <td className="py-2.5 px-3 tabular-nums text-emerald-700">{formatMoney(inv.discount_amount)}</td>
+                        <td className="py-2.5 px-3 tabular-nums">{formatMoney(inv.vat_amount)}</td>
+                        <td className="py-2.5 px-3 font-extrabold tabular-nums">{formatMoney(inv.total_amount)}</td>
+                        <td className="py-2.5 px-3">
+                          <select
+                            value={inv.status}
+                            onChange={(e) => updateInvStatus(inv.id, e.target.value)}
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${INV_BADGE[inv.status] || ''}`}
+                          >
+                            {invoiceStatuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                          </select>
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button type="button" onClick={() => openZatcaInvoice(inv)} className="px-2 py-1 rounded bg-[#EEF5F2] text-[#1B5E4B] font-bold text-[11px]">
+                              طباعة QR
+                            </button>
+                            <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف الفاتورة رقم ${inv.invoice_number || inv.id}؟`))) return; await axios.delete(`/super-admin/commerce/invoices/${inv.id}`); fetchData(); }} className="text-rose-600 p-1">
+                              <TrashIcon className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              page={invoicesPag.page}
+              totalPages={invoicesPag.totalPages}
+              totalItems={invoicesPag.totalItems}
+              perPage={invoicesPag.perPage}
+              onPageChange={invoicesPag.setPage}
+            />
+          </>
         )}
 
         {/* Tab 2: Plans */}
@@ -394,72 +409,90 @@ export default function CommerceWorkspace({
 
         {/* Tab 3: Coupons */}
         {activeTab === 'coupons' && (
-          <div className="p-5 overflow-x-auto">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
-                  <th className="py-2 px-3">الكود</th>
-                  <th className="py-2 px-3">الباقة المرتبطة</th>
-                  <th className="py-2 px-3">النوع</th>
-                  <th className="py-2 px-3">القيمة</th>
-                  <th className="py-2 px-3">الاستخدام</th>
-                  <th className="py-2 px-3">الحالة</th>
-                  <th className="py-2 px-3 text-center">إجراء</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {coupons.map((c) => (
-                  <tr key={c.id}>
-                    <td className="py-2 px-3 font-mono font-extrabold text-[#1B5E4B]">{c.code}</td>
-                    <td className="py-2 px-3 text-xs">{c.plan_name || 'جميع الباقات'}</td>
-                    <td className="py-2 px-3">{c.discount_type_label}</td>
-                    <td className="py-2 px-3 font-mono font-bold">{c.discount_value}</td>
-                    <td className="py-2 px-3 tabular-nums">{c.used_count} / {c.max_uses}</td>
-                    <td className="py-2 px-3">
-                      <button type="button" onClick={async () => { await axios.patch(`/super-admin/commerce/coupons/${c.id}/toggle`); fetchData(); }} className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${c.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
-                        {c.is_active ? 'مفعّل' : 'موقوف'}
-                      </button>
-                    </td>
-                    <td className="py-2 px-3 text-center">
-                      <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف كوبون الخصم "${c.code}"؟`))) return; await axios.delete(`/super-admin/commerce/coupons/${c.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
-                    </td>
+          <>
+            <div className="p-5 overflow-x-auto">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
+                    <th className="py-2 px-3">الكود</th>
+                    <th className="py-2 px-3">الباقة المرتبطة</th>
+                    <th className="py-2 px-3">النوع</th>
+                    <th className="py-2 px-3">القيمة</th>
+                    <th className="py-2 px-3">الاستخدام</th>
+                    <th className="py-2 px-3">الحالة</th>
+                    <th className="py-2 px-3 text-center">إجراء</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y">
+                  {couponsPag.paginatedItems.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-2 px-3 font-mono font-extrabold text-[#1B5E4B]">{c.code}</td>
+                      <td className="py-2 px-3 text-xs">{c.plan_name || 'جميع الباقات'}</td>
+                      <td className="py-2 px-3">{c.discount_type_label}</td>
+                      <td className="py-2 px-3 font-mono font-bold">{c.discount_value}</td>
+                      <td className="py-2 px-3 tabular-nums">{c.used_count} / {c.max_uses}</td>
+                      <td className="py-2 px-3">
+                        <button type="button" onClick={async () => { await axios.patch(`/super-admin/commerce/coupons/${c.id}/toggle`); fetchData(); }} className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${c.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
+                          {c.is_active ? 'مفعّل' : 'موقوف'}
+                        </button>
+                      </td>
+                      <td className="py-2 px-3 text-center">
+                        <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف كوبون الخصم "${c.code}"؟`))) return; await axios.delete(`/super-admin/commerce/coupons/${c.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              page={couponsPag.page}
+              totalPages={couponsPag.totalPages}
+              totalItems={couponsPag.totalItems}
+              perPage={couponsPag.perPage}
+              onPageChange={couponsPag.setPage}
+            />
+          </>
         )}
 
         {/* Tab 4: Affiliates */}
         {activeTab === 'affiliates' && (
-          <div className="p-5 overflow-x-auto">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
-                  <th className="py-2 px-3">المسوّق</th>
-                  <th className="py-2 px-3">كود الإحالة</th>
-                  <th className="py-2 px-3">العمولة (%)</th>
-                  <th className="py-2 px-3">الإحالات</th>
-                  <th className="py-2 px-3">إجمالي الأرباح</th>
-                  <th className="py-2 px-3 text-center">حذف</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {affiliates.map((a) => (
-                  <tr key={a.id}>
-                    <td className="py-2 px-3 font-bold">{a.name}</td>
-                    <td className="py-2 px-3 font-mono font-bold text-[#1B5E4B]">{a.referral_code}</td>
-                    <td className="py-2 px-3 font-mono">{a.commission_pct}%</td>
-                    <td className="py-2 px-3 tabular-nums">{a.referrals_count}</td>
-                    <td className="py-2 px-3 font-bold text-emerald-700 tabular-nums">{formatMoney(a.total_earned)} ريال</td>
-                    <td className="py-2 px-3 text-center">
-                      <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف المسوّق "${a.name}"؟`))) return; await axios.delete(`/super-admin/commerce/affiliates/${a.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
-                    </td>
+          <>
+            <div className="p-5 overflow-x-auto">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F9FB] border-y text-[#5A6577]">
+                    <th className="py-2 px-3">المسوّق</th>
+                    <th className="py-2 px-3">كود الإحالة</th>
+                    <th className="py-2 px-3">العمولة (%)</th>
+                    <th className="py-2 px-3">الإحالات</th>
+                    <th className="py-2 px-3">إجمالي الأرباح</th>
+                    <th className="py-2 px-3 text-center">حذف</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y">
+                  {affiliatesPag.paginatedItems.map((a) => (
+                    <tr key={a.id}>
+                      <td className="py-2 px-3 font-bold">{a.name}</td>
+                      <td className="py-2 px-3 font-mono font-bold text-[#1B5E4B]">{a.referral_code}</td>
+                      <td className="py-2 px-3 font-mono">{a.commission_pct}%</td>
+                      <td className="py-2 px-3 tabular-nums">{a.referrals_count}</td>
+                      <td className="py-2 px-3 font-bold text-emerald-700 tabular-nums">{formatMoney(a.total_earned)} ريال</td>
+                      <td className="py-2 px-3 text-center">
+                        <button type="button" onClick={async () => { if (!(await confirmDialog(`هل أنت متأكد من حذف المسوّق "${a.name}"؟`))) return; await axios.delete(`/super-admin/commerce/affiliates/${a.id}`); fetchData(); }} className="text-rose-600"><TrashIcon className="w-4 h-4" /></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              page={affiliatesPag.page}
+              totalPages={affiliatesPag.totalPages}
+              totalItems={affiliatesPag.totalItems}
+              perPage={affiliatesPag.perPage}
+              onPageChange={affiliatesPag.setPage}
+            />
+          </>
         )}
       </div>
 

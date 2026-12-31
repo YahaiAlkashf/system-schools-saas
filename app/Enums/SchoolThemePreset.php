@@ -4,20 +4,20 @@ namespace App\Enums;
 
 enum SchoolThemePreset: string
 {
-    case EMERALD = '#1B5E4B';
+    case BOYS = '#1B5E4B';
+    case LAVENDER = '#7C3AED';
+    case GIRLS = '#9D174D';
     case NAVY = '#1E3A5F';
-    case ROYAL_PURPLE = '#7C3AED';
     case HERITAGE_GOLD = '#B45309';
-    case OCEAN_BLUE = '#0369A1';
 
     public function label(): string
     {
         return match ($this) {
-            self::EMERALD => 'الأخضر الوزاري الرسمي',
-            self::NAVY => 'الكحلي التنفيذي',
-            self::ROYAL_PURPLE => 'البنفسجي الملكي (بنات)',
-            self::HERITAGE_GOLD => 'الذهبي التراثي',
-            self::OCEAN_BLUE => 'الأزرق التعليمي',
+            self::BOYS => 'بنين (الأخضر الوزاري)',
+            self::LAVENDER => 'خزامى (Lavender)',
+            self::GIRLS => 'بنات (الوردي الرسمي)',
+            self::NAVY => 'كحلي تنفيذي',
+            self::HERITAGE_GOLD => 'ذهبي تراثي',
         };
     }
 

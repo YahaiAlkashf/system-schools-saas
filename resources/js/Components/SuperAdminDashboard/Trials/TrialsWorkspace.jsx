@@ -1,6 +1,8 @@
 import { confirmDialog } from '../../../Context/ConfirmContext';
 import { useMemo, useState } from 'react';
 import axios from 'axios';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 import {
   ArrowTrendingUpIcon,
   CheckCircleIcon,
@@ -111,6 +113,8 @@ export default function TrialsWorkspace({ initialData }) {
         (t.principal?.email || '').toLowerCase().includes(q)
     );
   }, [data.trials, search]);
+
+  const pag = usePagination(filteredTrials, 10);
 
   const stats = data.stats || {};
 
@@ -226,7 +230,7 @@ export default function TrialsWorkspace({ initialData }) {
                   </td>
                 </tr>
               ) : (
-                filteredTrials.map((t) => {
+                pag.paginatedItems.map((t) => {
                   const busy = busyId === t.id;
                   const isActive = t.subscription_status === 'active';
                   return (
@@ -330,6 +334,13 @@ export default function TrialsWorkspace({ initialData }) {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={pag.page}
+          totalPages={pag.totalPages}
+          totalItems={pag.totalItems}
+          perPage={pag.perPage}
+          onPageChange={pag.setPage}
+        />
       </div>
 
       <CreateTrialModal

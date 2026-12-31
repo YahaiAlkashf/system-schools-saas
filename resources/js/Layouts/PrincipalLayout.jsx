@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import Sidebar from '../Components/PrincipalDashboard/Common/Sidebar';
 import Header from '../Components/PrincipalDashboard/Common/Header';
 import FirstLoginDisclaimerModal from '../Components/PrincipalDashboard/Compliance/FirstLoginDisclaimerModal';
@@ -5,6 +6,7 @@ import { useTranslation } from '../hooks/useTranslation';
 
 export default function PrincipalLayout({ children }) {
   const { dir } = useTranslation();
+  const { flash } = usePage().props;
 
   return (
     <div
@@ -17,6 +19,16 @@ export default function PrincipalLayout({ children }) {
         <Header />
         <main className="flex-1 p-6 sm:p-8">
           <div className="space-y-5 max-w-6xl mx-auto w-full">
+            {flash?.error && (
+              <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-bold text-rose-800 dark:text-rose-200">
+                {flash.error}
+              </div>
+            )}
+            {flash?.success && (
+              <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                {flash.success}
+              </div>
+            )}
             {children}
           </div>
         </main>

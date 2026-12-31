@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { MagnifyingGlassIcon, PaperAirplaneIcon, PrinterIcon } from '@heroicons/react/24/outline';
 import SendAbsenceInquiryModal from '../AbsenceInquiries/SendAbsenceInquiryModal';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function VpTeachersDirectory({ teachers = [] }) {
   const [search, setSearch] = useState('');
@@ -17,6 +19,8 @@ export default function VpTeachersDirectory({ teachers = [] }) {
         (t.job_number || '').toLowerCase().includes(q)
     );
   }, [teachers, search]);
+
+  const pag = usePagination(filtered, 10);
 
   return (
     <div className="space-y-4">
@@ -74,7 +78,7 @@ export default function VpTeachersDirectory({ teachers = [] }) {
                   </td>
                 </tr>
               ) : (
-                filtered.map((t) => (
+                pag.paginatedItems.map((t) => (
                   <tr key={t.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{t.name}</div>
@@ -108,6 +112,14 @@ export default function VpTeachersDirectory({ teachers = [] }) {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={pag.page}
+          totalPages={pag.totalPages}
+          totalItems={pag.totalItems}
+          perPage={pag.perPage}
+          onPageChange={pag.setPage}
+          className="no-print"
+        />
       </div>
 
       <SendAbsenceInquiryModal

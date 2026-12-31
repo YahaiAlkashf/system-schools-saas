@@ -9,6 +9,9 @@ import {
   PrinterIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const CATEGORIES = [
   { value: 'maintenance', label: 'صيانة مباني وتكييف وكهرباء' },
@@ -49,6 +52,7 @@ export default function AdminTicketsWorkspace() {
   });
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const pag = usePagination(tickets, 10);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -311,6 +315,7 @@ export default function AdminTicketsWorkspace() {
             <p className="text-xs font-semibold text-[#5A6577]">لا توجد بلاغات مسجلة في هذه القائمة.</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -325,7 +330,7 @@ export default function AdminTicketsWorkspace() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {tickets.map((t) => (
+                {pag.paginatedItems.map((t) => (
                   <tr key={t.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-2.5 px-3 font-mono font-bold text-[#1F3A5F] dark:text-[#93C5FD] whitespace-nowrap">
                       {t.ticket_number}
@@ -333,6 +338,22 @@ export default function AdminTicketsWorkspace() {
                     <td className="py-2.5 px-3">
                       <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{t.title}</div>
                       <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF]">{t.category_label}</div>
+                      {t.details && (
+                        <div className="mt-1 no-print">
+                          <ContentModalButton
+                            label="عرض البلاغ"
+                            title={t.title}
+                            subtitle={`${t.ticket_number} — ${t.category_label}`}
+                            content={t.details}
+                            metadata={[
+                              { label: 'الجهة المرفوع لها', value: t.target_entity },
+                              { label: 'الرقم المرجعي', value: t.reference_no },
+                              { label: 'الأولوية', value: t.priority_label },
+                              { label: 'الحالة', value: t.status_label },
+                            ]}
+                          />
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 text-[#4A5568] dark:text-[#9AA3AF]">
                       <div>{t.target_entity || '—'}</div>
@@ -376,6 +397,15 @@ export default function AdminTicketsWorkspace() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            totalItems={pag.totalItems}
+            perPage={pag.perPage}
+            onPageChange={pag.setPage}
+            className="no-print"
+          />
+          </>
         )}
       </div>
     </div>

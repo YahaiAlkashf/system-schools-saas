@@ -8,6 +8,9 @@ import {
   PaperAirplaneIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const STATUS_BADGES = {
   pending_teacher: 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300',
@@ -28,6 +31,7 @@ export default function AbsenceInquiriesPanel() {
   const [vpReviewNotes, setVpReviewNotes] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [toast, setToast] = useState(null);
+  const pag = usePagination(inquiries, 10);
 
   const showToast = useCallback((text, type = 'success') => {
     setToast({ text, type });
@@ -184,7 +188,7 @@ export default function AbsenceInquiriesPanel() {
                   </td>
                 </tr>
               ) : (
-                inquiries.map((inq) => (
+                pag.paginatedItems.map((inq) => (
                   <tr key={inq.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{inq.teacher_name}</div>
@@ -204,8 +208,19 @@ export default function AbsenceInquiriesPanel() {
                     </td>
                     <td className="py-3 px-4 max-w-xs">
                       {inq.teacher_excuse ? (
-                        <div className="space-y-1">
-                          <p className="text-[#1A202C] dark:text-[#ECEFF4] line-clamp-2">{inq.teacher_excuse}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <ContentModalButton
+                            label="عرض العذر"
+                            title="عذر المعلم"
+                            subtitle={`${inq.teacher_name} — ${inq.inquiry_type_label} (${inq.incident_date})`}
+                            content={inq.teacher_excuse}
+                            metadata={[
+                              { label: 'رقم الاستفسار', value: inq.inquiry_number },
+                              { label: 'الحالة', value: inq.status_label },
+                              { label: 'توصية الوكيل', value: inq.vp_decision_label },
+                              { label: 'ملاحظة المدير', value: inq.principal_notes },
+                            ]}
+                          />
                           {inq.attachment_url && (
                             <a
                               href={inq.attachment_url}
@@ -221,9 +236,15 @@ export default function AbsenceInquiriesPanel() {
                         <span className="text-[#7A869A]">بانتظار رد المعلم...</span>
                       )}
                       {inq.principal_notes && inq.status === 'returned_to_vp' && (
-                        <p className="mt-1 text-[11px] text-red-600 font-semibold">
-                          ملاحظة المدير: {inq.principal_notes}
-                        </p>
+                        <div className="mt-1">
+                          <ContentModalButton
+                            label="عرض الملاحظة"
+                            title="ملاحظة المدير"
+                            subtitle={`${inq.teacher_name} — ${inq.inquiry_number}`}
+                            content={inq.principal_notes}
+                            className="border-red-200 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100"
+                          />
+                        </div>
                       )}
                     </td>
                     <td className="py-3 px-4">
@@ -292,6 +313,13 @@ export default function AbsenceInquiriesPanel() {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={pag.page}
+          totalPages={pag.totalPages}
+          totalItems={pag.totalItems}
+          perPage={pag.perPage}
+          onPageChange={pag.setPage}
+        />
       </div>
 
       {/* VP Review & Forward Modal */}

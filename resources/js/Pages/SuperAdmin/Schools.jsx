@@ -15,7 +15,7 @@ export default function Schools({ initialSchools, educationTypes = [], activePla
   const [pagination, setPagination] = useState({
     current_page: initialSchools?.current_page || 1,
     last_page: initialSchools?.last_page || 1,
-    per_page: initialSchools?.per_page || 6,
+    per_page: initialSchools?.per_page || 10,
     total: initialSchools?.total || 0,
     from: initialSchools?.from || 0,
     to: initialSchools?.to || 0,
@@ -40,7 +40,7 @@ export default function Schools({ initialSchools, educationTypes = [], activePla
           page,
           search: searchQuery,
           education_type: eduType,
-          per_page: 6,
+          per_page: 10,
         },
       });
 

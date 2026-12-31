@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Head } from '@inertiajs/react';
 import axios from 'axios';
 import SuperAdminLayout from '../../Layouts/SuperAdminLayout';
+import usePagination from '../../hooks/usePagination';
+import TablePagination from '../../Components/Common/TablePagination';
+import { ContentModalButton } from '../../Components/Common/ContentDetailModal';
 import {
     ArrowPathIcon,
     ArrowTopRightOnSquareIcon,
@@ -14,6 +17,9 @@ export default function MarketersHub({ directorates = [] }) {
     const [loading, setLoading] = useState(true);
     const [toast, setToast] = useState('');
     const [sending, setSending] = useState(false);
+
+    const affiliatesPag = usePagination(data.affiliates || [], 10);
+    const messagesPag = usePagination(data.messages || [], 10);
 
     const [msgForm, setMsgForm] = useState({
         directorate_name: directorates[0] || 'إدارة تعليم الرياض',
@@ -121,7 +127,7 @@ export default function MarketersHub({ directorates = [] }) {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {data.affiliates.map((a) => (
+                                    {affiliatesPag.paginatedItems.map((a) => (
                                         <tr key={a.id}>
                                             <td className="px-3 py-2 font-bold">{a.name}</td>
                                             <td className="px-3 py-2">{a.referral_code}</td>
@@ -158,6 +164,14 @@ export default function MarketersHub({ directorates = [] }) {
                             </table>
                         </div>
                     )}
+                    <TablePagination
+                        page={affiliatesPag.page}
+                        totalPages={affiliatesPag.totalPages}
+                        totalItems={affiliatesPag.totalItems}
+                        perPage={affiliatesPag.perPage}
+                        onPageChange={affiliatesPag.setPage}
+                        className="mt-3 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036]"
+                    />
                 </div>
 
                 {/* 16 Education Directorates Correspondence */}
@@ -207,18 +221,38 @@ export default function MarketersHub({ directorates = [] }) {
                             <p className="py-6 text-center text-xs text-slate-400">لا توجد مراسلات صادرة بعد.</p>
                         ) : (
                             <div className="space-y-2.5">
-                                {data.messages.map((m) => (
+                                {messagesPag.paginatedItems.map((m) => (
                                     <div key={m.id} className="rounded-xl border border-slate-100 p-3 text-xs">
-                                        <div className="flex items-center justify-between">
+                                        <div className="flex items-center justify-between gap-2">
                                             <span className="font-bold text-[#1B5E4B]">{m.directorate_name} • {m.reference_number}</span>
                                             <span className="text-slate-400">{m.sent_at}</span>
                                         </div>
-                                        <div className="mt-1 font-bold text-slate-800">{m.subject}</div>
-                                        <p className="mt-1 text-slate-600">{m.message_body}</p>
+                                        <div className="mt-1.5 flex items-center justify-between gap-2 flex-wrap">
+                                            <div className="font-bold text-slate-800">{m.subject}</div>
+                                            <ContentModalButton
+                                                label="عرض نص الخطاب"
+                                                title={m.subject || 'نص الخطاب الرسمي'}
+                                                subtitle={`${m.directorate_name} • ${m.reference_number}`}
+                                                content={m.message_body}
+                                                metadata={[
+                                                    { label: 'إدارة التعليم', value: m.directorate_name },
+                                                    { label: 'الرقم المرجعي', value: m.reference_number },
+                                                    { label: 'تاريخ الإرسال', value: m.sent_at },
+                                                ]}
+                                            />
+                                        </div>
                                     </div>
                                 ))}
                             </div>
                         )}
+                        <TablePagination
+                            page={messagesPag.page}
+                            totalPages={messagesPag.totalPages}
+                            totalItems={messagesPag.totalItems}
+                            perPage={messagesPag.perPage}
+                            onPageChange={messagesPag.setPage}
+                            className="mt-3 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036]"
+                        />
                     </div>
                 </div>
             </div>

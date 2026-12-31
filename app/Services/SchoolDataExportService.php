@@ -106,10 +106,10 @@ class SchoolDataExportService
             ['الرقم', 'النوع', 'العنوان', 'المعني', 'الحالة', 'تاريخ الإنشاء'],
             $forms->map(fn (SchoolFormRecord $f) => [
                 $f->id,
-                $f->form_key ?? '',
+                $f->form_key instanceof \BackedEnum ? $f->form_key->value : (string) ($f->form_key ?? ''),
                 $f->title ?? '',
                 $f->subject_name ?? '',
-                $f->status instanceof \BackedEnum ? $f->status->value : (string) $f->status,
+                $f->status instanceof \BackedEnum ? $f->status->value : (string) ($f->status ?? ''),
                 $f->created_at?->toDateTimeString() ?? '',
             ])->all()
         );
@@ -292,12 +292,41 @@ class SchoolDataExportService
         fwrite($handle, "\xEF\xBB\xBF"); // UTF-8 BOM for Arabic Excel compatibility
         fputcsv($handle, $headers);
         foreach ($rows as $row) {
-            fputcsv($handle, $row);
+            fputcsv($handle, array_map(fn ($value) => $this->normalizeCsvCell($value), $row));
         }
         rewind($handle);
         $csv = stream_get_contents($handle);
         fclose($handle);
 
         return (string) $csv;
+    }
+
+    private function normalizeCsvCell(mixed $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+        if ($value instanceof \BackedEnum) {
+            return (string) $value->value;
+        }
+        if ($value instanceof \UnitEnum) {
+            return $value->name;
+        }
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d H:i:s');
+        }
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+        if (is_array($value)) {
+            return json_encode($value, JSON_UNESCAPED_UNICODE) ?: '';
+        }
+        if (is_object($value)) {
+            return method_exists($value, '__toString')
+                ? (string) $value
+                : (json_encode($value, JSON_UNESCAPED_UNICODE) ?: '');
+        }
+
+        return (string) $value;
     }
 }

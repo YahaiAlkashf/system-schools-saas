@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Head } from '@inertiajs/react';
 import axios from 'axios';
 import SuperAdminLayout from '../../Layouts/SuperAdminLayout';
+import usePagination from '../../hooks/usePagination';
+import TablePagination from '../../Components/Common/TablePagination';
 import { ChartBarIcon } from '@heroicons/react/24/outline';
 
 export default function SalesAnalytics() {
@@ -27,6 +29,7 @@ export default function SalesAnalytics() {
 
     const s = data.summary || {};
     const series = data.series || [];
+    const seriesPag = usePagination(series, 10);
     const maxVal = Math.max(100, ...series.map((r) => Math.max(r.revenue, r.expenses, Math.abs(r.profit))));
 
     return (
@@ -136,7 +139,7 @@ export default function SalesAnalytics() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {series.map((pt, i) => (
+                                {seriesPag.paginatedItems.map((pt, i) => (
                                     <tr key={i}>
                                         <td className="px-3 py-2 font-bold">{pt.label}</td>
                                         <td className="px-3 py-2">{pt.sales_count}</td>
@@ -148,6 +151,14 @@ export default function SalesAnalytics() {
                             </tbody>
                         </table>
                     </div>
+                    <TablePagination
+                        page={seriesPag.page}
+                        totalPages={seriesPag.totalPages}
+                        totalItems={seriesPag.totalItems}
+                        perPage={seriesPag.perPage}
+                        onPageChange={seriesPag.setPage}
+                        className="mt-3 rounded-xl border border-[#E2E6EC] dark:border-[#2B3036]"
+                    />
                 </div>
             </div>
         </SuperAdminLayout>

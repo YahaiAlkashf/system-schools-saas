@@ -24,6 +24,9 @@ import {
   formatHijri,
 } from './calendarUtils';
 import AddCalendarEventModal from './AddCalendarEventModal';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 export default function AcademicCalendarWorkspace({
   initialSummary,
@@ -158,6 +161,8 @@ export default function AcademicCalendarWorkspace({
       return true;
     });
   }, [events, typeFilter, search]);
+
+  const eventsPag = usePagination(filteredEvents, 10);
 
   return (
     <>
@@ -357,6 +362,7 @@ export default function AcademicCalendarWorkspace({
               لا توجد أحداث مطابقة للفلتر الحالي.
             </div>
           ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead>
@@ -370,7 +376,7 @@ export default function AcademicCalendarWorkspace({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                  {filteredEvents.map((ev) => {
+                  {eventsPag.paginatedItems.map((ev) => {
                     const diff = daysUntil(ev.start_date);
                     return (
                       <tr
@@ -383,8 +389,18 @@ export default function AcademicCalendarWorkspace({
                             <span>{ev.title}</span>
                           </div>
                           {ev.notes && (
-                            <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] mt-0.5 pr-6">
-                              {ev.notes}
+                            <div className="mt-1 pr-6">
+                              <ContentModalButton
+                                label="عرض الملاحظة"
+                                title="ملاحظات الفعالية"
+                                subtitle={ev.title}
+                                content={ev.notes}
+                                metadata={[
+                                  { label: 'الحدث', value: ev.title },
+                                  { label: 'التصنيف', value: ev.type_label },
+                                  { label: 'التاريخ', value: formatGregorian(ev.start_date) },
+                                ]}
+                              />
                             </div>
                           )}
                         </td>
@@ -438,6 +454,14 @@ export default function AcademicCalendarWorkspace({
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={eventsPag.page}
+              totalPages={eventsPag.totalPages}
+              totalItems={eventsPag.totalItems}
+              perPage={eventsPag.perPage}
+              onPageChange={eventsPag.setPage}
+            />
+            </>
           )}
         </div>
       </div>

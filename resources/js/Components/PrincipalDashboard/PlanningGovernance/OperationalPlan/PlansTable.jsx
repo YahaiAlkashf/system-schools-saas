@@ -1,3 +1,6 @@
+import usePagination from '../../../../hooks/usePagination';
+import TablePagination from '../../../Common/TablePagination';
+
 export default function PlansTable({
   plans,
   counts,
@@ -18,6 +21,7 @@ export default function PlansTable({
     { key: 'approved', label: 'معتمدة', count: counts.approved },
     { key: 'draft', label: 'مسودة', count: counts.draft },
   ];
+  const pag = usePagination(plans, 10);
 
   return (
     <div className="space-y-5">
@@ -109,6 +113,7 @@ export default function PlansTable({
             </p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -123,7 +128,7 @@ export default function PlansTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {plans.map((plan) => {
+                {pag.paginatedItems.map((plan) => {
                   const isApproved = plan.status === 'approved';
                   return (
                     <tr
@@ -200,6 +205,14 @@ export default function PlansTable({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            totalItems={pag.totalItems}
+            perPage={pag.perPage}
+            onPageChange={pag.setPage}
+          />
+          </>
         )}
       </div>
     </div>

@@ -15,6 +15,8 @@ import {
   ShareIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 const STATUS_BADGE = {
   pending_parent: 'bg-[#FEF3C7] dark:bg-[#3B2F13] text-[#B45309] dark:text-[#FCD34D]',
@@ -44,6 +46,7 @@ export default function CounselorStudentIntakeWorkspace({ students = [], schoolN
   const [syncToStudent, setSyncToStudent] = useState(true);
   const [savingReview, setSavingReview] = useState(false);
   const [toast, setToast] = useState(null);
+  const pag = usePagination(records, 10);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -322,6 +325,7 @@ export default function CounselorStudentIntakeWorkspace({ students = [], schoolN
                 <p className="text-xs font-semibold text-[#5A6577]">لا توجد استمارات حصر بعد.</p>
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>
@@ -334,7 +338,7 @@ export default function CounselorStudentIntakeWorkspace({ students = [], schoolN
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                    {records.map((rec) => (
+                    {pag.paginatedItems.map((rec) => (
                       <tr key={rec.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                         <td className="py-2.5 px-3">
                           <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{rec.student_name}</div>
@@ -387,6 +391,14 @@ export default function CounselorStudentIntakeWorkspace({ students = [], schoolN
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                page={pag.page}
+                totalPages={pag.totalPages}
+                totalItems={pag.totalItems}
+                perPage={pag.perPage}
+                onPageChange={pag.setPage}
+              />
+              </>
             )}
           </div>
         </div>

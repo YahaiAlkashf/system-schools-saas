@@ -11,6 +11,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { useTranslation } from '../../hooks/useTranslation';
 import LanguageSwitcher from '../../Components/Common/LanguageSwitcher';
+import usePagination from '../../hooks/usePagination';
+import TablePagination from '../../Components/Common/TablePagination';
 
 export default function StudentDashboard({
     schoolName,
@@ -22,6 +24,7 @@ export default function StudentDashboard({
     libraryResources = [],
 }) {
     const [tab, setTab] = useState('overview');
+    const pag = usePagination(quduratAttempts, 10);
     const { t, dir } = useTranslation();
     const accessibleToolkits = usePage().props.auth?.accessibleToolkits;
     const hasToolkit = (key) => !Array.isArray(accessibleToolkits) || accessibleToolkits.includes(key);
@@ -158,30 +161,40 @@ export default function StudentDashboard({
                                 لم تخض أي اختبار تجريبي بعد — ابدأ الآن لقياس جاهزيتك في القدرات والتحصيلي.
                             </p>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-right text-xs">
-                                    <thead className="bg-slate-50 text-slate-500">
-                                        <tr>
-                                            <th className="px-3 py-2">المسار</th>
-                                            <th className="px-3 py-2">النتيجة</th>
-                                            <th className="px-3 py-2">النسبة</th>
-                                            <th className="px-3 py-2">التاريخ</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {quduratAttempts.map((a) => (
-                                            <tr key={a.id}>
-                                                <td className="px-3 py-2 font-medium">{a.track_label}</td>
-                                                <td className="px-3 py-2">
-                                                    {a.correct_answers} / {a.total_questions}
-                                                </td>
-                                                <td className="px-3 py-2 font-bold text-[#1B5E4B]">{a.score_percentage}%</td>
-                                                <td className="px-3 py-2 text-slate-400">{a.completed_at}</td>
+                            <>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-right text-xs">
+                                        <thead className="bg-slate-50 text-slate-500">
+                                            <tr>
+                                                <th className="px-3 py-2">المسار</th>
+                                                <th className="px-3 py-2">النتيجة</th>
+                                                <th className="px-3 py-2">النسبة</th>
+                                                <th className="px-3 py-2">التاريخ</th>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {pag.paginatedItems.map((a) => (
+                                                <tr key={a.id}>
+                                                    <td className="px-3 py-2 font-medium">{a.track_label}</td>
+                                                    <td className="px-3 py-2">
+                                                        {a.correct_answers} / {a.total_questions}
+                                                    </td>
+                                                    <td className="px-3 py-2 font-bold text-[#1B5E4B]">{a.score_percentage}%</td>
+                                                    <td className="px-3 py-2 text-slate-400">{a.completed_at}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <TablePagination
+                                    page={pag.page}
+                                    totalPages={pag.totalPages}
+                                    totalItems={pag.totalItems}
+                                    perPage={pag.perPage}
+                                    onPageChange={pag.setPage}
+                                    className="mt-3 rounded-xl border"
+                                />
+                            </>
                         )}
                     </div>
                 )}

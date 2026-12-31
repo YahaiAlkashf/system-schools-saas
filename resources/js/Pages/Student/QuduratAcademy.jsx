@@ -9,6 +9,8 @@ import {
     SparklesIcon,
     XCircleIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../hooks/usePagination';
+import TablePagination from '../../Components/Common/TablePagination';
 
 export default function StudentQuduratAcademy({ schoolName, studentName, tracks = [], recentAttempts = [] }) {
     const [selectedTrack, setSelectedTrack] = useState(tracks[0]?.value || 'quantitative');
@@ -20,6 +22,7 @@ export default function StudentQuduratAcademy({ schoolName, studentName, tracks 
     const [quizActive, setQuizActive] = useState(false);
     const [result, setResult] = useState(null);
     const [attempts, setAttempts] = useState(recentAttempts);
+    const pag = usePagination(attempts, 10);
 
     useEffect(() => {
         if (!quizActive) return;
@@ -228,28 +231,38 @@ export default function StudentQuduratAcademy({ schoolName, studentName, tracks 
                     {attempts.length === 0 ? (
                         <p className="py-4 text-center text-xs text-slate-400">لا توجد محاولات سابقة بعد.</p>
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-right text-xs">
-                                <thead className="bg-slate-50 text-slate-500">
-                                    <tr>
-                                        <th className="px-3 py-2">المسار</th>
-                                        <th className="px-3 py-2">الإجابات الصحيحة</th>
-                                        <th className="px-3 py-2">النسبة</th>
-                                        <th className="px-3 py-2">التاريخ</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                    {attempts.map((a) => (
-                                        <tr key={a.id}>
-                                            <td className="px-3 py-2 font-medium">{a.track_label}</td>
-                                            <td className="px-3 py-2">{a.correct_answers} / {a.total_questions}</td>
-                                            <td className="px-3 py-2 font-bold text-[#1B5E4B]">{a.score_percentage}%</td>
-                                            <td className="px-3 py-2 text-slate-400">{a.completed_at}</td>
+                        <>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-right text-xs">
+                                    <thead className="bg-slate-50 text-slate-500">
+                                        <tr>
+                                            <th className="px-3 py-2">المسار</th>
+                                            <th className="px-3 py-2">الإجابات الصحيحة</th>
+                                            <th className="px-3 py-2">النسبة</th>
+                                            <th className="px-3 py-2">التاريخ</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {pag.paginatedItems.map((a) => (
+                                            <tr key={a.id}>
+                                                <td className="px-3 py-2 font-medium">{a.track_label}</td>
+                                                <td className="px-3 py-2">{a.correct_answers} / {a.total_questions}</td>
+                                                <td className="px-3 py-2 font-bold text-[#1B5E4B]">{a.score_percentage}%</td>
+                                                <td className="px-3 py-2 text-slate-400">{a.completed_at}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <TablePagination
+                                page={pag.page}
+                                totalPages={pag.totalPages}
+                                totalItems={pag.totalItems}
+                                perPage={pag.perPage}
+                                onPageChange={pag.setPage}
+                                className="mt-3 rounded-xl border"
+                            />
+                        </>
                     )}
                 </div>
             </main>

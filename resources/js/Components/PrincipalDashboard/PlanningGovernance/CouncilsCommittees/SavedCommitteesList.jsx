@@ -1,3 +1,6 @@
+import usePagination from '../../../../hooks/usePagination';
+import TablePagination from '../../../Common/TablePagination';
+
 export default function SavedCommitteesList({
   records,
   counts,
@@ -16,6 +19,7 @@ export default function SavedCommitteesList({
     { key: 'issued', label: 'معتمد', count: counts.issued },
     { key: 'draft', label: 'مسودة', count: counts.draft },
   ];
+  const pag = usePagination(records, 10);
 
   return (
     <div className="space-y-4">
@@ -81,6 +85,7 @@ export default function SavedCommitteesList({
             </p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -94,7 +99,7 @@ export default function SavedCommitteesList({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {records.map((record) => {
+                {pag.paginatedItems.map((record) => {
                   const isIssued = record.status === 'issued';
                   return (
                     <tr
@@ -158,6 +163,14 @@ export default function SavedCommitteesList({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            totalItems={pag.totalItems}
+            perPage={pag.perPage}
+            onPageChange={pag.setPage}
+          />
+          </>
         )}
       </div>
     </div>

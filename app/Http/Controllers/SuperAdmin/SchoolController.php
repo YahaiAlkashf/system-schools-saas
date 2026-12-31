@@ -69,7 +69,7 @@ class SchoolController extends Controller
             }
         }
 
-        $perPage = $request->input('per_page', 6);
+        $perPage = (int) $request->input('per_page', 10);
         $paginator = $query->latest()->paginate($perPage)->withQueryString();
 
         $formattedItems = collect($paginator->items())->map(function ($school) {
@@ -244,7 +244,7 @@ class SchoolController extends Controller
             $users = $school->users()
                 ->with(['teacher', 'vicePrincipal', 'counselor', 'administrativeStaff'])
                 ->latest()
-                ->paginate(15);
+                ->paginate(10);
 
             return response()->json([
                 'school' => $schoolData,

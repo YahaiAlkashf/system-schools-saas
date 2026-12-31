@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function SavedAssignmentsList({
   records,
@@ -26,6 +28,7 @@ export default function SavedAssignmentsList({
     { key: 'issued', label: 'معتمد', count: counts.issued },
     { key: 'draft', label: 'مسودة', count: counts.draft },
   ];
+  const pag = usePagination(records, 10);
 
   return (
     <div className="space-y-4">
@@ -91,6 +94,7 @@ export default function SavedAssignmentsList({
             </p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -104,7 +108,7 @@ export default function SavedAssignmentsList({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {records.map((record) => {
+                {pag.paginatedItems.map((record) => {
                   const tpl = templatesMap[record.template_key];
                   const isIssued = record.status === 'issued';
                   return (
@@ -179,6 +183,14 @@ export default function SavedAssignmentsList({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            totalItems={pag.totalItems}
+            perPage={pag.perPage}
+            onPageChange={pag.setPage}
+          />
+          </>
         )}
       </div>
     </div>

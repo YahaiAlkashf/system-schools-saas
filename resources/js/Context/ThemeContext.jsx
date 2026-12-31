@@ -10,8 +10,16 @@ function getInitialTheme() {
   return 'light';
 }
 
-export function ThemeProvider({ children }) {
+export function applySchoolBrandColor(hex) {
+  if (typeof document === 'undefined' || !hex) return;
+  const clean = /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : '#1B5E4B';
+  const root = document.documentElement;
+  root.style.setProperty('--midrak-brand', clean);
+}
+
+export function ThemeProvider({ children, initialBrandColor = '#1B5E4B' }) {
   const [theme, setTheme] = useState(getInitialTheme);
+  const [brandColor, setBrandColorState] = useState(initialBrandColor);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -22,6 +30,15 @@ export function ThemeProvider({ children }) {
     }
     localStorage.setItem('theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    applySchoolBrandColor(brandColor);
+  }, [brandColor]);
+
+  const setBrandColor = (hex) => {
+    setBrandColorState(hex);
+    applySchoolBrandColor(hex);
+  };
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -38,7 +55,7 @@ export function ThemeProvider({ children }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, brandColor, setBrandColor }}>
       {children}
     </ThemeContext.Provider>
   );

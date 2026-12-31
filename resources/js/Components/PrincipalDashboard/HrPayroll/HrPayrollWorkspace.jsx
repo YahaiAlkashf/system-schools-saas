@@ -13,6 +13,8 @@ import {
   UsersIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -44,6 +46,9 @@ export default function HrPayrollWorkspace({
   const [payrolls, setPayrolls] = useState([]);
   const [leaves, setLeaves] = useState([]);
   const [feedback, setFeedback] = useState(null);
+
+  const payrollsPag = usePagination(payrolls, 10);
+  const leavesPag = usePagination(leaves, 10);
 
   // Faris Salary Calculator Modal
   const [showPayModal, setShowPayModal] = useState(false);
@@ -321,99 +326,117 @@ export default function HrPayrollWorkspace({
 
         {/* Tab 1: Payroll Table */}
         {activeTab === 'payroll' && (
-          <div className="p-5 overflow-x-auto">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
-                  <th className="py-2.5 px-3 font-bold">الموظف</th>
-                  <th className="py-2.5 px-3 font-bold">الرتبة / الدرجة</th>
-                  <th className="py-2.5 px-3 font-bold">الأساسي</th>
-                  <th className="py-2.5 px-3 font-bold">البدلات</th>
-                  <th className="py-2.5 px-3 font-bold">التقاعد/التأمينات</th>
-                  <th className="py-2.5 px-3 font-bold">حسم الغياب</th>
-                  <th className="py-2.5 px-3 font-bold">الصافي (ريال)</th>
-                  <th className="py-2.5 px-3 font-bold text-center print:hidden">إجراء</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {loading ? (
-                  <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">جاري التحميل...</td></tr>
-                ) : payrolls.length === 0 ? (
-                  <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">لا توجد سجلات مسير لهذا الشهر بعد.</td></tr>
-                ) : (
-                  payrolls.map((p) => {
-                    const allowances = p.housing_allowance + p.transport_allowance + p.other_allowances;
-                    return (
-                      <tr key={p.id} className="hover:bg-[#F9FAFB] dark:hover:bg-[#22272D]">
-                        <td className="py-2.5 px-3">
-                          <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{p.employee_name}</div>
-                          {p.national_id && <div className="text-[11px] font-mono text-[#5A6577]">{p.national_id}</div>}
-                        </td>
-                        <td className="py-2.5 px-3">{p.rank_label} — الدرجة {p.step_level}</td>
-                        <td className="py-2.5 px-3 tabular-nums">{formatMoney(p.basic_salary)}</td>
-                        <td className="py-2.5 px-3 tabular-nums text-emerald-700">{formatMoney(allowances)}</td>
-                        <td className="py-2.5 px-3 tabular-nums text-rose-600">{formatMoney(p.gosi_deduction)}</td>
-                        <td className="py-2.5 px-3 tabular-nums text-rose-600">{formatMoney(p.absence_deduction)}</td>
-                        <td className="py-2.5 px-3 font-extrabold tabular-nums text-[#1B5E4B] dark:text-[#7AC7AE]">{formatMoney(p.net_salary)}</td>
-                        <td className="py-2.5 px-3 text-center print:hidden">
-                          <button type="button" onClick={() => handleDeletePayroll(p.id)} className="p-1 text-rose-600 hover:bg-rose-50 rounded">
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+          <div className="p-5">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
+                    <th className="py-2.5 px-3 font-bold">الموظف</th>
+                    <th className="py-2.5 px-3 font-bold">الرتبة / الدرجة</th>
+                    <th className="py-2.5 px-3 font-bold">الأساسي</th>
+                    <th className="py-2.5 px-3 font-bold">البدلات</th>
+                    <th className="py-2.5 px-3 font-bold">التقاعد/التأمينات</th>
+                    <th className="py-2.5 px-3 font-bold">حسم الغياب</th>
+                    <th className="py-2.5 px-3 font-bold">الصافي (ريال)</th>
+                    <th className="py-2.5 px-3 font-bold text-center print:hidden">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
+                  {loading ? (
+                    <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">جاري التحميل...</td></tr>
+                  ) : payrolls.length === 0 ? (
+                    <tr><td colSpan={8} className="py-8 text-center text-[#5A6577]">لا توجد سجلات مسير لهذا الشهر بعد.</td></tr>
+                  ) : (
+                    payrollsPag.paginatedItems.map((p) => {
+                      const allowances = p.housing_allowance + p.transport_allowance + p.other_allowances;
+                      return (
+                        <tr key={p.id} className="hover:bg-[#F9FAFB] dark:hover:bg-[#22272D]">
+                          <td className="py-2.5 px-3">
+                            <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{p.employee_name}</div>
+                            {p.national_id && <div className="text-[11px] font-mono text-[#5A6577]">{p.national_id}</div>}
+                          </td>
+                          <td className="py-2.5 px-3">{p.rank_label} — الدرجة {p.step_level}</td>
+                          <td className="py-2.5 px-3 tabular-nums">{formatMoney(p.basic_salary)}</td>
+                          <td className="py-2.5 px-3 tabular-nums text-emerald-700">{formatMoney(allowances)}</td>
+                          <td className="py-2.5 px-3 tabular-nums text-rose-600">{formatMoney(p.gosi_deduction)}</td>
+                          <td className="py-2.5 px-3 tabular-nums text-rose-600">{formatMoney(p.absence_deduction)}</td>
+                          <td className="py-2.5 px-3 font-extrabold tabular-nums text-[#1B5E4B] dark:text-[#7AC7AE]">{formatMoney(p.net_salary)}</td>
+                          <td className="py-2.5 px-3 text-center print:hidden">
+                            <button type="button" onClick={() => handleDeletePayroll(p.id)} className="p-1 text-rose-600 hover:bg-rose-50 rounded">
+                              <TrashIcon className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              page={payrollsPag.page}
+              totalPages={payrollsPag.totalPages}
+              totalItems={payrollsPag.totalItems}
+              perPage={payrollsPag.perPage}
+              onPageChange={payrollsPag.setPage}
+            />
           </div>
         )}
 
         {/* Tab 2: Leaves */}
         {activeTab === 'leaves' && (
-          <div className="p-5 overflow-x-auto">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
-                  <th className="py-2.5 px-3 font-bold">الموظف</th>
-                  <th className="py-2.5 px-3 font-bold">نوع الإجازة</th>
-                  <th className="py-2.5 px-3 font-bold">الفترة</th>
-                  <th className="py-2.5 px-3 font-bold">الأيام</th>
-                  <th className="py-2.5 px-3 font-bold">مبلغ الحسم</th>
-                  <th className="py-2.5 px-3 font-bold">الحالة</th>
-                  <th className="py-2.5 px-3 font-bold text-center print:hidden">إجراء</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {leaves.length === 0 ? (
-                  <tr><td colSpan={7} className="py-8 text-center text-[#5A6577]">لا توجد طلبات إجازات مسجلة.</td></tr>
-                ) : (
-                  leaves.map((l) => (
-                    <tr key={l.id}>
-                      <td className="py-2.5 px-3 font-bold">{l.employee_name}</td>
-                      <td className="py-2.5 px-3">{l.leave_type_label}</td>
-                      <td className="py-2.5 px-3 tabular-nums">{l.start_date} → {l.end_date}</td>
-                      <td className="py-2.5 px-3 font-bold tabular-nums">{l.days_count}</td>
-                      <td className="py-2.5 px-3 tabular-nums text-rose-600">{formatMoney(l.deduction_amount)}</td>
-                      <td className="py-2.5 px-3">
-                        <select
-                          value={l.status}
-                          onChange={(e) => handleLeaveStatus(l.id, e.target.value)}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border ${LEAVE_BADGE[l.status] || ''}`}
-                        >
-                          {leaveStatuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                        </select>
-                      </td>
-                      <td className="py-2.5 px-3 text-center print:hidden">
-                        <button type="button" onClick={() => handleDeleteLeave(l.id)} className="p-1 text-rose-600 hover:bg-rose-50 rounded">
-                          <TrashIcon className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+          <div className="p-5">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-y border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
+                    <th className="py-2.5 px-3 font-bold">الموظف</th>
+                    <th className="py-2.5 px-3 font-bold">نوع الإجازة</th>
+                    <th className="py-2.5 px-3 font-bold">الفترة</th>
+                    <th className="py-2.5 px-3 font-bold">الأيام</th>
+                    <th className="py-2.5 px-3 font-bold">مبلغ الحسم</th>
+                    <th className="py-2.5 px-3 font-bold">الحالة</th>
+                    <th className="py-2.5 px-3 font-bold text-center print:hidden">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
+                  {leaves.length === 0 ? (
+                    <tr><td colSpan={7} className="py-8 text-center text-[#5A6577]">لا توجد طلبات إجازات مسجلة.</td></tr>
+                  ) : (
+                    leavesPag.paginatedItems.map((l) => (
+                      <tr key={l.id}>
+                        <td className="py-2.5 px-3 font-bold">{l.employee_name}</td>
+                        <td className="py-2.5 px-3">{l.leave_type_label}</td>
+                        <td className="py-2.5 px-3 tabular-nums">{l.start_date} → {l.end_date}</td>
+                        <td className="py-2.5 px-3 font-bold tabular-nums">{l.days_count}</td>
+                        <td className="py-2.5 px-3 tabular-nums text-rose-600">{formatMoney(l.deduction_amount)}</td>
+                        <td className="py-2.5 px-3">
+                          <select
+                            value={l.status}
+                            onChange={(e) => handleLeaveStatus(l.id, e.target.value)}
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border ${LEAVE_BADGE[l.status] || ''}`}
+                          >
+                            {leaveStatuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                          </select>
+                        </td>
+                        <td className="py-2.5 px-3 text-center print:hidden">
+                          <button type="button" onClick={() => handleDeleteLeave(l.id)} className="p-1 text-rose-600 hover:bg-rose-50 rounded">
+                            <TrashIcon className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              page={leavesPag.page}
+              totalPages={leavesPag.totalPages}
+              totalItems={leavesPag.totalItems}
+              perPage={leavesPag.perPage}
+              onPageChange={leavesPag.setPage}
+            />
           </div>
         )}
       </div>

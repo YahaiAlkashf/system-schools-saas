@@ -420,6 +420,7 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::post('/signature', [SettingsController::class, 'updateSignature'])->name('signature.update');
         Route::delete('/signature', [SettingsController::class, 'deleteSignature'])->name('signature.delete');
         Route::put('/identity', [SettingsController::class, 'updateIdentity'])->name('identity.update');
+        Route::get('/export-data', [SettingsController::class, 'exportSchoolData'])->name('export-data');
         Route::post('/branches', [SettingsController::class, 'storeBranch'])->name('branches.store');
         Route::put('/branches/{branch}', [SettingsController::class, 'updateBranch'])->name('branches.update');
         Route::delete('/branches/{branch}', [SettingsController::class, 'deleteBranch'])->name('branches.delete');
@@ -453,6 +454,15 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::get('/fairness-audit', [TimetableController::class, 'fairnessAudit'])->name('fairness-audit');
         Route::post('/simulate-absence', [TimetableController::class, 'simulateAbsence'])->name('simulate-absence');
         Route::post('/approval/advance', [TimetableController::class, 'advanceApproval'])->name('approval.advance');
+        Route::post('/period-alerts', [TimetableController::class, 'savePeriodAlertSettings'])->name('period-alerts.save');
+        Route::post('/period-alerts/test', [TimetableController::class, 'testPeriodAlert'])->name('period-alerts.test');
+        Route::get('/available-teachers', [TimetableController::class, 'availableTeachers'])->name('available-teachers');
+        Route::post('/assign-substitute', [TimetableController::class, 'assignSubstituteAndMarkAbsent'])->name('assign-substitute');
+        Route::get('/classroom-visits', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'list'])->name('classroom-visits.list');
+        Route::post('/classroom-visits', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'store'])->name('classroom-visits.store');
+        Route::post('/classroom-visits/auto-generate', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'autoGenerate'])->name('classroom-visits.auto-generate');
+        Route::put('/classroom-visits/{visit}', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'update'])->name('classroom-visits.update');
+        Route::delete('/classroom-visits/{visit}', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'destroy'])->name('classroom-visits.destroy');
 
         Route::post('/classrooms/sync-from-students', [ClassroomController::class, 'syncFromStudents'])->name('classrooms.sync');
         Route::post('/classrooms', [ClassroomController::class, 'store'])->name('classrooms.store');
@@ -465,6 +475,11 @@ Route::middleware(['auth', 'principal', 'toolkit'])->prefix('principal')->name('
         Route::post('/duties', [DailyDutyController::class, 'store'])->name('duties.store');
         Route::post('/duties/auto-distribute', [DailyDutyController::class, 'autoDistribute'])->name('duties.auto-distribute');
         Route::delete('/duties/{duty}', [DailyDutyController::class, 'destroy'])->name('duties.destroy');
+        Route::get('/available-teachers', [TimetableController::class, 'availableTeachers'])->name('available-teachers');
+        Route::post('/assign-substitute', [TimetableController::class, 'assignSubstituteAndMarkAbsent'])->name('assign-substitute');
+        Route::get('/classroom-visits', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'list'])->name('classroom-visits.list');
+        Route::post('/classroom-visits', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'store'])->name('classroom-visits.store');
+        Route::put('/classroom-visits/{visit}', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'update'])->name('classroom-visits.update');
     });
 
     // Interactive Labs & Learning Resources Booking (حجز المعامل ومصادر التعلم)
@@ -979,6 +994,11 @@ Route::middleware(['auth', 'vice_principal', 'toolkit'])->prefix('vice-principal
         Route::post('/duties', [DailyDutyController::class, 'store'])->name('duties.store');
         Route::post('/duties/auto-distribute', [DailyDutyController::class, 'autoDistribute'])->name('duties.auto-distribute');
         Route::delete('/duties/{duty}', [DailyDutyController::class, 'destroy'])->name('duties.destroy');
+        Route::get('/available-teachers', [TimetableController::class, 'availableTeachers'])->name('available-teachers');
+        Route::post('/assign-substitute', [TimetableController::class, 'assignSubstituteAndMarkAbsent'])->name('assign-substitute');
+        Route::get('/classroom-visits', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'list'])->name('classroom-visits.list');
+        Route::post('/classroom-visits', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'store'])->name('classroom-visits.store');
+        Route::put('/classroom-visits/{visit}', [\App\Http\Controllers\Principal\ClassroomVisitController::class, 'update'])->name('classroom-visits.update');
     });
 
     // VP Labs & Learning Resources Booking (حجز المعامل ومصادر التعلم)

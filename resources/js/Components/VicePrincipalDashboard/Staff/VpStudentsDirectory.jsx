@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { MagnifyingGlassIcon, PrinterIcon } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function VpStudentsDirectory({ students = [] }) {
   const [search, setSearch] = useState('');
@@ -23,6 +25,8 @@ export default function VpStudentsDirectory({ students = [] }) {
       );
     });
   }, [students, search, classroomFilter]);
+
+  const pag = usePagination(filtered, 10);
 
   return (
     <div className="space-y-4">
@@ -92,7 +96,7 @@ export default function VpStudentsDirectory({ students = [] }) {
                   </td>
                 </tr>
               ) : (
-                filtered.map((s) => (
+                pag.paginatedItems.map((s) => (
                   <tr key={s.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{s.name}</div>
@@ -130,6 +134,14 @@ export default function VpStudentsDirectory({ students = [] }) {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={pag.page}
+          totalPages={pag.totalPages}
+          totalItems={pag.totalItems}
+          perPage={pag.perPage}
+          onPageChange={pag.setPage}
+          className="no-print"
+        />
       </div>
     </div>
   );

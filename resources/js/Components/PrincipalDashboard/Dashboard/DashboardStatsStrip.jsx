@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
   AcademicCapIcon,
+  ArrowUpLeftIcon,
   BriefcaseIcon,
   ClipboardDocumentCheckIcon,
   UsersIcon,
@@ -13,62 +14,70 @@ export default function DashboardStatsStrip({ stats }) {
     {
       href: '/principal/staff/students',
       label: 'إجمالي الطلاب',
-      value: stats.students_count,
-      sub: `${stats.classrooms_count} فصول دراسية`,
+      value: stats.students_count ?? 0,
+      sub: `${stats.classrooms_count ?? 0} فصول دراسية`,
       Icon: UsersIcon,
-      accent: 'text-[#1B5E4B] dark:text-[#7AC7AE] bg-[#EEF5F2] dark:bg-[#1F332C]',
+      iconBg: 'bg-[#E9F4EF] text-[#1B5E4B] dark:bg-[#1B3A30] dark:text-[#7AC7AE]',
+      barColor: 'bg-[#1B5E4B]',
     },
     {
       href: '/principal/staff/teachers',
-      label: 'المعلمون',
-      value: stats.teachers_count,
-      sub: `${stats.timetable_entries_count} حصة موزّعة في الجدول`,
+      label: 'الهيئة التعليمية',
+      value: stats.teachers_count ?? 0,
+      sub: `${stats.timetable_entries_count ?? 0} حصة في الجدول`,
       Icon: AcademicCapIcon,
-      accent: 'text-[#1F3A5F] dark:text-[#93C5FD] bg-[#EEF2F7] dark:bg-[#1E293B]',
+      iconBg: 'bg-[#EBF1F8] text-[#1E4068] dark:bg-[#1E2F45] dark:text-[#93C5FD]',
+      barColor: 'bg-[#1E4068]',
     },
     {
       href: '/principal/staff/vice-principals',
-      label: 'الهيئة الإدارية والإشرافية',
-      value: stats.admin_team_total,
-      sub: `${stats.vice_principals_count} وكلاء • ${stats.counselors_count} مرشدين • ${stats.admin_staff_count} إداريين`,
+      label: 'الفريق الإداري والإشرافي',
+      value: stats.admin_team_total ?? 0,
+      sub: `${stats.vice_principals_count ?? 0} وكلاء • ${stats.counselors_count ?? 0} مرشدين • ${stats.admin_staff_count ?? 0} إداريين`,
       Icon: BriefcaseIcon,
-      accent: 'text-[#6D28D9] dark:text-[#C4B5FD] bg-[#F5F3FF] dark:bg-[#2E1065]/40',
+      iconBg: 'bg-[#F3EEFB] text-[#6D28D9] dark:bg-[#2E1E4A] dark:text-[#C4B5FD]',
+      barColor: 'bg-[#6D28D9]',
     },
     {
       href: '/principal/timetable',
-      label: 'السجلات والانتظار',
-      value: stats.records_total,
+      label: 'السجلات والوثائق',
+      value: stats.records_total ?? 0,
       sub:
-        stats.today_waitings_count > 0
+        (stats.today_waitings_count ?? 0) > 0
           ? `${stats.today_waitings_count} حصص انتظار مسندة اليوم`
           : 'لا توجد حصص انتظار اليوم',
       Icon: ClipboardDocumentCheckIcon,
-      accent: 'text-[#B45309] dark:text-[#FCD34D] bg-[#FFFBEB] dark:bg-[#451A03]/40',
+      iconBg: 'bg-[#FDF4E3] text-[#B4690E] dark:bg-[#3F2A0D] dark:text-[#FCD34D]',
+      barColor: 'bg-[#C48324]',
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-      {cards.map(({ href, label, value, sub, Icon, accent }) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {cards.map(({ href, label, value, sub, Icon, iconBg, barColor }) => (
         <Link
           key={label}
           href={href}
-          className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] hover:border-[#1B5E4B] dark:hover:border-[#2D8A6E] rounded-lg p-4 transition-colors flex items-start justify-between gap-3"
+          className="group relative overflow-hidden bg-white dark:bg-[#1C2024] border border-[#E6E9EF] dark:border-[#2B3036] hover:border-[#1B5E4B]/60 dark:hover:border-[#349E7E] rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
         >
-          <div className="min-w-0">
-            <div className="text-[11.5px] font-semibold text-[#5A6577] dark:text-[#9AA3AF]">
-              {label}
+          <div className="flex items-start justify-between gap-3">
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
+              <Icon className="w-5 h-5" />
             </div>
-            <div className="text-2xl font-extrabold text-[#1A202C] dark:text-[#ECEFF4] mt-1 font-mono">
-              {value}
+            <ArrowUpLeftIcon className="w-4 h-4 text-[#94A3B8] opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+
+          <div className="mt-4">
+            <div className="text-xs font-medium text-[#5A6577] dark:text-[#9AA3AF]">{label}</div>
+            <div className="mt-1 text-3xl font-extrabold tabular-nums text-[#1A202C] dark:text-[#ECEFF4]">
+              {Number(value).toLocaleString('en-US')}
             </div>
-            <div className="text-[11px] text-[#5A6577] dark:text-[#9AA3AF] mt-1 truncate">
+            <div className="mt-2 text-[11.5px] text-[#64748B] dark:text-[#9AA3AF] truncate" title={sub}>
               {sub}
             </div>
           </div>
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${accent}`}>
-            <Icon className="w-5 h-5" />
-          </div>
+
+          <div className={`absolute bottom-0 inset-x-0 h-0.5 opacity-0 group-hover:opacity-100 transition-opacity ${barColor}`} />
         </Link>
       ))}
     </div>

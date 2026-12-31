@@ -8,6 +8,8 @@ import {
     PlusIcon,
     TrashIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 export default function DailyOperationsWorkspace({ schoolName, statuses = [] }) {
     const [governor, setGovernor] = useState({});
@@ -15,6 +17,8 @@ export default function DailyOperationsWorkspace({ schoolName, statuses = [] }) 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [toast, setToast] = useState('');
+
+    const logsPag = usePagination(logs, 10);
 
     const [form, setForm] = useState({
         log_date: new Date().toISOString().slice(0, 10),
@@ -232,6 +236,7 @@ export default function DailyOperationsWorkspace({ schoolName, statuses = [] }) 
                     ) : logs.length === 0 ? (
                         <p className="py-6 text-center text-xs text-slate-400">لا توجد سجلات رصد يومية بعد.</p>
                     ) : (
+                        <>
                         <div className="overflow-x-auto">
                             <table className="w-full text-right text-xs">
                                 <thead className="bg-slate-50 text-slate-500 dark:bg-[#252A30]">
@@ -245,7 +250,7 @@ export default function DailyOperationsWorkspace({ schoolName, statuses = [] }) 
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
-                                    {logs.map((l) => (
+                                    {logsPag.paginatedItems.map((l) => (
                                         <tr key={l.id}>
                                             <td className="px-3 py-2">{l.log_date}</td>
                                             <td className="px-3 py-2 font-bold">{l.stage_name}</td>
@@ -276,6 +281,14 @@ export default function DailyOperationsWorkspace({ schoolName, statuses = [] }) 
                                 </tbody>
                             </table>
                         </div>
+                        <TablePagination
+                            page={logsPag.page}
+                            totalPages={logsPag.totalPages}
+                            totalItems={logsPag.totalItems}
+                            perPage={logsPag.perPage}
+                            onPageChange={logsPag.setPage}
+                        />
+                        </>
                     )}
                 </div>
             </div>

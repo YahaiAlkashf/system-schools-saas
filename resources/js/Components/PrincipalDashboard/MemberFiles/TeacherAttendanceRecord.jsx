@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 const STATUS_STYLE = {
   pending_teacher: 'bg-amber-50 text-amber-700',
@@ -11,6 +13,9 @@ const STATUS_STYLE = {
 export default function TeacherAttendanceRecord({ profile }) {
   const [subTab, setSubTab] = useState('inquiries');
   const { basic = {}, summary = {}, absence_inquiries = [], missed_periods = [], covered_periods = [], leaves = [] } = profile;
+  const missedPag = usePagination(missed_periods, 10);
+  const coveredPag = usePagination(covered_periods, 10);
+  const leavesPag = usePagination(leaves, 10);
 
   return (
     <div className="space-y-5">
@@ -103,90 +108,123 @@ export default function TeacherAttendanceRecord({ profile }) {
       )}
 
       {subTab === 'missed' && (
-        <div className="overflow-x-auto">
+        <div>
           {missed_periods.length === 0 ? (
             <p className="py-6 text-center text-xs text-[#7A869A]">لا توجد حصص غياب أو انتظار مسجلة على هذا المعلم.</p>
           ) : (
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
-                  <th className="py-2 px-3">التاريخ</th>
-                  <th className="py-2 px-3">الحصة</th>
-                  <th className="py-2 px-3">الفصل / المادة</th>
-                  <th className="py-2 px-3">المعلم البديل</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {missed_periods.map((w) => (
-                  <tr key={w.id}>
-                    <td className="py-2 px-3 font-mono">{w.waiting_date}</td>
-                    <td className="py-2 px-3 font-bold">الحصة {w.period_number}</td>
-                    <td className="py-2 px-3">{[w.classroom_name, w.subject].filter(Boolean).join(' — ') || '—'}</td>
-                    <td className="py-2 px-3 text-[#1B5E4B] font-semibold">{w.substitute_teacher_name}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
+                      <th className="py-2 px-3">التاريخ</th>
+                      <th className="py-2 px-3">الحصة</th>
+                      <th className="py-2 px-3">الفصل / المادة</th>
+                      <th className="py-2 px-3">المعلم البديل</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
+                    {missedPag.paginatedItems.map((w) => (
+                      <tr key={w.id}>
+                        <td className="py-2 px-3 font-mono">{w.waiting_date}</td>
+                        <td className="py-2 px-3 font-bold">الحصة {w.period_number}</td>
+                        <td className="py-2 px-3">{[w.classroom_name, w.subject].filter(Boolean).join(' — ') || '—'}</td>
+                        <td className="py-2 px-3 text-[#1B5E4B] font-semibold">{w.substitute_teacher_name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <TablePagination
+                page={missedPag.page}
+                totalPages={missedPag.totalPages}
+                totalItems={missedPag.totalItems}
+                perPage={missedPag.perPage}
+                onPageChange={missedPag.setPage}
+              />
+            </>
           )}
         </div>
       )}
 
       {subTab === 'covered' && (
-        <div className="overflow-x-auto">
+        <div>
           {covered_periods.length === 0 ? (
             <p className="py-6 text-center text-xs text-[#7A869A]">لم يسند لهذا المعلم حصص انتظار كبديل بعد.</p>
           ) : (
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
-                  <th className="py-2 px-3">التاريخ</th>
-                  <th className="py-2 px-3">الحصة</th>
-                  <th className="py-2 px-3">الفصل / المادة</th>
-                  <th className="py-2 px-3">بدلاً عن المعلم</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {covered_periods.map((w) => (
-                  <tr key={w.id}>
-                    <td className="py-2 px-3 font-mono">{w.waiting_date}</td>
-                    <td className="py-2 px-3 font-bold">الحصة {w.period_number}</td>
-                    <td className="py-2 px-3">{[w.classroom_name, w.subject].filter(Boolean).join(' — ') || '—'}</td>
-                    <td className="py-2 px-3">{w.absent_teacher_name}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
+                      <th className="py-2 px-3">التاريخ</th>
+                      <th className="py-2 px-3">الحصة</th>
+                      <th className="py-2 px-3">الفصل / المادة</th>
+                      <th className="py-2 px-3">بدلاً عن المعلم</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
+                    {coveredPag.paginatedItems.map((w) => (
+                      <tr key={w.id}>
+                        <td className="py-2 px-3 font-mono">{w.waiting_date}</td>
+                        <td className="py-2 px-3 font-bold">الحصة {w.period_number}</td>
+                        <td className="py-2 px-3">{[w.classroom_name, w.subject].filter(Boolean).join(' — ') || '—'}</td>
+                        <td className="py-2 px-3">{w.absent_teacher_name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <TablePagination
+                page={coveredPag.page}
+                totalPages={coveredPag.totalPages}
+                totalItems={coveredPag.totalItems}
+                perPage={coveredPag.perPage}
+                onPageChange={coveredPag.setPage}
+              />
+            </>
           )}
         </div>
       )}
 
       {subTab === 'leaves' && (
-        <div className="overflow-x-auto">
+        <div>
           {leaves.length === 0 ? (
             <p className="py-6 text-center text-xs text-[#7A869A]">لا توجد إجازات مسجلة لهذا المعلم.</p>
           ) : (
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
-                  <th className="py-2 px-3">نوع الإجازة</th>
-                  <th className="py-2 px-3">من</th>
-                  <th className="py-2 px-3">إلى</th>
-                  <th className="py-2 px-3">الأيام</th>
-                  <th className="py-2 px-3">الحالة</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {leaves.map((l) => (
-                  <tr key={l.id}>
-                    <td className="py-2 px-3 font-bold">{l.leave_type_label}</td>
-                    <td className="py-2 px-3 font-mono">{l.start_date}</td>
-                    <td className="py-2 px-3 font-mono">{l.end_date}</td>
-                    <td className="py-2 px-3 font-mono font-bold">{l.days_count}</td>
-                    <td className="py-2 px-3">{l.status_label}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
+                      <th className="py-2 px-3">نوع الإجازة</th>
+                      <th className="py-2 px-3">من</th>
+                      <th className="py-2 px-3">إلى</th>
+                      <th className="py-2 px-3">الأيام</th>
+                      <th className="py-2 px-3">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
+                    {leavesPag.paginatedItems.map((l) => (
+                      <tr key={l.id}>
+                        <td className="py-2 px-3 font-bold">{l.leave_type_label}</td>
+                        <td className="py-2 px-3 font-mono">{l.start_date}</td>
+                        <td className="py-2 px-3 font-mono">{l.end_date}</td>
+                        <td className="py-2 px-3 font-mono font-bold">{l.days_count}</td>
+                        <td className="py-2 px-3">{l.status_label}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <TablePagination
+                page={leavesPag.page}
+                totalPages={leavesPag.totalPages}
+                totalItems={leavesPag.totalItems}
+                perPage={leavesPag.perPage}
+                onPageChange={leavesPag.setPage}
+              />
+            </>
           )}
         </div>
       )}

@@ -21,7 +21,7 @@ export default function SchoolDetails({ school, initialRoleCounts = {} }) {
   const [pagination, setPagination] = useState({
     current_page: 1,
     last_page: 1,
-    per_page: 6,
+    per_page: 10,
     total: 0,
     from: 0,
     to: 0,
@@ -53,7 +53,7 @@ export default function SchoolDetails({ school, initialRoleCounts = {} }) {
 
       if (role === 'student') {
         const res = await axios.get(`/super-admin/schools/${school.id}/students`, {
-          params: { page, search: searchQuery, per_page: 6 },
+          params: { page, search: searchQuery, per_page: 10 },
         });
 
         setStudents(res.data.students.data);
@@ -71,7 +71,7 @@ export default function SchoolDetails({ school, initialRoleCounts = {} }) {
         }
       } else {
         const res = await axios.get(`/super-admin/schools/${school.id}/users`, {
-          params: { page, role, search: searchQuery, per_page: 6 },
+          params: { page, role, search: searchQuery, per_page: 10 },
         });
 
         setUsers(res.data.users.data);

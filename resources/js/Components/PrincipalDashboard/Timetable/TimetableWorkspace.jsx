@@ -3,6 +3,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import {
   ArrowPathIcon,
+  BellAlertIcon,
   CalendarDaysIcon,
   ClockIcon,
   EyeIcon,
@@ -20,6 +21,8 @@ import MasterTimetableTab from './MasterTimetableTab';
 import WaitingSubstitutionTab from './WaitingSubstitutionTab';
 import BellAndGeneratorTab from './BellAndGeneratorTab';
 import DailyDutyTab from './DailyDutyTab';
+import PeriodWhatsAppAlertsTab from './PeriodWhatsAppAlertsTab';
+import ClassroomVisitsTab from './ClassroomVisitsTab';
 import EditSlotModal from './EditSlotModal';
 import AiTimetableModal from './AiTimetableModal';
 import DailyScheduleMonitorTab from '../../VicePrincipalDashboard/Timetable/DailyScheduleMonitorTab';
@@ -31,6 +34,8 @@ const TABS = [
   { id: 'master', label: 'الجدول المدرسي العام', icon: Squares2X2Icon },
   { id: 'waiting', label: 'توزيع حصص الانتظار', icon: ClockIcon },
   { id: 'duty', label: 'المناوبة والإشراف اليومي', icon: ShieldCheckIcon },
+  { id: 'class_visits', label: 'الزيارات الصفية (المدير والوكيل)', icon: CalendarDaysIcon },
+  { id: 'whatsapp_alerts', label: 'تنبيهات الحصص (واتساب)', icon: BellAlertIcon },
   { id: 'bell_generator', label: 'أوقات الدوام والتوليد التلقائي', icon: SparklesIcon },
 ];
 
@@ -334,11 +339,26 @@ export default function TimetableWorkspace({ initialData, schoolName }) {
       {activeTab === 'waiting' && (
         <WaitingSubstitutionTab
           teachers={data.teachers}
+          classrooms={data.classrooms}
           waitings={data.waitings}
           waitingDate={data.waiting_date}
           schoolName={schoolName}
           onDateChange={handleWaitingDateChange}
           onDataUpdated={applyPayload}
+        />
+      )}
+
+      {activeTab === 'class_visits' && (
+        <ClassroomVisitsTab
+          teachers={data.teachers}
+          classrooms={data.classrooms}
+        />
+      )}
+
+      {activeTab === 'whatsapp_alerts' && (
+        <PeriodWhatsAppAlertsTab
+          bellSchedule={data.bell_schedule}
+          onSaved={(updatedBell) => setData((prev) => ({ ...prev, bell_schedule: updatedBell }))}
         />
       )}
 

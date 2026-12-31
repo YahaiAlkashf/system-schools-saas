@@ -15,6 +15,9 @@ import {
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const MATURITY_BADGE = {
   initiating: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800',
@@ -55,6 +58,9 @@ export default function SchoolExcellenceWorkspace({
   const [evidences, setEvidences] = useState([]);
   const [actions, setActions] = useState([]);
   const [feedback, setFeedback] = useState(null);
+
+  const indicatorsPag = usePagination(indicators, 10);
+  const actionsPag = usePagination(actions, 10);
 
   // Modals
   const [showIndModal, setShowIndModal] = useState(false);
@@ -524,7 +530,7 @@ export default function SchoolExcellenceWorkspace({
                       </td>
                     </tr>
                   ) : (
-                    indicators.map((ind) => (
+                    indicatorsPag.paginatedItems.map((ind) => (
                       <tr key={ind.id} className="hover:bg-[#F9FAFB] dark:hover:bg-[#22272D]">
                         <td className="py-2.5 px-3 font-mono font-bold text-[#1B5E4B] dark:text-[#7AC7AE]">{ind.code}</td>
                         <td className="py-2.5 px-3">
@@ -587,6 +593,13 @@ export default function SchoolExcellenceWorkspace({
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={indicatorsPag.page}
+              totalPages={indicatorsPag.totalPages}
+              totalItems={indicatorsPag.totalItems}
+              perPage={indicatorsPag.perPage}
+              onPageChange={indicatorsPag.setPage}
+            />
           </div>
         )}
 
@@ -664,6 +677,7 @@ export default function SchoolExcellenceWorkspace({
                 لم يتم إضافة إجراءات في خطة التحسين المدرسي بعد.
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs border-collapse">
                   <thead>
@@ -678,12 +692,27 @@ export default function SchoolExcellenceWorkspace({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                    {actions.map((a) => (
+                    {actionsPag.paginatedItems.map((a) => (
                       <tr key={a.id} className="hover:bg-[#F9FAFB] dark:hover:bg-[#22272D]">
                         <td className="py-2.5 px-3 font-semibold text-[#1B5E4B] dark:text-[#7AC7AE]">{a.domain_label}</td>
                         <td className="py-2.5 px-3">
                           <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{a.action_title}</div>
-                          {a.gap_description && <div className="text-[11px] text-[#5A6577]">{a.gap_description}</div>}
+                          {a.gap_description && (
+                            <div className="mt-1">
+                              <ContentModalButton
+                                label="عرض الإجراء"
+                                title={a.action_title || 'تفاصيل إجراء التحسين'}
+                                subtitle={a.domain_label}
+                                content={a.gap_description}
+                                metadata={[
+                                  { label: 'المجال', value: a.domain_label },
+                                  { label: 'المسؤول', value: a.responsible_name },
+                                  { label: 'تاريخ الإنجاز', value: a.due_date },
+                                  { label: 'الحالة', value: a.status_label },
+                                ]}
+                              />
+                            </div>
+                          )}
                         </td>
                         <td className="py-2.5 px-3 text-[#4A5568] dark:text-[#CBD5E1]">{a.responsible_name || '—'}</td>
                         <td className="py-2.5 px-3 tabular-nums text-[#4A5568] dark:text-[#CBD5E1]">{a.due_date || '—'}</td>
@@ -719,6 +748,14 @@ export default function SchoolExcellenceWorkspace({
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                page={actionsPag.page}
+                totalPages={actionsPag.totalPages}
+                totalItems={actionsPag.totalItems}
+                perPage={actionsPag.perPage}
+                onPageChange={actionsPag.setPage}
+              />
+              </>
             )}
           </div>
         )}

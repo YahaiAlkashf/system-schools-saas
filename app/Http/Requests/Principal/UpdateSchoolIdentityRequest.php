@@ -2,10 +2,7 @@
 
 namespace App\Http\Requests\Principal;
 
-use App\Enums\EducationTrackType;
-use App\Enums\SchoolSector;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateSchoolIdentityRequest extends FormRequest
 {
@@ -14,17 +11,28 @@ class UpdateSchoolIdentityRequest extends FormRequest
         return $this->user()?->school_id !== null;
     }
 
+    /**
+     * Principal can only update operational theme color (brand_color).
+     * Core school identity fields (name, ministry_code, city, stage, sector, education_track, is_complex)
+     * are read-only for principals and managed exclusively by SuperAdmin.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'city' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'stage' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'is_complex' => ['sometimes', 'boolean'],
-            'education_track' => ['required', Rule::enum(EducationTrackType::class)],
-            'sector' => ['required', Rule::enum(SchoolSector::class)],
-            'brand_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'ministry_code' => ['nullable', 'string', 'max:40'],
+            'brand_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'brand_color.required' => 'يرجى اختيار لون الهوية للمدرسة.',
+            'brand_color.regex' => 'صيغة اللون غير صحيحة.',
         ];
     }
 }

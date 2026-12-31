@@ -1,7 +1,11 @@
 import React from 'react';
 import { ArrowDownTrayIcon, PrinterIcon } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 export default function AuditAndBundleTab({ auditLogs, onPrintBundle }) {
+    const auditLogsPag = usePagination(auditLogs, 10);
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#2B3036] dark:bg-[#1E2328]">
@@ -39,6 +43,7 @@ export default function AuditAndBundleTab({ auditLogs, onPrintBundle }) {
                         سجل التدقيق فارغ حالياً — سيُسجّل كل إجراء تلقائياً.
                     </div>
                 ) : (
+                    <>
                     <div className="overflow-x-auto">
                         <table className="w-full text-right text-xs">
                             <thead>
@@ -51,7 +56,7 @@ export default function AuditAndBundleTab({ auditLogs, onPrintBundle }) {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-[#2B3036]">
-                                {auditLogs.map((l) => (
+                                {auditLogsPag.paginatedItems.map((l) => (
                                     <tr key={l.id}>
                                         <td className="py-2.5 text-slate-500">{l.created_at}</td>
                                         <td className="py-2.5 font-bold text-slate-800 dark:text-white">{l.actor_name}</td>
@@ -61,12 +66,33 @@ export default function AuditAndBundleTab({ auditLogs, onPrintBundle }) {
                                                 {l.action_label}
                                             </span>
                                         </td>
-                                        <td className="py-2.5 text-slate-700 dark:text-slate-300">{l.details}</td>
+                                        <td className="py-2.5">
+                                            <ContentModalButton
+                                                label="عرض التفاصيل"
+                                                title="تفاصيل سجل التدقيق"
+                                                subtitle={l.action_label}
+                                                content={l.details}
+                                                metadata={[
+                                                    { label: 'التاريخ والوقت', value: l.created_at },
+                                                    { label: 'المنفّذ', value: l.actor_name },
+                                                    { label: 'الصلاحية', value: l.actor_role },
+                                                    { label: 'الإجراء', value: l.action_label },
+                                                ]}
+                                            />
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
+                    <TablePagination
+                        page={auditLogsPag.page}
+                        totalPages={auditLogsPag.totalPages}
+                        totalItems={auditLogsPag.totalItems}
+                        perPage={auditLogsPag.perPage}
+                        onPageChange={auditLogsPag.setPage}
+                    />
+                    </>
                 )}
             </div>
         </div>

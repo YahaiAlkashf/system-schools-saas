@@ -1,6 +1,9 @@
 import StudentTableRow from './StudentTableRow';
+import usePagination from '../../../../hooks/usePagination';
+import TablePagination from '../../../Common/TablePagination';
 
 export default function StudentsTable({ items, totalCount, onEdit, onDelete }) {
+  const pag = usePagination(items, 10);
   return (
     <div className="bg-white dark:bg-[#1C2024] border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg overflow-hidden">
       <div className="overflow-x-auto">
@@ -22,7 +25,7 @@ export default function StudentsTable({ items, totalCount, onEdit, onDelete }) {
                 </td>
               </tr>
             ) : (
-              items.map((item) => (
+              pag.paginatedItems.map((item) => (
                 <StudentTableRow
                   key={item.id}
                   item={item}
@@ -34,6 +37,13 @@ export default function StudentsTable({ items, totalCount, onEdit, onDelete }) {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        page={pag.page}
+        totalPages={pag.totalPages}
+        totalItems={pag.totalItems}
+        perPage={pag.perPage}
+        onPageChange={pag.setPage}
+      />
       <div className="bg-[#F7F8FA] dark:bg-[#22272C] px-5 py-3 border-t border-[#E2E6EC] dark:border-[#2B3036] flex items-center justify-between text-xs text-[#5A6577] dark:text-[#9AA3AF]">
         <span>عرض {items.length} من أصل {totalCount} طالب</span>
       </div>

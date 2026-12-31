@@ -4,26 +4,33 @@ namespace App\Http\Controllers\Principal;
 
 use App\Enums\CurriculumStagePlan;
 use App\Enums\DutySlotType;
+use App\Enums\TeacherInquiryStatus;
+use App\Enums\TeacherInquiryType;
 use App\Enums\TimetableApprovalStep;
 use App\Enums\TimetableSeason;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Principal\AdvanceTimetableApprovalRequest;
+use App\Http\Requests\Principal\AssignSubstituteAndMarkAbsentRequest;
 use App\Http\Requests\Principal\AutoGenerateTimetableRequest;
 use App\Http\Requests\Principal\SaveBellScheduleRequest;
+use App\Http\Requests\Principal\SavePeriodAlertSettingsRequest;
 use App\Http\Requests\Principal\SaveTimetableEntryRequest;
 use App\Http\Requests\Principal\SimulateTeacherAbsenceRequest;
 use App\Models\DailyDutySchedule;
 use App\Models\SchoolBellSchedule;
 use App\Models\SchoolClassroom;
+use App\Models\TeacherAbsenceInquiry;
 use App\Models\TimetableApprovalWorkflow;
 use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Models\WaitingAssignment;
 use App\Services\AiTimetableGeneratorService;
+use App\Services\GowaWhatsAppService;
 use App\Services\TimetableAbsenceSimulatorService;
 use App\Services\TimetableAutoGeneratorService;
 use App\Services\TimetableFairnessAuditService;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -446,5 +453,229 @@ class TimetableController extends Controller
             'workflow' => $workflow->fresh(),
             'audit' => $audit,
         ]);
+    }
+
+    public function savePeriodAlertSettings(SavePeriodAlertSettingsRequest $request): JsonResponse
+    {
+        $schoolId = $request->user()->school_id;
+        $v = $request->validated();
+
+        $defaultPreset = TimetableSeason::SUMMER->preset();
+        $schedule = SchoolBellSchedule::firstOrCreate(
+            ['school_id' => $schoolId],
+            [
+                'season' => TimetableSeason::SUMMER,
+                'assembly_time' => $defaultPreset['assembly_time'],
+                'first_period_time' => $defaultPreset['first_period_time'],
+                'period_minutes' => $defaultPreset['period_minutes'],
+                'break_after_period' => $defaultPreset['break_after_period'],
+                'break_minutes' => $defaultPreset['break_minutes'],
+                'periods_per_day' => $defaultPreset['periods_per_day'],
+                'periods_json' => SchoolBellSchedule::computePeriods(
+                    $defaultPreset['first_period_time'],
+                    $defaultPreset['period_minutes'],
+                    $defaultPreset['break_after_period'],
+                    $defaultPreset['break_minutes'],
+                    $defaultPreset['periods_per_day']
+                ),
+            ]
+        );
+
+        $schedule->update([
+            'whatsapp_period_alerts_enabled' => (bool) $v['whatsapp_period_alerts_enabled'],
+            'whatsapp_alert_minutes_before' => (int) $v['whatsapp_alert_minutes_before'],
+        ]);
+
+        return response()->json([
+            'message' => $v['whatsapp_period_alerts_enabled']
+                ? "تم تفعيل تنبيهات واتساب قبل الحصة بـ {$v['whatsapp_alert_minutes_before']} دقائق."
+                : 'تم إيقاف تنبيهات واتساب التلقائية قبل الحصص.',
+            'bell_schedule' => SchoolBellSchedule::forSchoolOrDefault($schoolId),
+        ]);
+    }
+
+    public function testPeriodAlert(Request $request, GowaWhatsAppService $whatsapp): JsonResponse
+    {
+        $user = $request->user();
+        $phone = trim((string) ($request->input('phone') ?: $user->phone ?: ''));
+        $minutes = max(1, (int) $request->input('minutes_before', 5));
+
+        if ($phone === '') {
+            return response()->json(['message' => 'يرجى إدخال رقم جوال لإرسال الرسالة التجريبية.'], 422);
+        }
+
+        $schoolName = $user->school?->name ?? 'المدرسة';
+        $text = "تنبيه تجريبي للحصص — {$schoolName}\nتبدأ الحصة القادمة بعد {$minutes} دقائق. (منصة مِدراك)";
+
+        try {
+            $whatsapp->sendText($phone, $text, $user->school_id);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => 'تم تجهيز نص التنبيه بنجاح (تعذر الإرسال الفعلي لأن بوابة واتساب غير متصلة حالياً).',
+                'preview' => $text,
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'تم إرسال تنبيه واتساب التجريبي بنجاح.',
+            'preview' => $text,
+        ]);
+    }
+
+    /**
+     * Generate sorted list of available (free) teachers for a given day & period,
+     * highlighting the #1 best recommended teacher.
+     */
+    public function availableTeachers(Request $request): JsonResponse
+    {
+        $schoolId = $request->user()->school_id;
+        $dayOfWeek = (int) $request->input('day_of_week', 0);
+        $periodNumber = (int) $request->input('period_number', 1);
+        $subject = trim((string) $request->input('subject', ''));
+        $excludeTeacherId = (int) $request->input('exclude_teacher_id', 0);
+        $waitingDate = (string) ($request->input('waiting_date') ?: now()->toDateString());
+
+        $busyTeacherIds = TimetableEntry::query()
+            ->where('school_id', $schoolId)
+            ->where('day_of_week', $dayOfWeek)
+            ->where('period_number', $periodNumber)
+            ->whereNotNull('teacher_user_id')
+            ->pluck('teacher_user_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $busyWaitingIds = WaitingAssignment::query()
+            ->where('school_id', $schoolId)
+            ->whereDate('waiting_date', $waitingDate)
+            ->where('period_number', $periodNumber)
+            ->pluck('substitute_teacher_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $blockedIds = array_unique(array_merge($busyTeacherIds, $busyWaitingIds, $excludeTeacherId ? [$excludeTeacherId] : []));
+
+        $dailyLoads = TimetableEntry::query()
+            ->selectRaw('teacher_user_id, COUNT(*) as cnt')
+            ->where('school_id', $schoolId)
+            ->where('day_of_week', $dayOfWeek)
+            ->whereNotNull('teacher_user_id')
+            ->groupBy('teacher_user_id')
+            ->pluck('cnt', 'teacher_user_id');
+
+        $waitingCounts = WaitingAssignment::query()
+            ->selectRaw('substitute_teacher_id, COUNT(*) as cnt')
+            ->where('school_id', $schoolId)
+            ->groupBy('substitute_teacher_id')
+            ->pluck('cnt', 'substitute_teacher_id');
+
+        $available = User::query()
+            ->with('teacher:id,user_id,subject')
+            ->where('school_id', $schoolId)
+            ->where('role', UserRole::TEACHER->value)
+            ->when(count($blockedIds) > 0, fn ($q) => $q->whereNotIn('id', $blockedIds))
+            ->get(['id', 'name', 'phone'])
+            ->map(function (User $t) use ($subject, $dailyLoads, $waitingCounts) {
+                $tSubject = trim((string) ($t->teacher?->subject ?? ''));
+                $sameSubject = $subject !== '' && $tSubject !== '' && mb_strtolower($tSubject) === mb_strtolower($subject);
+
+                return [
+                    'id' => $t->id,
+                    'name' => $t->name,
+                    'phone' => $t->phone ?? '',
+                    'subject' => $tSubject ?: 'عام',
+                    'same_subject' => $sameSubject,
+                    'daily_load' => (int) ($dailyLoads[$t->id] ?? 0),
+                    'waiting_count' => (int) ($waitingCounts[$t->id] ?? 0),
+                ];
+            })
+            ->sort(function (array $a, array $b) {
+                if ($a['same_subject'] !== $b['same_subject']) {
+                    return $b['same_subject'] <=> $a['same_subject'];
+                }
+                if ($a['daily_load'] !== $b['daily_load']) {
+                    return $a['daily_load'] <=> $b['daily_load'];
+                }
+
+                return $a['waiting_count'] <=> $b['waiting_count'];
+            })
+            ->values()
+            ->map(function (array $item, int $idx) {
+                $item['is_best_recommended'] = $idx === 0;
+
+                return $item;
+            })
+            ->all();
+
+        return response()->json([
+            'available_teachers' => $available,
+            'count' => count($available),
+        ]);
+    }
+
+    /**
+     * One-click assign substitute teacher into WaitingAssignment AND automatically mark the original teacher absent.
+     */
+    public function assignSubstituteAndMarkAbsent(AssignSubstituteAndMarkAbsentRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $schoolId = $user->school_id;
+        $v = $request->validated();
+
+        $waiting = WaitingAssignment::updateOrCreate(
+            [
+                'school_id' => $schoolId,
+                'waiting_date' => $v['waiting_date'],
+                'period_number' => (int) $v['period_number'],
+                'classroom_id' => (int) $v['classroom_id'],
+            ],
+            [
+                'day_of_week' => (int) $v['day_of_week'],
+                'absent_teacher_id' => (int) $v['absent_teacher_id'],
+                'substitute_teacher_id' => (int) $v['substitute_teacher_id'],
+                'subject' => $v['subject'] ?? null,
+                'notes' => $v['notes'] ?? 'إسناد تلقائي من قائمة المعلمين المتاحين',
+                'created_by' => $user->id,
+            ]
+        );
+
+        $absenceMarked = false;
+        if (($v['mark_absent'] ?? true) === true) {
+            $alreadyRecorded = TeacherAbsenceInquiry::query()
+                ->where('school_id', $schoolId)
+                ->where('teacher_id', (int) $v['absent_teacher_id'])
+                ->whereDate('incident_date', $v['waiting_date'])
+                ->where('period_number', (int) $v['period_number'])
+                ->exists();
+
+            if (! $alreadyRecorded) {
+                $absentTeacher = User::find((int) $v['absent_teacher_id']);
+                $seq = TeacherAbsenceInquiry::where('school_id', $schoolId)->count() + 1;
+
+                TeacherAbsenceInquiry::create([
+                    'school_id' => $schoolId,
+                    'teacher_id' => (int) $v['absent_teacher_id'],
+                    'created_by' => $user->id,
+                    'inquiry_number' => 'ABS-' . date('Y') . '-' . str_pad((string) $seq, 4, '0', STR_PAD_LEFT),
+                    'token' => Str::random(40),
+                    'inquiry_type' => TeacherInquiryType::CLASS_LATENESS,
+                    'incident_date' => $v['waiting_date'],
+                    'period_number' => (int) $v['period_number'],
+                    'subject_name' => $v['subject'] ?? null,
+                    'vp_initial_notes' => 'تم تسجيل الغياب تلقائياً عند إسناد معلم بديل (انتظار).',
+                    'teacher_phone' => $absentTeacher?->phone,
+                    'status' => TeacherInquiryStatus::PENDING_TEACHER,
+                ]);
+                $absenceMarked = true;
+            }
+        }
+
+        return response()->json([
+            'message' => $absenceMarked
+                ? 'تم إسناد المعلم البديل في حصص الانتظار وتسجيل غياب المعلم الأساسي تلقائياً.'
+                : 'تم إسناد المعلم البديل في حصص الانتظار بنجاح.',
+            'waiting_id' => $waiting->id,
+            'absence_marked' => $absenceMarked,
+            'data' => self::buildPayload($schoolId, $v['waiting_date']),
+        ], 201);
     }
 }

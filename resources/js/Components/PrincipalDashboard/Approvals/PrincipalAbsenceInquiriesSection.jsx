@@ -8,6 +8,9 @@ import {
   PrinterIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const STATUS_BADGES = {
   forwarded_to_principal: 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300',
@@ -29,6 +32,8 @@ export default function PrincipalAbsenceInquiriesSection({ onPendingCountChange 
   const [principalNotes, setPrincipalNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
+
+  const inquiriesPag = usePagination(inquiries, 10);
 
   const showToast = useCallback((text, type = 'success') => {
     setToast({ text, type });
@@ -146,7 +151,7 @@ export default function PrincipalAbsenceInquiriesSection({ onPendingCountChange 
                   </td>
                 </tr>
               ) : (
-                inquiries.map((inq) => (
+                inquiriesPag.paginatedItems.map((inq) => (
                   <tr key={inq.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#1A202C] dark:text-[#ECEFF4]">{inq.teacher_name}</div>
@@ -169,6 +174,27 @@ export default function PrincipalAbsenceInquiriesSection({ onPendingCountChange 
                           <div className="font-semibold text-[#1A202C] dark:text-[#ECEFF4]">{inq.vp_decision_label || '—'}</div>
                           <div className="text-[11px] text-[#5A6577]">الوكيل: {inq.creator_name}</div>
                         </>
+                      )}
+                      {(inq.vp_review_notes || inq.teacher_excuse) && (
+                        <div className="mt-1">
+                          <ContentModalButton
+                            label="عرض التوصية"
+                            title="توصية الوكيل وإفادة المعلم"
+                            subtitle={`${inq.teacher_name} — ${inq.inquiry_number}`}
+                            content={[
+                              inq.vp_review_notes ? `توصية الوكيل:\n${inq.vp_review_notes}` : null,
+                              inq.teacher_excuse ? `إفادة المعلم:\n${inq.teacher_excuse}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join('\n\n')}
+                            metadata={[
+                              { label: 'المعلم', value: inq.teacher_name },
+                              { label: 'الوكيل', value: inq.creator_name },
+                              { label: 'التوصية', value: inq.vp_decision_label },
+                              { label: 'التاريخ', value: inq.incident_date },
+                            ]}
+                          />
+                        </div>
                       )}
                     </td>
                     <td className="py-3 px-4">
@@ -196,6 +222,13 @@ export default function PrincipalAbsenceInquiriesSection({ onPendingCountChange 
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={inquiriesPag.page}
+          totalPages={inquiriesPag.totalPages}
+          totalItems={inquiriesPag.totalItems}
+          perPage={inquiriesPag.perPage}
+          onPageChange={inquiriesPag.setPage}
+        />
       </div>
 
       {/* Review & Printable Official Modal */}

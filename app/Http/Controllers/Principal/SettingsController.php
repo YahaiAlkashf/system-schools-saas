@@ -13,12 +13,14 @@ use App\Models\SchoolAiSetting;
 use App\Models\SchoolBranch;
 use App\Services\AiGatewayService;
 use App\Services\SafeUrlValidator;
+use App\Services\SchoolDataExportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettingsController extends Controller
@@ -26,10 +28,11 @@ class SettingsController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $school = $user->school->loadMissing(['branches', 'aiSetting']);
+        $school = $user->school;
+        $school?->loadMissing(['branches', 'aiSetting']);
 
         return Inertia::render('Principal/Settings', [
-            'school' => [
+            'school' => $school ? [
                 'id' => $school->id,
                 'name' => $school->name,
                 'is_complex' => (bool) $school->is_complex,
@@ -45,8 +48,22 @@ class SettingsController extends Controller
                     : null,
                 'stamp_data_uri' => $school->getOfficialStampDataUri(),
                 'branches' => $school->branches->map(fn (SchoolBranch $b) => $this->formatBranch($b))->values(),
+            ] : [
+                'id' => null,
+                'name' => 'مدرسة غير مربوطة',
+                'is_complex' => false,
+                'stage' => '',
+                'education_track' => EducationTrackType::PUBLIC->value,
+                'sector' => SchoolSector::BOYS->value,
+                'brand_color' => '#1B5E4B',
+                'ministry_code' => '',
+                'city' => '',
+                'has_stamp' => false,
+                'stamp_url' => null,
+                'stamp_data_uri' => null,
+                'branches' => [],
             ],
-            'aiSetting' => $this->formatAiSetting($school->aiSetting),
+            'aiSetting' => $this->formatAiSetting($school?->aiSetting),
             'aiProviders' => AiProviderType::options(),
             'educationTracks' => collect(EducationTrackType::cases())->map(fn (EducationTrackType $t) => [
                 'value' => $t->value,
@@ -145,32 +162,13 @@ class SettingsController extends Controller
         $school = $request->user()->school;
         $v = $request->validated();
 
-        $payload = [
-            'education_track' => $v['education_track'],
-            'sector' => $v['sector'],
-            'brand_color' => $v['brand_color'] ?? SchoolSector::from($v['sector'])->defaultColor(),
-            'ministry_code' => isset($v['ministry_code']) && trim((string) $v['ministry_code']) !== ''
-                ? trim((string) $v['ministry_code'])
-                : null,
-        ];
-
-        if (array_key_exists('name', $v)) {
-            $payload['name'] = trim((string) $v['name']);
-        }
-        if (array_key_exists('city', $v)) {
-            $payload['city'] = $v['city'] ? trim((string) $v['city']) : null;
-        }
-        if (array_key_exists('stage', $v)) {
-            $payload['stage'] = $v['stage'] ? trim((string) $v['stage']) : null;
-        }
-        if (array_key_exists('is_complex', $v)) {
-            $payload['is_complex'] = (bool) $v['is_complex'];
-        }
-
-        $school->update($payload);
+        // Core school identity fields are read-only for Principal; only brand_color is persisted here.
+        $school->update([
+            'brand_color' => $v['brand_color'],
+        ]);
 
         return response()->json([
-            'message' => 'تم تحديث بيانات وهوية المدرسة بنجاح.',
+            'message' => 'تم حفظ لون هوية المدرسة وتطبيقه على جميع منسوبي المدرسة بنجاح.',
             'school' => [
                 'name' => $school->name,
                 'city' => $school->city,
@@ -485,5 +483,22 @@ class SettingsController extends Controller
             'last_test_status' => $setting?->last_test_status,
             'last_test_message' => $setting?->last_test_message,
         ];
+    }
+
+    public function exportSchoolData(Request $request, SchoolDataExportService $exporter): BinaryFileResponse|\Illuminate\Http\RedirectResponse
+    {
+        $school = $request->user()->school;
+        if (! $school) {
+            return redirect()
+                ->route('principal.settings.index')
+                ->with('error', 'هذا الحساب غير مربوط بمدرسة حالياً؛ يرجى ربط الحساب بمدرسة من لوحة مالك المنصة أولاً.');
+        }
+
+        $zipPath = $exporter->buildZipArchive($school);
+        $filename = "midrak-school-{$school->id}-full-export-" . now()->format('Y-m-d') . '.zip';
+
+        return response()->download($zipPath, $filename, [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
     }
 }

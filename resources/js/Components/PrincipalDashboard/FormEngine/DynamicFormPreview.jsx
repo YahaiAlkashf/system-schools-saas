@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import {
   findExplicitSignatureColumnKey,
   isMemberTableSection,
@@ -6,7 +7,23 @@ import {
 } from './formHelpers';
 
 export default function DynamicFormPreview({ schema, formState, approvalMeta = null }) {
+  const { props } = usePage();
+  const defaultGender = props?.auth?.user?.school?.sector === 'girls' ? 'female' : 'male';
+  const [principalGender, setPrincipalGender] = useState(defaultGender);
   const [zoom, setZoom] = useState(0.74);
+
+  const formatLeaderRole = (roleText) => {
+    const raw = String(roleText || '');
+    if (principalGender === 'female') {
+      return raw
+        .replace(/مدير المدرسة/g, 'مديرة المدرسة')
+        .replace(/وكيل المدرسة/g, 'وكيلة المدرسة')
+        .replace(/الوكيل/g, 'الوكيلة');
+    }
+    return raw
+      .replace(/مديرة المدرسة/g, 'مدير المدرسة')
+      .replace(/وكيلة المدرسة/g, 'وكيل المدرسة');
+  };
 
   if (!schema || !formState) return null;
 
@@ -71,7 +88,24 @@ export default function DynamicFormPreview({ schema, formState, approvalMeta = n
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-md border border-[#D4DAE2] dark:border-[#323840] overflow-hidden text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setPrincipalGender('male')}
+              className={`px-2 py-1 cursor-pointer ${principalGender === 'male' ? 'bg-[#1B5E4B] text-white' : 'bg-white dark:bg-[#1C2024] text-[#4A5568] dark:text-[#CBD5E1]'}`}
+            >
+              مدير المدرسة
+            </button>
+            <button
+              type="button"
+              onClick={() => setPrincipalGender('female')}
+              className={`px-2 py-1 cursor-pointer ${principalGender === 'female' ? 'bg-[#1B5E4B] text-white' : 'bg-white dark:bg-[#1C2024] text-[#4A5568] dark:text-[#CBD5E1]'}`}
+            >
+              مديرة المدرسة
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(0.45, +(z - 0.08).toFixed(2)))}
@@ -91,6 +125,7 @@ export default function DynamicFormPreview({ schema, formState, approvalMeta = n
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -386,7 +421,7 @@ export default function DynamicFormPreview({ schema, formState, approvalMeta = n
                   >
                     {isDualApproval && !hasExplicitVpSlot && (
                       <div className="text-center space-y-1">
-                        <div className="text-[11px] font-extrabold text-[#1F3A5F]">وكيل المدرسة المختص</div>
+                        <div className="text-[11px] font-extrabold text-[#1F3A5F]">{formatLeaderRole('وكيل المدرسة المختص')}</div>
                         <div className="text-[11px] font-semibold text-[#111827]">
                           {approvalMeta.submitterName || '............................'}
                         </div>
@@ -426,7 +461,7 @@ export default function DynamicFormPreview({ schema, formState, approvalMeta = n
 
                       return (
                         <div key={sig.key} className="text-center space-y-1">
-                          <div className="text-[11px] font-extrabold text-[#1F3A5F]">{sig.role}</div>
+                          <div className="text-[11px] font-extrabold text-[#1F3A5F]">{formatLeaderRole(sig.role)}</div>
                           <div className="text-[11px] font-semibold text-[#111827]">{resolvedName}</div>
                           <div className="min-h-[38px] flex items-center justify-center pt-1">
                             {resolvedSigImg ? (

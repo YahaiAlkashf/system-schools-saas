@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Principal;
 
+use App\Enums\ClassroomVisitObserverRole;
 use App\Enums\ComplianceSlaStatus;
 use App\Enums\IhsanCampaignStatus;
 use App\Enums\SchoolFormStatus;
@@ -11,6 +12,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AssignmentRecord;
 use App\Models\Circular;
+use App\Models\ClassroomVisit;
 use App\Models\IhsanCampaign;
 use App\Models\IhsanDonation;
 use App\Models\SchoolBagRecord;
@@ -105,6 +107,24 @@ class DashboardController extends Controller
             ->where('status', SchoolFormStatus::PENDING_APPROVAL->value)
             ->count();
 
+        $studentsByGrade = Student::query()
+            ->selectRaw('COALESCE(grade, "غير محدد") as grade_label, COUNT(*) as cnt')
+            ->where('school_id', $schoolId)
+            ->groupBy('grade_label')
+            ->orderByDesc('cnt')
+            ->limit(6)
+            ->get()
+            ->map(fn ($r) => ['label' => (string) $r->grade_label, 'count' => (int) $r->cnt])
+            ->values()
+            ->all();
+
+        $visitsPrincipalCount = Schema::hasTable('classroom_visits')
+            ? ClassroomVisit::where('school_id', $schoolId)->where('observer_role', ClassroomVisitObserverRole::PRINCIPAL->value)->count()
+            : 0;
+        $visitsVpCount = Schema::hasTable('classroom_visits')
+            ? ClassroomVisit::where('school_id', $schoolId)->where('observer_role', ClassroomVisitObserverRole::VICE_PRINCIPAL->value)->count()
+            : 0;
+
         // Active Ihsan campaigns summary
         $activeCampaigns = IhsanCampaign::query()
             ->where('school_id', $schoolId)
@@ -149,6 +169,13 @@ class DashboardController extends Controller
                     'today_waitings_count' => $todayWaitingsCount,
                     'today_visitors_count' => $todayVisitorsCount,
                     'overdue_sla_count' => $overdueIndicatorsCount,
+                ],
+                'charts' => [
+                    'students_by_grade' => $studentsByGrade,
+                    'visits_comparison' => [
+                        'principal' => $visitsPrincipalCount,
+                        'vice_principal' => $visitsVpCount,
+                    ],
                 ],
                 'ihsan' => [
                     'active_campaigns_count' => $activeCampaigns->count(),

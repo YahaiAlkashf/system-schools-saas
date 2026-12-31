@@ -11,6 +11,8 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import HealthClinicTab from './HealthClinicTab';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 function getInitialTab() {
   if (typeof window === 'undefined') return 'volunteers';
@@ -35,6 +37,7 @@ export default function StudentCareWorkspace({
     active_ieps: 0,
   });
   const [volunteers, setVolunteers] = useState([]);
+  const volunteersPag = usePagination(volunteers, 10);
   const [healthRecords, setHealthRecords] = useState([]);
   const [iepPlans, setIepPlans] = useState([]);
   const [feedback, setFeedback] = useState(null);
@@ -270,7 +273,7 @@ export default function StudentCareWorkspace({
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {volunteers.map((v) => (
+                  {volunteersPag.paginatedItems.map((v) => (
                     <tr key={v.id}>
                       <td className="py-2 px-3 font-bold">{v.student_name}</td>
                       <td className="py-2 px-3">{v.activity_title}</td>
@@ -288,6 +291,14 @@ export default function StudentCareWorkspace({
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={volunteersPag.page}
+              totalPages={volunteersPag.totalPages}
+              totalItems={volunteersPag.totalItems}
+              perPage={volunteersPag.perPage}
+              onPageChange={volunteersPag.setPage}
+              className="rounded-lg border border-[#E2E6EC] dark:border-[#2B3036]"
+            />
           </div>
         )}
 

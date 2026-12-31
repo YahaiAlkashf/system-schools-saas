@@ -11,6 +11,8 @@ import {
   PrinterIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 const STATUS_BADGE = {
   open: 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#1D4ED8] dark:text-[#93C5FD]',
@@ -80,6 +82,7 @@ export default function CounselorCasesWorkspace({ students = [] }) {
   const [addingSession, setAddingSession] = useState(false);
 
   const [toast, setToast] = useState(null);
+  const pag = usePagination(cases, 10);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -447,6 +450,7 @@ export default function CounselorCasesWorkspace({ students = [] }) {
                 <p className="text-xs font-semibold text-[#5A6577]">لا توجد حالات مسجلة في هذه القائمة.</p>
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>
@@ -460,7 +464,7 @@ export default function CounselorCasesWorkspace({ students = [] }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                    {cases.map((item) => (
+                    {pag.paginatedItems.map((item) => (
                       <tr key={item.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                         <td className="py-2.5 px-3 font-mono font-bold text-[#1F3A5F] dark:text-[#93C5FD]">
                           {item.case_number}
@@ -512,6 +516,14 @@ export default function CounselorCasesWorkspace({ students = [] }) {
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                page={pag.page}
+                totalPages={pag.totalPages}
+                totalItems={pag.totalItems}
+                perPage={pag.perPage}
+                onPageChange={pag.setPage}
+              />
+              </>
             )}
           </div>
         </div>

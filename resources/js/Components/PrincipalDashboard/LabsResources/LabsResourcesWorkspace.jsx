@@ -13,6 +13,8 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import ResourcesManagerTab from './ResourcesManagerTab';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 const DAYS = [
   { offset: 0, label: 'الأحد' },
@@ -51,6 +53,7 @@ export default function LabsResourcesWorkspace({
   const [statusFilter, setStatusFilter] = useState('');
   const [weekBookings, setWeekBookings] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const bookingsPag = usePagination(bookings, 10);
   const [counts, setCounts] = useState({ all: 0, pending: 0, approved: 0, completed: 0, rejected: 0 });
   const [analytics, setAnalytics] = useState({ by_resource: [], top_teachers: [] });
   const [loading, setLoading] = useState(true);
@@ -431,6 +434,7 @@ export default function LabsResourcesWorkspace({
                 <p className="text-xs text-[#5A6577]">لا توجد حجوزات مطابقة.</p>
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>
@@ -443,7 +447,7 @@ export default function LabsResourcesWorkspace({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                    {bookings.map((b) => (
+                    {bookingsPag.paginatedItems.map((b) => (
                       <tr key={b.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
                         <td className="py-2.5 px-3 font-bold text-[#1A202C] dark:text-[#ECEFF4]">
                           {b.resource_name}
@@ -496,6 +500,14 @@ export default function LabsResourcesWorkspace({
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                page={bookingsPag.page}
+                totalPages={bookingsPag.totalPages}
+                totalItems={bookingsPag.totalItems}
+                perPage={bookingsPag.perPage}
+                onPageChange={bookingsPag.setPage}
+              />
+              </>
             )}
           </div>
         </div>

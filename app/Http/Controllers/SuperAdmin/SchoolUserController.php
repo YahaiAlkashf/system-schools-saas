@@ -53,7 +53,7 @@ class SchoolUserController extends Controller
             });
         }
 
-        $perPage = (int) $request->input('per_page', 6);
+        $perPage = (int) $request->input('per_page', 10);
         $paginator = $query->latest()->paginate($perPage)->withQueryString();
 
         $formattedUsers = collect($paginator->items())->map(function (User $user) {

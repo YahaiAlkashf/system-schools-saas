@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 const HEALTHY_VALUES = ['', 'سليم', 'جيدة', 'طبيعي', 'سليم ولله الحمد'];
 
@@ -30,6 +32,8 @@ export default function CounselorStudentsDirectory({ students = [] }) {
       );
     });
   }, [students, search, gradeFilter, onlyHealthAlerts]);
+
+  const pag = usePagination(filtered, 10);
 
   return (
     <div className="space-y-5">
@@ -90,6 +94,7 @@ export default function CounselorStudentsDirectory({ students = [] }) {
             <p className="text-xs font-semibold text-[#5A6577] dark:text-[#9AA3AF]">لا يوجد طلاب مطابقون للبحث.</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -102,7 +107,7 @@ export default function CounselorStudentsDirectory({ students = [] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {filtered.map((st) => {
+                {pag.paginatedItems.map((st) => {
                   const hasAlert = !HEALTHY_VALUES.includes(String(st.health_status || '').trim());
                   return (
                     <tr key={st.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
@@ -141,6 +146,14 @@ export default function CounselorStudentsDirectory({ students = [] }) {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            totalItems={pag.totalItems}
+            perPage={pag.perPage}
+            onPageChange={pag.setPage}
+          />
+          </>
         )}
       </div>
     </div>

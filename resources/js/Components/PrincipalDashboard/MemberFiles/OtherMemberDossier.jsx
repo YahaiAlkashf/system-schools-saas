@@ -1,5 +1,9 @@
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+
 export default function OtherMemberDossier({ profile }) {
   const { category, basic = {}, summary = {}, leaves = [] } = profile;
+  const leavesPag = usePagination(leaves, 10);
 
   const infoPairs = (() => {
     if (category === 'student') {
@@ -85,29 +89,38 @@ export default function OtherMemberDossier({ profile }) {
       {leaves.length > 0 && (
         <div className="space-y-2">
           <h4 className="text-xs font-extrabold text-[#1A202C] dark:text-[#ECEFF4]">سجل الإجازات ({leaves.length})</h4>
-          <div className="overflow-x-auto border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
-                  <th className="py-2 px-3">النوع</th>
-                  <th className="py-2 px-3">من</th>
-                  <th className="py-2 px-3">إلى</th>
-                  <th className="py-2 px-3">الأيام</th>
-                  <th className="py-2 px-3">الحالة</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {leaves.map((l) => (
-                  <tr key={l.id}>
-                    <td className="py-2 px-3 font-bold">{l.leave_type_label}</td>
-                    <td className="py-2 px-3 font-mono">{l.start_date}</td>
-                    <td className="py-2 px-3 font-mono">{l.end_date}</td>
-                    <td className="py-2 px-3 font-mono font-bold">{l.days_count}</td>
-                    <td className="py-2 px-3">{l.status_label}</td>
+          <div className="border border-[#E2E6EC] dark:border-[#2B3036] rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F8FA] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
+                    <th className="py-2 px-3">النوع</th>
+                    <th className="py-2 px-3">من</th>
+                    <th className="py-2 px-3">إلى</th>
+                    <th className="py-2 px-3">الأيام</th>
+                    <th className="py-2 px-3">الحالة</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
+                  {leavesPag.paginatedItems.map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-2 px-3 font-bold">{l.leave_type_label}</td>
+                      <td className="py-2 px-3 font-mono">{l.start_date}</td>
+                      <td className="py-2 px-3 font-mono">{l.end_date}</td>
+                      <td className="py-2 px-3 font-mono font-bold">{l.days_count}</td>
+                      <td className="py-2 px-3">{l.status_label}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              page={leavesPag.page}
+              totalPages={leavesPag.totalPages}
+              totalItems={leavesPag.totalItems}
+              perPage={leavesPag.perPage}
+              onPageChange={leavesPag.setPage}
+            />
           </div>
         </div>
       )}

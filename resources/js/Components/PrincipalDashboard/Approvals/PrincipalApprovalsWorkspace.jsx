@@ -21,6 +21,9 @@ import { ALL_ADMIN_STAFF_SCHEMAS } from '../../AdminStaffDashboard/Forms/adminSt
 import PrincipalAbsenceInquiriesSection from './PrincipalAbsenceInquiriesSection';
 import { useSchoolStampSelector } from '../../../hooks/useSchoolStampSelector';
 import SchoolStampSelector from '../../Common/SchoolStampSelector';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 const ALL_APPROVABLE_SCHEMAS = [
   ...ALL_VP_SCHEMAS,
@@ -63,6 +66,8 @@ export default function PrincipalApprovalsWorkspace() {
   const [actionBusy, setActionBusy] = useState(null); // 'approve' | 'return'
   const [actionError, setActionError] = useState('');
   const [toast, setToast] = useState(null);
+
+  const recordsPag = usePagination(records, 10);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -310,6 +315,7 @@ export default function PrincipalApprovalsWorkspace() {
                 </p>
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>
@@ -324,7 +330,7 @@ export default function PrincipalApprovalsWorkspace() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                    {records.map((rec) => (
+                    {recordsPag.paginatedItems.map((rec) => (
                       <tr key={rec.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C] transition-colors">
                         <td className="py-2.5 px-3 whitespace-nowrap">
                           <span className="px-2 py-0.5 rounded bg-[#EEF2F7] dark:bg-[#252A30] text-[#1F3A5F] dark:text-[#93C5FD] text-[11px] font-bold">
@@ -344,9 +350,24 @@ export default function PrincipalApprovalsWorkspace() {
                           {rec.submitted_at || rec.record_date || '—'}
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold ${STATUS_BADGE[rec.status] || STATUS_BADGE.draft}`}>
-                            {rec.status_label}
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold ${STATUS_BADGE[rec.status] || STATUS_BADGE.draft}`}>
+                              {rec.status_label}
+                            </span>
+                            {rec.review_notes && (
+                              <ContentModalButton
+                                label="عرض الملاحظة"
+                                title="ملاحظة المراجعة"
+                                subtitle={rec.title}
+                                content={rec.review_notes}
+                                metadata={[
+                                  { label: 'النموذج', value: rec.form_code },
+                                  { label: 'رافع المعاملة', value: rec.submitter_name },
+                                  { label: 'الحالة', value: rec.status_label },
+                                ]}
+                              />
+                            )}
+                          </div>
                         </td>
                         <td className="py-2.5 px-3 text-center whitespace-nowrap">
                           <button
@@ -364,6 +385,14 @@ export default function PrincipalApprovalsWorkspace() {
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                page={recordsPag.page}
+                totalPages={recordsPag.totalPages}
+                totalItems={recordsPag.totalItems}
+                perPage={recordsPag.perPage}
+                onPageChange={recordsPag.setPage}
+              />
+            </>
             )}
           </div>
           </>

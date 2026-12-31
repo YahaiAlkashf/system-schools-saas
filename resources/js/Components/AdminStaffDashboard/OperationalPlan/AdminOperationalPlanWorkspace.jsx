@@ -11,6 +11,9 @@ import {
   PrinterIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
+import { ContentModalButton } from '../../Common/ContentDetailModal';
 
 export default function AdminOperationalPlanWorkspace({ domains = [] }) {
   const [tasks, setTasks] = useState([]);
@@ -33,6 +36,7 @@ export default function AdminOperationalPlanWorkspace({ domains = [] }) {
   });
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const pag = usePagination(tasks, 10);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -332,6 +336,7 @@ export default function AdminOperationalPlanWorkspace({ domains = [] }) {
             <p className="text-xs font-semibold text-[#5A6577]">لا توجد بنود تشغيلية مضافة بعد.</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
@@ -344,7 +349,7 @@ export default function AdminOperationalPlanWorkspace({ domains = [] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E6EC] dark:divide-[#2B3036]">
-                {tasks.map((task) => {
+                {pag.paginatedItems.map((task) => {
                   const isDone = task.status === 'completed';
                   return (
                     <tr key={task.id} className="hover:bg-[#F7F8FA] dark:hover:bg-[#22272C]">
@@ -359,18 +364,31 @@ export default function AdminOperationalPlanWorkspace({ domains = [] }) {
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-[#4A5568] dark:text-[#9AA3AF]">
-                        <div>{task.evidence_summary || '—'}</div>
-                        {task.evidence_link && (
-                          <a
-                            href={task.evidence_link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] text-[#1B5E4B] dark:text-[#7AC7AE] font-semibold hover:underline mt-0.5"
-                          >
-                            <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
-                            <span>فتح رابط الشاهد</span>
-                          </a>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <ContentModalButton
+                            label="عرض الشاهد"
+                            title="وصف الشاهد والتوثيق"
+                            subtitle={`${task.title} — ${task.domain_label}`}
+                            content={task.evidence_summary}
+                            metadata={[
+                              { label: 'المجال', value: task.domain_label },
+                              { label: 'الفصل', value: `الفصل ${task.term}` },
+                              { label: 'المؤشر المستهدف', value: task.target_indicator },
+                              { label: 'الحالة', value: task.status_label },
+                            ]}
+                          />
+                          {task.evidence_link && (
+                            <a
+                              href={task.evidence_link}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] text-[#1B5E4B] dark:text-[#7AC7AE] font-semibold hover:underline"
+                            >
+                              <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
+                              <span>فتح رابط الشاهد</span>
+                            </a>
+                          )}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <button
@@ -401,6 +419,15 @@ export default function AdminOperationalPlanWorkspace({ domains = [] }) {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            totalItems={pag.totalItems}
+            perPage={pag.perPage}
+            onPageChange={pag.setPage}
+            className="no-print"
+          />
+          </>
         )}
       </div>
     </div>

@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/react';
 import PrincipalLayout from '../../Layouts/PrincipalLayout';
 import PrincipalSettingsWorkspace from '../../Components/PrincipalDashboard/Settings/PrincipalSettingsWorkspace';
 import SchoolIdentityCard from '../../Components/PrincipalDashboard/Settings/SchoolIdentityCard';
+import SchoolDataExportCard from '../../Components/PrincipalDashboard/Settings/SchoolDataExportCard';
 import ComplexBranchesSettingsCard from '../../Components/PrincipalDashboard/Settings/ComplexBranchesSettingsCard';
 import SchoolAiSettingsCard from '../../Components/PrincipalDashboard/Settings/SchoolAiSettingsCard';
 
@@ -29,6 +30,7 @@ export default function Settings({
         isComplex={isComplex}
         onToggleComplex={setIsComplex}
       />
+      <SchoolDataExportCard schoolName={school?.name} />
       <ComplexBranchesSettingsCard school={school} isComplex={isComplex} />
       <SchoolAiSettingsCard aiSetting={aiSetting} aiProviders={aiProviders} />
     </PrincipalLayout>

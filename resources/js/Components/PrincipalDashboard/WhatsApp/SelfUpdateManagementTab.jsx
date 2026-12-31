@@ -8,6 +8,8 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { confirmDialog } from '../../../Context/ConfirmContext';
+import usePagination from '../../../hooks/usePagination';
+import TablePagination from '../../Common/TablePagination';
 
 const STATUS_BADGE = {
   pending: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -97,6 +99,8 @@ export default function SelfUpdateManagementTab({
       return true;
     });
   }, [selfUpdates, categoryFilter, statusFilter]);
+
+  const requestsPag = usePagination(filteredRequests, 10);
 
   const selectableSubmittedInView = useMemo(
     () => filteredRequests.filter((r) => r.status === 'submitted'),
@@ -547,8 +551,9 @@ export default function SelfUpdateManagementTab({
         )}
 
         {/* Requests Table */}
-        <div className="overflow-x-auto rounded-xl border border-[#E2E6EC] dark:border-[#2B3036]">
-          <table className="w-full text-right text-xs border-collapse">
+        <div className="rounded-xl border border-[#E2E6EC] dark:border-[#2B3036] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-xs border-collapse">
             <thead>
               <tr className="bg-[#F7F9FB] dark:bg-[#14171A] border-b border-[#E2E6EC] dark:border-[#2B3036] text-[#5A6577]">
                 <th className="py-2.5 px-3 w-10 text-center">
@@ -576,7 +581,7 @@ export default function SelfUpdateManagementTab({
                   </td>
                 </tr>
               ) : (
-                filteredRequests.map((r) => {
+                requestsPag.paginatedItems.map((r) => {
                   const isSubmitted = r.status === 'submitted';
                   const checked = selectedIds.includes(r.id);
                   return (
@@ -672,6 +677,14 @@ export default function SelfUpdateManagementTab({
               )}
             </tbody>
           </table>
+          </div>
+          <TablePagination
+            page={requestsPag.page}
+            totalPages={requestsPag.totalPages}
+            totalItems={requestsPag.totalItems}
+            perPage={requestsPag.perPage}
+            onPageChange={requestsPag.setPage}
+          />
         </div>
       </div>
 
